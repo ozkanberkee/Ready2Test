@@ -37,7 +37,7 @@ export type Temizleyici = {
 
 const HUB = {
   /** test-standards §4.7: unique alanlar `test-${runId}-${nanoid(8)}` biçiminde üretilir. */
-  onek: /^test-/,
+  onek: /^test-/i, // büyük harf zorunlu alanlar (SKU) için TEST-… de eşleşir
   enAzYasDakika: 120,
   /** Silme sırasıyla: bağımlı kayıtlar önce. Örnek:
    *  { ad: 'sipariş', bul: () => testDb.siparisler(), sil: (k) => testDb.siparisSil(k.kimlik) }, */

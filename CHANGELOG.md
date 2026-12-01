@@ -13,6 +13,36 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
 
+## 0.12.0 — 2026-12-01
+
+3. sandbox koşusunun (onboarding refresh + sıfırdan project-test + feature-test QA-101) bulguları. Sonuç: bilerek bırakılan
+6 hatanın 6'sı, daha önce bulunan planlanmamış hatalar ve 2 yeni gerçek hata (işaretsiz consumer çelişkisi, eşzamanlı
+yazmada olay kaybı) yakalandı; yanlış alarm 0, kural ihlali 0.
+
+- project-onboarding: yasak geçişler tek tek; `permissions.md` aksiyon başına başlık; consumer'ın atladığı durumlar
+  (`no-op`, retry yok) yazılır ve iş kaynağında yoksa çelişkidir; "koddan" / "denendi" ayrımı (deneme yalnızca geçici
+  kopya DB'de); madde-dışı başlık listesi; korunan domain id'leri; Graphify aynı commit'te yeniden çalışmaz; satır sonu korunur.
+- test-standards: §1 kural 4 istisnası (ticket'ın kendi yeni davranışı iş kaynağından, `@kb`'siz); işaretsiz çelişki
+  kuralı; §6.1 tek tüketici işçi → `@async` ayrı proje, `workers: 1`, en sonda (setup `teardown`'u ile; `dependencies` ve
+  `mode: serial` beklenen kırmızılarda testleri atlar); olay kaybı bir uygulama bulgusudur; §13 aynı projedeki paneller
+  otomatik; büyük harf zorunlu alanlarda `TEST-` öneki.
+- scaffold-bootstrap: tek kullanımlık oturum durumu varsa (flash, CSRF) senaryo başına oturum; seed hesabı girişlerinin
+  token artıkları; paket sürümleri Node sürümüne göre; panel listeleri senaryonun kaydına filtrelenerek açılır.
+- feature-test: iş kaynağı önceliği (ticket/PR → commit kabul kriterleri → daldaki doküman → KB); dal birleşmeden mevcut
+  Outline'a satır eklenmez, ayrı `@ticket` senaryosu; senaryo kimliği çakışma kontrolü; `async_trigger`'ın hangi kopyayı
+  çalıştırdığının tespiti; iki koşu ölçütü (kırmızı kümesi aynı) ve koşu çıktılarının yeri.
+- test-plan-approval: 40 eşiği senaryo bloğu sayar.
+- Şablonlar: `sweep.ts` öneki büyük/küçük harf duyarsız; `preflight.ui.ts` `.env`'i dosya konumuna göre yükler.
+- Araçlar: `izlenebilirlik.mjs` kimliklerde 'tr' küçük harf kuralı kalktı (`API` → `api`), tekil "Çelişki" madde dışı;
+  `projects-dogrula.py` Windows konsolunda çökmüyor; `kirik-siniflandir.mjs` `ekKirikAdim` (expect.soft'ta diğer kırık adımlar).
+
+**Hub'a etkisi**
+- `@kb:` etiketlerinde büyük `I` içeren başlıklar değişti (ör. `apı-erişimi` → `api-erişimi`): `izlenebilirlik.mjs` sahipsiz
+  etiket listesine göre güncelle.
+- `lib/support/sweep.ts`'te öneki `/^test-/i` yap.
+- İşçiyi tetikleyen senaryolar paralel koşuyorsa ve işçi tek tüketiciyse `@async` projesine ayır (test-standards §6.1 kural 5).
+- Paylaşılan admin storageState'i flash/CSRF gibi tek kullanımlık durum taşıyorsa senaryo başına oturuma geç.
+
 ## 0.11.1 — 2026-12-01
 
 - test-heal sandbox denemesi tamamlandı: UI dalındaki iki yeniden adlandırma 34 kırık üretti; 21'i onarıldı ve iki

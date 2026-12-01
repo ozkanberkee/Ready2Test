@@ -107,6 +107,8 @@ export function kiriklar(sonuc) {
           sinif,
           uygunluk: UYGUNLUK[sinif],
           adim: kirilan ? { anahtar, baslik: kirilan.baslik } : null,
+          // expect.soft: aynı senaryoda birden çok adım kırılabilir; ilk kırılan sınıflanır, diğerleri sayılır
+          ekKirikAdim: Math.max(0, ad_.filter((a) => a.hata).length - 1),
           locator: locatorBul(mesaj),
           kod: sonDeneme.error?.location ? `${sonDeneme.error.location.file}:${sonDeneme.error.location.line}` : null,
           errorContext: baglam,

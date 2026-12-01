@@ -143,6 +143,16 @@ projelerde API etkisidir). Dosya yoksa profili kodu tarayarak geçici
    Diff yalnızca UI dosyalarından oluşuyorsa ve `knowledge/ui/` yoksa bunu plan başında açıkça uyar: etki
    analizi domain seviyesinde kalacak, ekran seviyesinde senaryo üretilemeyecek.
 6. Netleşmeyen eşleşmeler için Graphify'ı sorgula: `graphify query "<değişen dosya/sınıf adı> hangi domain'i etkiler"`.
+**İş kaynağı (beklentinin kaynağı), öncelik sırasıyla:** ticket / MR-PR açıklamasındaki kabul kriterleri → commit
+mesajlarındaki kabul kriterleri → dalın değiştirdiği gereksinim dokümanı (`docs/`, README) → bilgi tabanı. Kaynaklar
+çelişirse kullanıcıya sorulur. **Ticket'ın kendi eklediği davranış** (yeni uç, geçiş, olay) bilgi tabanında henüz yoktur;
+senaryoları bu iş kaynağından türetilir, `@kb` etiketi almaz, plana kaynağıyla yazılır (test-standards §1 kural 4 istisnası).
+
+**Mevcut senaryolara satır ekleme:** Dal birleşmeden mevcut bir Outline'a ya da senaryoya satır eklenmez (default
+branch koşularını kırar). Ticket'ın davranışı ayrı `@ticket:<ID>` senaryolarında yazılır; dal birleşince project-test
+bunları ilgili dosyalara taşımayı GÜNCELLE olarak önerir. Yeni senaryo kimlikleri (ör. `U13`) hub'daki mevcut
+kimliklerle çakışmamalıdır: önce `grep -rhoE "Senaryo[^:]*: [A-Z]+[0-9]+" features/` ile kullanılanlar listelenir.
+
 7. Diff'te knowledge base'te karşılığı olmayan yeni bir domain/endpoint/entity tespit edersen ya da bir referans artık stale ise: bunu sadece test-planı taslağına not düş — **hedef projenin knowledge base'inde hiçbir güncelleme yapılmaz** (bkz. KRİTİK KURAL). Stale/eksik bilgiyi düzeltmek istersen bu, ayrı bir `project-onboarding` refresh çalıştırması olmalı, bu skill'in işi değil.
 
 **Eski format (`knowledge-graph.yaml`) kullanılıyorsa:** değişen dosya yollarını `endpoints[].module` alanlarıyla eşleştir, `domain`/`external_dependencies` çıkar — knowledge-graph.yaml'a hiçbir yazma yapılmaz (aynı kural). Eski formatta rules/states/validation karşılığı yoktur, bu adım atlanır.
@@ -195,14 +205,18 @@ Hedef commit: `git rev-parse origin/<branch>` (hedef repoda, read-only). Yöntem
   alınan kırmızılar bug olarak sınıflandırılmaz.
 
 **Dala özel işçi komutu:** `async_trigger` ortamın o an çalışan kodunu tetikliyorsa (ör. `kubectl exec deploy/<app>`)
-ek bir şey gerekmez. Komut başka bir kopyayı (ör. `local_path`'teki default branch kodunu) çalıştırıyorsa, kullanıcıdan
-dal için komut istenir. Koşu `ASYNC_TRIGGER="<komut>" npm test` ile yapılır. Tek bir ticket için `projects.yaml`
+ek bir şey gerekmez. Komut başka bir kopyayı çalıştırıyorsa kullanıcıdan dal için komut istenir. Tespit: komut
+`local_path`'e işaret ediyorsa (`npm --prefix <local_path>`, `cd <local_path> &&`, `php <local_path>/bin/...`)
+`local_path`'in o an checkout edilmiş dalını çalıştırır — çoğunlukla default branch. Koşu `ASYNC_TRIGGER="<komut>" npm test` ile yapılır. Tek bir ticket için `projects.yaml`
 **değiştirilmez**; kullanılan komut plana ve README'ye yazılır (bkz. `../_shared/scaffold-bootstrap.md` → `trigger.ts`).
 
 ### 8. Onay → kullanıcı case'i → son onay → yaz → çalıştır
 
 Bkz. `../_shared/test-plan-approval.md` (A→E adımları). Bağlam başlığı: `Diff Özeti — <TICKET_ID>`.
 E adımında koşudan önce Adım 7.5'teki ortam kontrolü tekrarlanır. Ortam dalı çalıştırmıyorsa koşu yapılmaz.
+"İki kez koşu" tüm suite içindir (`INCLUDE_TICKETS` ile); ölçüt, kırmızı kümesinin iki koşuda aynı olması ve yeni
+kırmızıların her birinin §10'a göre sınıflandırılmasıdır. Koşu çıktıları `<test_dir>/reports/` ya da scratch
+klasörüne yazılır, hiçbir zaman hub ve hedef repo dışındaki bir klasöre değil.
 
 **Dal birleşmeden yazılan senaryolar:** Ticket'ın senaryoları default branch'te henüz olmayan davranışı test ediyorsa
 ticket ID'si hub'ın `playwright.config.ts`'indeki `BRANCH_ONLY_TICKETS` listesine eklenir; böylece default branch'e

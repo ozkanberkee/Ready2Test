@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import 'dotenv/config';
+import dotenv from 'dotenv';
+// .env cwd'ye göre değil, bu dosyanın yerine göre (<test_dir>/lib/support → <test_dir>/.env) yüklenir.
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 /**
  * ŞABLON — Ready2Test/_shared/templates/preflight.ui.ts → <hub>/tests/lib/support/preflight.ts

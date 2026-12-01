@@ -58,7 +58,7 @@ Hub'daki mevcut `.feature` dosyalarını (`ls <hub>/<test_dir>/features/`) taray
 
 Belirlenen risk seviyesi senaryolara `@risk:` tag'i olarak yazılır ve bir sonuç doğurur: **`@risk:high` olan her domainde en az bir negatif/red-case senaryosu bulunmalıdır** (bkz. `test-standards.md` §9). Yalnızca happy path içeren yüksek riskli bir plan eksik sayılır.
 
-**Kapsam çok genişse parçala:** plan 40 senaryoyu veya 5 domaini aşıyorsa tek seferde sunma — onay adımı okunamayacak kadar uzadığında insan kontrolü işlevini kaybeder. Domain bazında (ya da risk sırasına göre) böl, her parça için ayrı bir A→C turu yap. Bölme yapıldıysa kullanıcıya kaç parça olduğunu ve o an hangi parçada olunduğunu söyle.
+**Kapsam çok genişse parçala:** plan 40 senaryo bloğunu (Outline örnekleri açılmadan sayılır) veya 5 domaini aşıyorsa tek seferde sunma — onay adımı okunamayacak kadar uzadığında insan kontrolü işlevini kaybeder. Domain bazında (ya da risk sırasına göre) böl, her parça için ayrı bir A→C turu yap. Bölme yapıldıysa kullanıcıya kaç parça olduğunu ve o an hangi parçada olunduğunu söyle.
 
 Kullanıcı bu aşamada AI'ın önerdiği senaryolarda değişiklik isteyebilir (ekle/çıkar/Given-When-Then düzenle) — güncellenmiş planı tekrar burada (A) göster, netleşene kadar döngü.
 

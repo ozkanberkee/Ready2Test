@@ -146,7 +146,8 @@ Sadece projede gerçekten var olan alt yapı için dosya oluştur (ör. messagin
 oluşturma; domain'in permissions/events'i yoksa o dosyayı atla). Boş şablon dosyası bırakma.
 
 **`knowledge/` zaten varsa:** her dosyayı oku, güncel repo durumuyla karşılaştır, stale bilgiyi düzelt,
-eksik olanı ekle — elle eklenmiş içeriği (ör. bir ADR) silme.
+eksik olanı ekle — elle eklenmiş içeriği (ör. bir ADR) silme. Dosyaların mevcut satır sonu (CRLF / LF) ve kodlaması
+korunur; diff'te yalnızca gerçek değişiklikler görünmeli.
 
 #### File rules
 

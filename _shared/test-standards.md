@@ -140,10 +140,16 @@ DOM'da hangi attribute'lar var (L) bakılır. Sonuç test-profile.md'ye "davran�
 2. `rules.md`, `states.md` (Illegal Transitions) ve `workflows.md` (Failure Conditions) **negatif senaryo zorunluluğu** doğurur. Bu üçünden biri varken planda hiç red-case yoksa plan eksiktir.
 3. **Knowledge base stale görünüyorsa** (referans edilen endpoint kodda yok, dosya güncel değil) senaryo uydurulmaz — plan taslağına not düşülür. Knowledge base'e yazma yapılmaz; düzeltme ayrı bir `project-onboarding` refresh işidir.
 4. Knowledge base'te karşılığı olmayan bir davranış için senaryo üretilmez. Test, knowledge base'in kapsamını genişletmez.
+   **İstisna — ticket'ın kendi değişikliği:** feature-test'te dalın eklediği davranış (yeni uç, yeni geçiş, yeni olay)
+   bilgi tabanında henüz yoktur; senaryolar ticket'ın iş kaynağından türetilir (feature-test Adım 6 "İş kaynağı"), `@kb`
+   etiketi almaz, plana kaynağıyla ve "onboarding refresh: <dosyalar>" notuyla yazılır.
 5. **Çelişki işaretli maddeler** (`Çelişki: <kaynak> … diyor, kod … yapıyor` — project-onboarding "Kesinlik" kural 4):
    beklenti **iş kaynağından** (gereksinim dokümanı, kabul kriteri, ticket) türetilir, kodun davranışından değil.
    Plan taslağında "Kod-doküman çelişkisi — bu senaryonun kırmızı çıkması beklenir" notuyla ayrıca listelenir;
    hangisinin doğru olduğu A adımında kullanıcıya sorulur. Kırmızı çıkarsa §10 B sınıfıdır (assertion gevşetilmez).
+   **İşaretsiz çelişki:** Plan hazırlanırken bilgi tabanının işaretlemediği bir kod–iş kaynağı farkı görülürse
+   (ör. consumer'ın "X değilse no-op" davranışı, iş kuralında istisna yok) aynı kural uygulanır; plana ayrıca
+   "işaretsiz çelişki — onboarding refresh: <dosya> ↔ <iş kaynağı>" notu düşülür.
 6. **Kenar değer beklentisi yalnızca knowledge base'te açıkça yazılan sonuçtan türetilir.** Bilgi tabanı yalnızca
    bir özet veriyorsa (ör. "clamp 1..50", "pozitif sayı") ve sorgulanan girdinin (`0`, boş, ondalık, sınırın
    kendisi) sonucunu açıkça söylemiyorsa beklenti tahmin edilmez: senaryo plan taslağında "beklenti KB'de
@@ -777,7 +783,14 @@ push, toplu işlem) ve test ortamında cron/consumer kapalı olabiliyorsa:
 3. `async_trigger` tanımlı değilse senaryo üretilir ama `@manual` + "tetikleme adımı: <komut>" notu ile
    işaretlenir; Then adımları yine yazılır ki manuel koşuda kontrol listesi olarak kullanılsın.
 4. Tetikleme komutu yalnızca **test** ortamında çalıştırılır; prod hedefli bir komut asla üretilmez.
-
+5. **Tek tüketici varsayımı:** `infrastructure/messaging.md` işçinin tek örnek çalıştığını ya da idempotency anahtarı
+   olmadığını söylüyorsa, işçiyi tetikleyen senaryolar (`@async`) ayrı bir Playwright projesinde `workers: 1` ile ve
+   **diğer bütün testlerden sonra** koşar (`grep: /@async/`, diğer projelerde `grepInvert`). Sıralama `dependencies` ile
+   değil, setup projesinin `teardown`'u olarak kurulur: `dependencies` önceki projede kırmızı varsa (beklenen çelişki
+   kırmızıları dahil) sonraki projeyi hiç koşmaz. `test.describe.configure({ mode: 'serial' })` / `@mode:serial` da
+   kullanılmaz: ilk kırmızıdan sonra dosyanın kalanını atlar.
+6. Paralel testlerin yazma yükü altında olayın hata alıp **kaybolduğu** görülürse (outbox'ta hata kaydı, yan etki yok)
+   bu bir uygulama bulgusudur (§11 "uygulamada gerçek race"); retry ya da karantina ile örtülmez, kanıtla raporlanır.
 ---
 
 ## 7. Test verisi ve izolasyon
@@ -803,7 +816,8 @@ push, toplu işlem) ve test ortamında cron/consumer kapalı olabiliyorsa:
      sebebi plan taslağına yazılır; "seed her koşuda sıfırlıyor" geçerli bir sebep değildir.
    - Mevcut bir hub'da böyle bir sıfırlama varsa sessizce bırakılmaz: plana "ortam sıfırlaması kaldırılmalı" notu düşülür.
 9. **Yarıda kalan koşuların artıkları önekle temizlenir.** Koşu kesilirse (CI zaman aşımı, Ctrl+C) teardown çalışmaz ve
-   `test-<runId>-…` önekli kayıtlar ortamda kalır. Hub'da `npm run sweep` bulunur (`templates/sweep.ts`): varsayılan
+   `test-<runId>-…` önekli kayıtlar ortamda kalır (alanın biçimi küçük harfe izin vermiyorsa — ör. `^[A-Z0-9-]+$` SKU —
+   `TEST-<RUNID>-…`; sweep öneki büyük/küçük harf duyarsız eşler). Hub'da `npm run sweep` bulunur (`templates/sweep.ts`): varsayılan
    olarak yalnızca listeler, `--uygula` ile siler. Yalnızca hub'ın öneki ile eşleşen ve belirli bir yaştan (varsayılan
    120 dk) eski kayıtlara dokunur, silme sırası `entities.md` ilişkilerinin tersidir, prod'da çalışmaz. Bu yüzden
    **unique alanlarla birlikte en az bir insan-okunur alan da önekli üretilir** (başlık, SKU, e-posta, externalRef):
@@ -983,8 +997,10 @@ görür) ve `knowledge/ui/cross-panel-flows.md` bu akışı tanımlıyorsa:
   `browser.newContext({ storageState })` ile panel değiştirilir.
 - Arada çalışan job/consumer varsa §6.1 uygulanır.
 - Tag: `@cross-panel` + akıştaki her panel için `@panel:<ad>`.
-- `related_projects` tanımlı değilse senaryo planda `@manual` olarak sunulur, hangi paneller arasında olduğu
-  ve neyin eksik olduğu yazılır.
+- Paneller **aynı projedeyse** (aynı `test_env_url`, farklı oturumlar) `related_projects` gerekmez; akış otomatik yazılır,
+  her panelin oturumu kendi fixture'ıyla kurulur.
+- Paneller farklı projelerdeyse ve `related_projects` tanımlı değilse senaryo planda `@manual` olarak sunulur, hangi
+  paneller arasında olduğu ve neyin eksik olduğu yazılır.
 
 ---
 
