@@ -1,0 +1,181 @@
+# Değişiklik günlüğü
+
+> 0.11.1 ve öncesi `ai-qa-skills` adlı gizli depoda geliştirildi; Ready2Test o deponun devamıdır (graphify kopyası hariç).
+
+Sürüm numarası `VERSION` dosyasındadır; her sürüm bir git etiketiyle (`v0.7.0`) işaretlidir.
+Hub'lar kendilerini kuran ya da en son güncelleyen sürümü `projects.yaml` → `ai_qa_skills_version` alanında tutar.
+
+Her sürümdeki **Hub'a etkisi** bölümü, o sürümden önce kurulmuş bir hub'da ne yapılması gerektiğini söyler.
+`project-test` hub'ın sürümü daha eskiyse aradaki tüm sürümlerin bu maddelerini plana GÜNCELLE olarak ekler
+(bkz. `_shared/scaffold-bootstrap.md` → "Sürüm yükseltme"). Maddesi olmayan sürüm hub'da değişiklik gerektirmez.
+
+Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişiklik minör sürümü artırır (0.x → 0.x+1);
+yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
+`.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
+
+## 0.11.1 — 2026-12-01
+
+- test-heal sandbox denemesi tamamlandı: UI dalındaki iki yeniden adlandırma 34 kırık üretti; 21'i onarıldı ve iki
+  koşuda yeşil, bilinen bug'lı 4 test locator düzelince gerçek assertion'da kırmızı kaldı (bug gizlenmedi), 9 API
+  bug'ına dokunulmadı. Ajanın bulduğu belirsizlikler giderildi: alt ajan onay alamaz, planı döndürür; kanıt komutu
+  ortamın dalında (`origin/<ortam dalı>`, gerekirse `--all`); "şimdi uygula" commit'siz ve dal açmadan; doğrulama
+  seçimi etiket/dosya ile, sonuç `reports/results.json`'dan; önceden bilinen bug'lı test "beklenen kırmızı";
+  hub-denetim çıktısının nasıl okunacağı.
+
+**Hub'a etkisi**
+- Yok.
+
+## 0.11.0 — 2026-12-01
+
+- Yeni skill **test-heal**: önceden yeşil olup uygulamadaki bir UI değişikliğiyle kırılan testleri onarır. Yalnızca
+  §10 A sınıfı (kayan / belirsiz locator, derleme-import, step bağlantısı); assertion, beklenen değer, timeout, retry ve
+  etiketler yasak. Her locator grubu için iki kanıt (öğe sayfada aynı anlamla duruyor + hedef repoda kancayı değiştiren
+  commit, `git log -S`), onay, iki koşuluk doğrulama, tutmayan onarımın geri alınması. Olumsuz doğrulamalarda eski
+  locator'la geçen "sessiz yeşiller" de taranır.
+- `_shared/tools/kirik-siniflandir.mjs`: Playwright `results.json`'daki kırıkları kırılan adım (Given/When/Then) ve
+  mesaja göre sınıflar (kod, locator-yok, locator-belirsiz, locator-supheli, etkilesim, kurulum, assertion, ortam,
+  flaky) ve aynı locator'dan kırılanları gruplar. İki sandbox koşusunun 27 gerçek bug kırığının tamamını `assertion`
+  sınıflıyor (hiçbiri onarım adayı değil).
+- test-standards §10: A ile B arasındaki gri bölge ("öğe bulunamadı") ve sessiz yeşil kuralı.
+- GitHub Actions şablonu `_shared/templates/github-actions.yml` (gitlab-ci.yml'in karşılığı): doctor → test → sweep
+  (kuru), zamanlanmış / elle (`test_grep`) / PR'da `@smoke`; secret'lar tek tek eşlenir (`secrets.X`, gizli olmayanlar
+  `vars.X`), paylaşılan ortam için `concurrency`. scaffold-bootstrap CI adımı sunucuyu sorar.
+- GitLab şablonuna eksik olan sweep işi eklendi (test-standards §7 kural 9 CI'da kuru listeleme istiyordu).
+- hub-denetim: CI tanımı yoksa bilgi; varsa doctor ve sweep adımı yoksa uyarı.
+- **Claude Code plugin'i:** `.claude-plugin/plugin.json` (skill'ler depo kökünden, `"skills": "./"`) ve aynı depoda
+  tek plugin'li `marketplace.json`; `claude plugin validate` geçiyor. Kurulum: `claude plugin marketplace add
+  ozkanberkee/ai-qa-skills` + `claude plugin install ai-qa-skills@ai-qa-skills`; skill'ler `ai-qa-skills:<ad>`.
+  install.sh geliştirme yolu olarak kalır. `<skills>` yer tutucusu her iki kurulumda da "skill klasörünün bir üstü".
+- Düzeltme: `results-to-run.mjs`, `izlenebilirlik.mjs` ve `kirik-siniflandir.mjs` junction/symlink yolundan
+  (`~/.claude/skills/_shared/...`) çağrılınca hiçbir şey yapmadan 0 koduyla çıkıyordu (main kontrolü bağlantı yolu
+  ile gerçek yolu karşılaştırıyordu). İki taraf da gerçek yola çevrilerek karşılaştırılıyor. test-heal'in sandbox
+  denemesinde bulundu.
+- test-heal: kanıt yalnızca varsayılan dışı bir dalda ise "dal uyumsuzluğu" kararı insana; aynı kancadan türeyen
+  gruplar tek kök sebep; sessiz yeşil doğuracak satırlar "birlikte onaylanmalı"; onay yalnızca kullanıcıdan.
+
+**Hub'a etkisi**
+- `.gitlab-ci.yml` şablondan üretildiyse sonuna `sweep` işini ekle (şablondaki gibi, kuru).
+- test-heal için ek bir şey gerekmez: Playwright JSON reporter'ı (`reports/results.json`) zaten scaffold'da; `error-context.md` Playwright 1.5x'te
+  varsayılan olarak üretilir.
+
+## 0.10.0 — 2026-12-01
+
+- İzlenebilirlik matrisi: `_shared/tools/izlenebilirlik.mjs` bilgi tabanının test edilebilir madde envanterini
+  (kurallar, uç noktalar, doğrulama alanları, olaylar, iş akışları, durum geçişleri ve yasak geçişler, ekranlar,
+  paneller arası akışlar) çıkarır ve senaryoların `@kb:<kimlik>` etiketleriyle eşler: kapsandı / bilinçli kapsam dışı
+  (`kb-kapsam-disi.json`) / açık; KB'de artık olmayan maddeyi gösteren sahipsiz etiketler.
+- Test panosunda "Bilgi tabanı kapsaması" bölümü (`kapsama.json` varsa): kapsam başına oran, seçili koşuda geçenler,
+  açık maddeler, sahipsiz etiketler.
+- test-standards §9 `@kb:` etiketi; project-test açık maddeleri YENİ, sahipsiz etiketleri GÜNCELLE adayı yapar;
+  onboarding'de "madde başlıkları kimliktir" kuralı.
+
+**Hub'a etkisi**
+- Mevcut senaryoları bilgi tabanı maddelerine eşleyip `@kb:` etiketlerini ekle (project-test bunu tek GÜNCELLE maddesi
+  olarak önerir); bilinçli kapsam dışı maddeleri gerekçesiyle `<test_dir>/kb-kapsam-disi.json`'a yaz.
+- Panoyu yeniden üretirken `kapsama.json`'ı da yayınla.
+
+## 0.9.0 — 2026-12-01
+
+- Yeni skill **hub-audit**: mevcut bir hub'ı standartlara göre tarar ve öncelikli bulgu raporu üretir (salt okunur;
+  düzeltmeler project-test ile). Statik kısmı `_shared/tools/hub-denetim.mjs` (bağımlılık yok): zorunlu etiketler,
+  KB ile uyuşmayan `@domain`, kopya / kullanılmayan step (Outline Examples açılarak), feature ve kodda `.env` değerleri,
+  ortam sıfırlaması (ölü kod ayrı), step'te URL / `page.goto` / servis örnekleme, karantina süresi, eksik scaffold
+  parçaları, hub sürümü.
+
+**Hub'a etkisi**
+- Yok (yeni araç). Yükseltmeden önce `hub-audit` çalıştırmak, eksik "Hub'a etkisi" maddelerini listeler.
+
+## 0.8.0 — 2026-12-01
+
+- Test panosu: koşu karşılaştırması (varsayılan bir önceki koşu; yeni kırılan / düzelen sayıları, filtre ve kart
+  rozetleri), kararsızlık işareti (retry'da geçen ya da son 10 koşuda hem geçip hem kırılan), senaryo başına son 10
+  koşunun geçmişi (geçme oranı, ortalama süre), dosyaya / domain'e göre gruplama ve grup başına geçme oranı.
+- Koşu belgesinde yeni alan `fl` (retry'da geçti); `results-to-run.mjs` ve panodaki eşleştirme birlikte güncellendi.
+- Düzeltme: pano `hidden` özniteliğini kendi CSS'iyle de uyguluyor (gizli büyütme katmanı tıklamaları engelleyebiliyordu).
+
+**Hub'a etkisi**
+- Mevcut panoyu yeni şablonla yeniden yayınla (`render-board.mjs`, aynı URL); eski koşular okunmaya devam eder,
+  `fl` yalnızca bundan sonra işlenen koşularda bulunur.
+
+## 0.7.0 — 2026-12-01
+
+- Bilgi tabanı güncelliği: onboarding `knowledge/.meta.json` yazar (kaynak commit, dal, tarih, kapsam); test
+  skill'leri plan öncesi bilgi tabanının kaç commit geride olduğunu ve kapsamdaki domain'lere dokunan değişiklikleri
+  raporlar (`_shared/bilgi-tabani-guncelligi.md`).
+- Kalan test verisi temizleyici: `templates/sweep.ts`, test-standards §7 kural 9.
+- `projects.yaml` için JSON Schema (`_shared/schemas/projects.schema.json`) ve doğrulama aracı
+  (`_shared/tools/projects-dogrula.py`); skill'ler her okumada doğrular.
+- Bu değişiklik günlüğü, `VERSION` ve `ai_qa_skills_version` alanı.
+- feature-test MR/PR modu: `!123` (GitLab) / `#123` (GitHub) ya da URL ile başlar; kod `pull/<n>/head` /
+  `merge-requests/<n>/head` ref'inden alınır, CLI ya da token gerekmez.
+- Test panosu araçlarının birim testleri (`_shared/test-board/test/`, `node --test`); `board.html` ile
+  `results-to-run.mjs`'in aynı sonucu verdiği de test ediliyor. `results-to-run.mjs` artık import edilebilir.
+- Düzeltme: pano senaryo kimlikleri Windows'ta ters eğik çizgili (`features\x.feature:12`) üretiliyordu; artık her
+  platformda `features/x.feature:12`.
+
+**Hub'a etkisi**
+- `projects.yaml`'ın ilk satırına şema başlığını ekle, `ai_qa_skills_version: 0.7.0` yaz, doğrulamadan geçir.
+- `lib/support/sweep.ts` + `npm run sweep` kur; kayıt türlerini `HUB.temizleyiciler`'e yaz.
+- Senaryoların yarattığı kayıtların en az bir insan-okunur alanı `test-` önekli değilse önekli yap.
+- Hedef projede `knowledge/.meta.json` yoksa plana "onboarding refresh önerilir" notu düş.
+- Panosu Windows'ta üretilmiş hub'larda katalog yeniden üretilince senaryo kimlikleri değişir: eski koşular ve elle
+  işaretler yeni senaryolarla eşleşmez (pano onları "koşmadı" gösterir). Kimlik yükseltmesi için katalog yenilendikten
+  sonra son koşuyu bir kez yeniden işle (`results-to-run.mjs`); elle işaretler yeniden yapılır.
+
+## 0.6.0 — 2026-11-30 / 2026-12-01
+
+- Dala özel ticket'lar: `BRANCH_ONLY_TICKETS` + `INCLUDE_TICKETS`; feature-test birleşmemiş dalın ticket'ını
+  listeye ekler, project-test birleşmiş olanı çıkarmayı önerir.
+- Onboarding: domain id'leri kararlı (mevcut KB > verilen hub etiketleri > belirleyici kural); git işlemi yapılmaz.
+- test-standards §3: bağımsız sonuçlar birbirini gizlemez (`expect.soft` ya da ayrı senaryo); kimlik bilgisi feature
+  dosyalarına ve `Examples` tablolarına yazılmaz.
+
+**Hub'a etkisi**
+- `playwright.config.ts`'e `BRANCH_ONLY_TICKETS` / `grepInvertFor()` kalıbını ekle; `.env.example`'a `INCLUDE_TICKETS=`.
+- `.feature` dosyalarında şifre/token/gerçek hesap varsa rol anahtarına çevir.
+- Hub'daki `@domain:` etiketleri bilgi tabanının id'leriyle uyuşmuyorsa tek bir GÜNCELLE maddesiyle düzelt.
+
+## 0.5.1 — 2026-11-30
+
+- graphify skill'i 0.9.123'e güncellendi (platformdan bağımsız bash sürümü).
+
+## 0.5.0 — 2026-11-30
+
+- Onboarding kesinlik kuralları: kenar davranışı koddan birebir, etiketler panel başına, HTML form kısıtları,
+  doküman ↔ kod çelişkileri ve `index.md` "Açık çelişkiler" listesi. test-standards §1 kural 5 ve 6.
+- test-standards §7 kural 8: ortamın tamamını sıfırlayan işlem yasak; `test_env_exclusive` istisnası.
+- feature-test Adım 7.5: test ortamının dalı çalıştırdığını doğrulama (`build_probe`, kimliksiz ve kimlikli yoklama);
+  `ASYNC_TRIGGER` ile dala özel işçi komutu.
+- ESLint şablonu (`templates/eslint.config.mjs`): step katmanında URL, doğrudan HTTP, servis örnekleme, `page.goto` yasak.
+- Skill değerlendirme protokolü (`evals/`).
+
+**Hub'a etkisi**
+- Koşu başında hedefin seed/reset komutu çalışıyorsa kaldır; senaryolar kendi verisini kurup silsin.
+- `eslint.config.mjs`'i şablonla güncelle, `npm run lint` hatalarını düzelt.
+- Async tetikleme helper'ı `ASYNC_TRIGGER` env değişkenini dikkate alsın.
+
+## 0.4.0 — 2026-11-30
+
+- feature-test hedef repoda checkout yapmaz (`origin/...` diff, `git show`, geçici worktree).
+- feature-test Jira'sız dal modu.
+- Preflight şablonu sürücüden bağımsız (mongodb / pg / mysql2 / mssql / sqlite).
+
+**Hub'a etkisi**
+- `lib/support/preflight.ts` doğrudan `mongodb` import ediyorsa şablonun `HUB.db` kalıbına geçir.
+
+## 0.3.1 — 2026-11-30
+
+- Windows kurulumu: `install.sh` directory junction kullanır. Prosedürlerdeki bozuk bölüm atıfları düzeltildi.
+
+## 0.3.0 — 2026-11-27
+
+- Test panosunda UI ⇄ API geçişi, API test kalıpları (BaseClient, Service, Builder, şema, Flow), curl yakalama,
+  ortam ön kontrolü (preflight) ve GitLab CI şablonu.
+
+## 0.2.0 — 2026-11-26
+
+- Proje profiline göre test yaklaşımı (R/V/K/L), UI-ağırlıklı projeler (`knowledge/ui/`), test panosu.
+
+## 0.1.0 — 2026-10-30
+
+- İlk sürüm: project-onboarding, graphify, feature-test, project-test ve ortak prosedürler.

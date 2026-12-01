@@ -19,7 +19,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const MADDE_DOSYALARI = ['rules', 'endpoints', 'validation', 'events', 'workflows', 'permissions'];
-const MADDE_OLMAYAN = /^(çelişkiler|celiskiler|notlar|kaynak|etiketler|genel|özet|ozet)\b/i;
+const MADDE_OLMAYAN = /^(çelişki(ler)?|celiski(ler)?|notlar|kaynak|etiketler|genel|özet|ozet)(\s|:|$)/i;
 const oku = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
 
 export function slug(metin) {
