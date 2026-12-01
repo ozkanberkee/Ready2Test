@@ -78,7 +78,9 @@ Her kapsamdaki domain için:
    ekranın `<area>.md` bloğunu oku — Actions/Forms/Filters/Feedback/Async/Test data maddeleri §1 UI seviyesi
    tablosuna göre senaryo adayı olur. Projede `ui_primary: true` ise bu birincil kaynaktır (`test-standards.md`
    §2.1). Kapsamdaki ekranlara dokunan `ui/cross-panel-flows.md` akışlarını da aday olarak işaretle (§13).
-   `projects.yaml` → `a11y` açıksa kapsamdaki her ekran için bir `@a11y` senaryosu da adaydır (§14).
+   `projects.yaml` → `a11y` açıksa kapsamdaki her ekran için bir `@a11y` senaryosu da adaydır (§14); `gorsel` açıksa
+   düzeni kararlı kritik ekranlar `@gorsel` (§15), `performans` tanımlıysa ana liste uçları ve sayfaları `@performans`
+   (§16, eşik yalnızca `projects.yaml`'dan) adaydır.
    Mevcut hub senaryolarından "liste görünür" tipinde olup aynı ekranın aksiyonlarını kapsamayanları
    **GÜNCELLE/YENİ** olarak işaretle — ekran yalnızca liste kontrolüyle "kapsandı" sayılmaz.
 4. Hub'daki mevcut `.feature` dosyalarını tara (`ls <hub>/<test_dir>/features/`) — bu domain'e ait hangi senaryoların zaten yazılı olduğunu belirle.

@@ -79,6 +79,19 @@
             }
           ]
         },
+        "gorsel": {
+          "description": "Görsel regresyon senaryoları (@gorsel, test-standards §15).",
+          "type": "boolean"
+        },
+        "performans": {
+          "description": "Performans eşikleri (@performans, test-standards §16) — ürün/SLA kararı, ms.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "api_p95_ms": { "type": "integer", "minimum": 1 },
+            "sayfa_ms": { "type": "integer", "minimum": 1 }
+          }
+        },
         "test_env_exclusive": {
           "description": "Ortam yalnızca bu hub'a ait; koşu başında tek seferlik sıfırlamaya izin verir (test-standards §7 kural 8). Yalnızca kullanıcı açıkça söylerse.",
           "type": "boolean"

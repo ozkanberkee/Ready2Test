@@ -282,6 +282,13 @@ for (const p of projeler) {
   if (p.a11y && !features.some((f) => /@a11y/.test(oku(f)))) {
     bulgu('uyari', 'test-standards §14', 'a11y açık ama hiç @a11y senaryosu yok', `${p.test_dir}/features`, 'Ekran başına @a11y senaryosu ekle');
   }
+  // §15: görsel testte oran toleransı küçük kaymaları kaçırır; §15/§16 senaryoları varsayılan koşuya girmemeli
+  for (const [k] of kodMetinleri.filter(([, m]) => /maxDiffPixelRatio:/.test(m))) {
+    bulgu('uyari', 'test-standards §15', 'Görsel karşılaştırmada oran toleransı (maxDiffPixelRatio)', rel(k), 'Sıkı varsayılan ya da gerekçeli maxDiffPixels kullan');
+  }
+  if (cfg && features.some((f) => /@(gorsel|performans)/.test(oku(f))) && !/@gorsel|@performans/.test(cfg)) {
+    bulgu('uyari', 'test-standards §15–16', '@gorsel/@performans senaryoları varsayılan koşudan ayrılmamış', `${p.test_dir}/playwright.config.ts`, 'Ayrı proje + grepInvert');
+  }
   const a11yIst = join(td, 'a11y-istisnalar.json');
   if (existsSync(a11yIst)) {
     let ist = {};

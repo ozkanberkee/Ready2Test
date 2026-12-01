@@ -13,6 +13,22 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
 
+## 0.15.0 — 2026-12-01
+
+- Görsel regresyon (22, isteğe bağlı): `projects.yaml` → `gorsel: true`; test-standards §15, `@gorsel`; `templates/gorsel.ts`
+  (`toHaveScreenshot`, maskeler, **sıkı varsayılan** — oran toleransı yok). Referans görüntü yalnızca kullanıcı onayıyla
+  güncellenir (güncellemek = assertion gevşetmek); referanslar platforma bağlı ve commit edilir. Sandbox'ta 2 piksellik
+  buton dolgusu değişikliği yakalandı (ilk tasarımdaki %1 oran toleransı bunu kaçırıyordu).
+- Performans eşikleri (22, isteğe bağlı): `projects.yaml` → `performans: { api_p95_ms, sayfa_ms }`; test-standards §16,
+  `@performans`; `templates/performans.ts` (ısınma + N sıralı ölçüm, eşik p95'e, ölçümler teste ek dosya; sayfa yükleme
+  Navigation Timing, sayfa page object ile açılır). Eşikler uydurulmaz, yalnızca projects.yaml'dan.
+- `@gorsel` ve `@performans` varsayılan koşuya girmez: ayrı Playwright projeleri, `test:gorsel` / `test:performans`.
+- hub-denetim: `maxDiffPixelRatio` uyarısı; ayrılmamış `@gorsel`/`@performans` uyarısı. Hub denetimi için regresyon
+  testleri (Türkçe Gherkin, Outline örnekleri, `workers: 1` gerekçesi).
+
+**Hub'a etkisi**
+- Yok (isteğe bağlı özellikler). Açmak için `projects.yaml`'a `gorsel` / `performans` ekle; project-test sonraki planda önerir.
+
 ## 0.14.0 — 2026-12-01
 
 - Erişilebilirlik testi (21, isteğe bağlı): `projects.yaml` → `a11y: true` (ya da `{ etiketler, esik }`); test-standards §14,

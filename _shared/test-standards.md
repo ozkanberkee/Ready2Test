@@ -911,6 +911,7 @@ Her senaryo aşağıdaki tag'leri taşır. Tag'ler hem test seçimi hem izlenebi
 | `@ui:<panel>` | `knowledge/ui/<panel>/` kaynaklı senaryolarda | Hangi panelin ekranı olduğu |
 | `@kb:<kimlik>` | Senaryo bir bilgi tabanı maddesinden türetildiyse (§1) — evet; birden çok olabilir | İzlenebilirlik: `<kapsam>/<dosya>/<başlık-slug>`, ör. `@kb:products/rules/r2-red-gerekçesi`, `@kb:orders/states/yasak:shipped->cancelled`. Kimlikler `tools/izlenebilirlik.mjs` envanterinden alınır, elle uydurulmaz |
 | `@a11y` | `projects.yaml` → `a11y` açıksa, her ekran için | §14 — erişilebilirlik denetimi (axe) |
+| `@gorsel` / `@performans` | `projects.yaml` → `gorsel` / `performans` tanımlıysa | §15 / §16 — varsayılan koşuya girmez |
 | `@bug:<KEY>` | Senaryo açık bir bug kaydı yüzünden kırmızıysa (ör. `@bug:PROJ-123`) | Koşulur ve kırmızı kalır; panoda kayda link olarak görünür. Bug kapanınca kaldırılır |
 
 ```gherkin
@@ -1021,6 +1022,37 @@ görür) ve `knowledge/ui/cross-panel-flows.md` bu akışı tanımlıyorsa:
    hub-audit'te görünür.
 5. **Konum:** `@a11y` senaryoları UI katmanındadır ama iş kuralı test etmez; `ui_primary: false` projelerde de yazılır.
    Ayrı bir feature dosyasında (`erisilebilirlik-ui.feature`) toplanır ki ayrı koşulabilsin (`--grep @a11y`).
+
+## 15. Görsel regresyon (`@gorsel`, isteğe bağlı)
+
+`projects.yaml` → `gorsel: true` ise uygulanır.
+
+1. **Kapsam:** düzeni kararlı ve iş açısından önemli ekranlar (giriş, ana listeler, kritik formlar). Değişken içerik
+   (tarih, saat, kimlik, run-scoped test verisi, sayaçlar) maskelenir; maskelenemeyen ekran görsel teste alınmaz.
+2. **Araç:** `expect(page).toHaveScreenshot` — `lib/support/gorsel.ts` (`templates/gorsel.ts`). Varsayılan **sıkı**:
+   piksel toleransı yoktur (yalnızca Playwright'ın piksel başına renk eşiği). Oran toleransı (`maxDiffPixelRatio`) tam
+   sayfada binlerce pikseli affeder ve küçük kaymaları kaçırır (sandbox'ta 2 piksellik dolgu değişikliği %1 toleransın
+   altında kaldı); tolerans gerekiyorsa gerekçesiyle piksel sayısı olarak verilir.
+3. **Referans görüntü:** ilk kez ya da bilinçli bir tasarım değişikliğinden sonra yalnızca **kullanıcı onayıyla**
+   üretilir/güncellenir (`npm run test:gorsel -- --update-snapshots`). Kırmızı görsel testi yeşile döndürmek için
+   referans güncellemek assertion gevşetmektir (§10 MUTLAK YASAK); fark önce `playwright show-report`'taki karşılaştırma
+   görüntüsüyle insan tarafından incelenir. Referanslar hub'a commit edilir; platforma bağlıdır (`snapshotPathTemplate`
+   `{platform}` içerir) ve üretildikleri ortamda (CI imajı) karşılaştırılır.
+4. **Koşu:** varsayılan koşuya girmez (`gorsel` projesi, `npm run test:gorsel`); CI'da gece işi olarak koşulur.
+
+## 16. Performans eşikleri (`@performans`, isteğe bağlı)
+
+`projects.yaml` → `performans: { api_p95_ms, sayfa_ms }` tanımlıysa uygulanır.
+
+1. **Eşikler uydurulmaz:** `projects.yaml`'dan (ürün/SLA kararı) gelir ve senaryo metninde görünür
+   ("p95 süresi 500 ms altındadır"). Eşik yoksa senaryo yazılmaz.
+2. **Ölçüm:** `lib/support/performans.ts` (`templates/performans.ts`) — bir ısınma isteğinden sonra N (varsayılan 10)
+   sıralı ölçüm; eşik **p95**'e uygulanır, medyan ve örnekler teste ek dosya olarak yazılır (trend). Sayfa yükleme
+   Navigation Timing ile ölçülür; sayfa page object'in açma metoduyla açılır (step'te URL yok).
+3. **Ortam:** yalnızca okuma istekleri, test ortamında; yük testi değildir. Paralel yük altında ölçülmez:
+   `performans` projesi `workers: 1`, varsayılan koşuya girmez (`npm run test:performans`).
+4. **Sınıflandırma:** eşik aşımı §10 B'dir ama önce tekrarlanır; tek koşuda aşıp ikincide geçen ölçüm flaky
+   sayılır (§11) ve ortam yükü araştırılır. Eşik yükseltmek ürün kararıdır, testin kararı değildir.
 
 ## Kontrol listesi — plan sunmadan önce (A adımı)
 
