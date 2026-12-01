@@ -1,0 +1,90 @@
+# ŞABLON — Ready2Test/_shared/templates/gitlab-ci.yml → <hub>/.gitlab-ci.yml
+# Playwright + playwright-bdd hub'ını GitLab CI'da koşturur. Değiştirilecek yerler: <PLAYWRIGHT_VERSION>, runner tag'leri.
+#
+# Akış:  doctor (ortam ön kontrolü, ~10 sn)  →  test (tam ya da etiket filtreli koşu)  →  sweep (artıkları LİSTELER)
+#  - doctor başarısızsa test hiç başlamaz: "Ortam hazır değil" + reports/preflight.json (test-standards §7.2).
+#  - sweep her zaman kuru çalışır (test-standards §7 kural 9); silme insan kararıdır (ortam hub'a özelse --uygula).
+#  - Gizli değerler (şifre, token, DB URI) yalnızca Settings → CI/CD → Variables'ta, Masked + Protected olarak tutulur.
+#    Depoda .env yoktur; dotenv dosya bulamazsa sessizce geçer, değerler CI değişkenlerinden okunur.
+#
+# Ne zaman koşar:
+#  - Zamanlanmış (Build → Pipeline schedules): tam regresyon. Schedule'a TEST_GREP değişkeni verilerek daraltılabilir.
+#  - Elle (Build → Pipelines → Run pipeline): TEST_GREP ile istenen etiket (ör. @smoke) koşulur.
+#  - Merge request'te tests/ değiştiyse: yalnızca @smoke (hızlı geri bildirim).
+
+stages: [doctor, test, sweep]
+
+variables:
+  TEST_DIR: tests
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  # Boşsa tüm senaryolar (playwright.config grepInvert'i @manual/@quarantine/@blocked'ı zaten dışarıda bırakır).
+  TEST_GREP: ""
+
+default:
+  # Kurulu @playwright/test sürümüyle AYNI olmalı (tests/package-lock.json) — tarayıcılar imajda hazır gelir.
+  image: mcr.microsoft.com/playwright:v<PLAYWRIGHT_VERSION>-noble
+  # Test ortamına (iç ağ) erişebilen runner'ın tag'i — DevOps'tan alınır.
+  # tags: [<runner-tag>]
+  cache:
+    key:
+      files: [tests/package-lock.json]
+    paths: [.npm/]
+  before_script:
+    - cd "$TEST_DIR"
+    - npm ci --no-audit --no-fund
+    - npx bddgen
+
+.when: &when
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: [tests/**/*]
+      variables:
+        TEST_GREP: "@smoke"
+
+doctor:
+  stage: doctor
+  <<: *when
+  script:
+    - npm run doctor
+  artifacts:
+    when: always
+    paths: [tests/reports/preflight.json]
+    expire_in: 14 days
+
+test:
+  stage: test
+  needs: [doctor]
+  <<: *when
+  script:
+    - |
+      if [ -n "$TEST_GREP" ]; then
+        PW_SCREENSHOT=on npx playwright test --grep "$TEST_GREP"
+      else
+        PW_SCREENSHOT=on npx playwright test
+      fi
+  artifacts:
+    when: always
+    name: "rapor-$CI_PIPELINE_ID"
+    paths:
+      - tests/reports/            # results.json → test panosu (sürükle-bırak ya da "sonuçları panoya işle")
+      - tests/playwright-report/  # HTML rapor
+      - tests/test-results/       # ekran görüntüleri, kırılımlarda trace/hata bağlamı
+    expire_in: 14 days
+
+sweep:
+  stage: sweep
+  needs: [doctor, test]
+  # test kırmızı ya da zaman aşımına uğrasa da artıklar listelenir (rules ile iş seviyesinde `when` kullanılamaz)
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: always
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: always
+  script:
+    - npm run sweep       # yalnızca listeler; reports/sweep.json
+  artifacts:
+    when: always
+    paths: [tests/reports/sweep.json]
+    expire_in: 14 days

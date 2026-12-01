@@ -1,0 +1,13 @@
+<div class="detail" data-id="<%= p.id %>">
+  <button type="button" class="detail-close" aria-label="Kapat">×</button>
+  <h2><%= p.title %></h2>
+  <dl>
+    <dt>SKU</dt><dd><%= p.sku %></dd>
+    <dt>Satıcı</dt><dd><%= merchant.name %> <%= merchant.verified ? '(doğrulanmış)' : '(doğrulanmamış)' %></dd>
+    <dt>Fiyat</dt><dd><%= p.price.toFixed(2) %> TL</dd>
+    <dt>Stok</dt><dd><%= p.stock %></dd>
+    <dt>Durum</dt><dd><span class="badge badge-<%= p.status %>"><%= p.status %></span></dd>
+    <% if (p.rejectReason) { %><dt>Red gerekçesi</dt><dd class="reject-reason"><%= p.rejectReason %></dd><% } %>
+    <dt>Güncellendi</dt><dd><%= p.updatedAt %></dd>
+  </dl>
+</div>

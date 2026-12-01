@@ -1,0 +1,38 @@
+From 57ca3bf319ca5ccd556fcc8237350187f27915ef Mon Sep 17 00:00:00 2001
+From: "berke.ozkan" <67657051+ozkanberkee@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 15:23:52 +0300
+Subject: [PATCH 2/2] =?UTF-8?q?QA-101:=20=C4=B0ptal=20sebebi=20admin=20ve?=
+ =?UTF-8?q?=20sat=C4=B1c=C4=B1=20panelinde=20okunur=20metinle=20g=C3=B6ste?=
+ =?UTF-8?q?rilir?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ public/merchant/app.js | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/public/merchant/app.js b/public/merchant/app.js
+index 1a4bbc4..3797d0c 100644
+--- a/public/merchant/app.js
++++ b/public/merchant/app.js
+@@ -3,6 +3,7 @@
+   var app = document.getElementById('app');
+   var state = { tab: 'products', products: [], orders: [], errors: {}, form: {} };
+ 
++  var CANCEL = { CUSTOMER_REQUEST: 'Müşteri iptal etti', INSUFFICIENT_STOCK: 'Stok yetersiz' };
+   var STATUS = { draft: 'Taslak', pending: 'Onayda', approved: 'Onaylı', rejected: 'Reddedildi',
+     created: 'Yeni', shipped: 'Kargoda', cancelled: 'İptal' };
+ 
+@@ -141,7 +142,7 @@
+     if (o.status === 'approved') actions = '<button data-testid="ship-order" data-id="' + o.id + '">Kargoya ver</button>';
+     return '<tr data-testid="order-row" data-id="' + o.id + '"><td>#' + o.id + '</td><td>#' + o.productId + '</td><td>' + o.quantity +
+       '</td><td>' + o.total.toFixed(2) + '</td><td><span class="badge badge-' + o.status + '" data-testid="order-status">' +
+-      STATUS[o.status] + '</span>' + (o.cancelReason ? ' <span class="muted">' + esc(o.cancelReason) + '</span>' : '') +
++      STATUS[o.status] + '</span>' + (o.cancelReason ? ' <span class="muted" data-testid="cancel-reason">' + esc(CANCEL[o.cancelReason] || o.cancelReason) + '</span>' : '') +
+       '</td><td>' + actions + '</td></tr>';
+   }
+ 
+-- 
+2.49.0.windows.1
+

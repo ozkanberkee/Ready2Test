@@ -1,0 +1,676 @@
+{
+ "config": {},
+ "suites": [
+  {
+   "title": "features\\merchant-ui.feature.spec.js",
+   "file": "features/merchant-ui.feature.spec.js",
+   "column": 0,
+   "line": 0,
+   "specs": [],
+   "suites": [
+    {
+     "title": "Admin satıcılar ekranı",
+     "file": "features/merchant-ui.feature.spec.js",
+     "line": 4,
+     "column": 6,
+     "specs": [
+      {
+       "title": "Admin satıcılar listesini görür",
+       "ok": true,
+       "tags": [
+        "domain:merchants",
+        "layer:ui",
+        "risk:low",
+        "ui:admin",
+        "smoke"
+       ],
+       "tests": [
+        {
+         "timeout": 30000,
+         "annotations": [],
+         "expectedStatus": "passed",
+         "projectId": "ui",
+         "projectName": "ui",
+         "results": [
+          {
+           "workerIndex": 13,
+           "parallelIndex": 0,
+           "status": "passed",
+           "duration": 210,
+           "errors": [],
+           "stdout": [],
+           "stderr": [],
+           "retry": 0,
+           "steps": [
+            {
+             "title": "Given admin panele giriş yapmış",
+             "duration": 4
+            },
+            {
+             "title": "When satıcılar sayfasını açar",
+             "duration": 58
+            },
+            {
+             "title": "Then seed satıcıları doğrulama durumlarıyla listelenir",
+             "duration": 46
+            }
+           ],
+           "startTime": "2026-11-30T18:08:02.783Z",
+           "annotations": [],
+           "attachments": [
+            {
+             "name": "screenshot",
+             "contentType": "image/png",
+             "path": "test-results/features-merchant-ui.featu-1c37a-n-satıcılar-listesini-görür-ui/test-finished-1.png"
+            }
+           ]
+          }
+         ],
+         "status": "expected"
+        }
+       ],
+       "id": "1ffa209c614149ba456c-99a557d527f8d71bf8a2",
+       "file": "features/merchant-ui.feature.spec.js",
+       "line": 6,
+       "column": 3
+      },
+      {
+       "title": "Admin satıcıyı panelden doğrular",
+       "ok": true,
+       "tags": [
+        "domain:merchants",
+        "layer:ui",
+        "risk:medium",
+        "ui:admin"
+       ],
+       "tests": [
+        {
+         "timeout": 30000,
+         "annotations": [],
+         "expectedStatus": "passed",
+         "projectId": "ui",
+         "projectName": "ui",
+         "results": [
+          {
+           "workerIndex": 13,
+           "parallelIndex": 0,
+           "status": "passed",
+           "duration": 363,
+           "errors": [],
+           "stdout": [],
+           "stderr": [],
+           "retry": 0,
+           "steps": [
+            {
+             "title": "Given admin panele giriş yapmış",
+             "duration": 3
+            },
+            {
+             "title": "And senaryoya özel doğrulanmamış bir satıcı var",
+             "duration": 74
+            },
+            {
+             "title": "When satıcılar sayfasında satıcıyı doğrular",
+             "duration": 135
+            },
+            {
+             "title": "Then \"Satıcı doğrulandı\" başarı mesajı gösterilir",
+             "duration": 30
+            },
+            {
+             "title": "And satıcının durumu \"Doğrulanmış\" olur ve \"Doğrula\" butonu görünmez",
+             "duration": 21
+            }
+           ],
+           "startTime": "2026-11-30T18:08:03.586Z",
+           "annotations": [],
+           "attachments": [
+            {
+             "name": "screenshot",
+             "contentType": "image/png",
+             "path": "test-results/features-merchant-ui.featu-b60bf--satıcıyı-panelden-doğrular-ui/test-finished-1.png"
+            }
+           ]
+          }
+         ],
+         "status": "expected"
+        }
+       ],
+       "id": "1ffa209c614149ba456c-1f4f6de5e2afaaaf5ced",
+       "file": "features/merchant-ui.feature.spec.js",
+       "line": 28,
+       "column": 3
+      },
+      {
+       "title": "Doğrulanmış satıcı için doğrulama aksiyonu sunulmaz",
+       "ok": true,
+       "tags": [
+        "domain:merchants",
+        "layer:ui",
+        "risk:low",
+        "ui:admin"
+       ],
+       "tests": [
+        {
+         "timeout": 30000,
+         "annotations": [],
+         "expectedStatus": "passed",
+         "projectId": "ui",
+         "projectName": "ui",
+         "results": [
+          {
+           "workerIndex": 13,
+           "parallelIndex": 0,
+           "status": "passed",
+           "duration": 215,
+           "errors": [],
+           "stdout": [],
+           "stderr": [],
+           "retry": 0,
+           "steps": [
+            {
+             "title": "Given admin panele giriş yapmış",
+             "duration": 3
+            },
+            {
+             "title": "When satıcılar sayfasını açar",
+             "duration": 61
+            },
+            {
+             "title": "Then doğrulanmış 1 ve 3 numaralı satıcıların satırında \"Doğrula\" butonu yoktur",
+             "duration": 54
+            }
+           ],
+           "startTime": "2026-11-30T18:08:03.960Z",
+           "annotations": [],
+           "attachments": [
+            {
+             "name": "screenshot",
+             "contentType": "image/png",
+             "path": "test-results/features-merchant-ui.featu-bec51-doğrulama-aksiyonu-sunulmaz-ui/test-finished-1.png"
+            }
+           ]
+          }
+         ],
+         "status": "expected"
+        }
+       ],
+       "id": "1ffa209c614149ba456c-74a36c3707eb7a983625",
+       "file": "features/merchant-ui.feature.spec.js",
+       "line": 36,
+       "column": 3
+      }
+     ],
+     "suites": [
+      {
+       "title": "Satıcılar doğrulama durumuna göre filtrelenir",
+       "file": "features/merchant-ui.feature.spec.js",
+       "line": 12,
+       "column": 8,
+       "specs": [
+        {
+         "title": "Example #1",
+         "ok": true,
+         "tags": [
+          "domain:merchants",
+          "layer:ui",
+          "risk:low",
+          "ui:admin"
+         ],
+         "tests": [
+          {
+           "timeout": 30000,
+           "annotations": [],
+           "expectedStatus": "passed",
+           "projectId": "ui",
+           "projectName": "ui",
+           "results": [
+            {
+             "workerIndex": 13,
+             "parallelIndex": 0,
+             "status": "passed",
+             "duration": 280,
+             "errors": [],
+             "stdout": [],
+             "stderr": [],
+             "retry": 0,
+             "steps": [
+              {
+               "title": "Given admin panele giriş yapmış",
+               "duration": 3
+              },
+              {
+               "title": "When satıcılar sayfasında \"yes\" doğrulama filtresini uygular",
+               "duration": 148
+              },
+              {
+               "title": "Then listedeki tüm satıcıların durumu \"Doğrulanmış\" olur",
+               "duration": 44
+              }
+             ],
+             "startTime": "2026-11-30T18:08:03.007Z",
+             "annotations": [],
+             "attachments": [
+              {
+               "name": "screenshot",
+               "contentType": "image/png",
+               "path": "test-results/features-merchant-ui.featu-3f6da--göre-filtrelenir-Example-1-ui/test-finished-1.png"
+              }
+             ]
+            }
+           ],
+           "status": "expected"
+          }
+         ],
+         "id": "1ffa209c614149ba456c-022565ae6fb08d4a3500",
+         "file": "features/merchant-ui.feature.spec.js",
+         "line": 14,
+         "column": 5
+        },
+        {
+         "title": "Example #2",
+         "ok": true,
+         "tags": [
+          "domain:merchants",
+          "layer:ui",
+          "risk:low",
+          "ui:admin"
+         ],
+         "tests": [
+          {
+           "timeout": 30000,
+           "annotations": [],
+           "expectedStatus": "passed",
+           "projectId": "ui",
+           "projectName": "ui",
+           "results": [
+            {
+             "workerIndex": 13,
+             "parallelIndex": 0,
+             "status": "passed",
+             "duration": 273,
+             "errors": [],
+             "stdout": [],
+             "stderr": [],
+             "retry": 0,
+             "steps": [
+              {
+               "title": "Given admin panele giriş yapmış",
+               "duration": 3
+              },
+              {
+               "title": "When satıcılar sayfasında \"no\" doğrulama filtresini uygular",
+               "duration": 147
+              },
+              {
+               "title": "Then listedeki tüm satıcıların durumu \"Doğrulanmamış\" olur",
+               "duration": 38
+              }
+             ],
+             "startTime": "2026-11-30T18:08:03.301Z",
+             "annotations": [],
+             "attachments": [
+              {
+               "name": "screenshot",
+               "contentType": "image/png",
+               "path": "test-results/features-merchant-ui.featu-b5a27--göre-filtrelenir-Example-2-ui/test-finished-1.png"
+              }
+             ]
+            }
+           ],
+           "status": "expected"
+          }
+         ],
+         "id": "1ffa209c614149ba456c-73a4babbc5a8ba16b5a3",
+         "file": "features/merchant-ui.feature.spec.js",
+         "line": 20,
+         "column": 5
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "features/ornek.feature.spec.js",
+   "file": "features/ornek.feature.spec.js",
+   "line": 0,
+   "specs": [],
+   "suites": [
+    {
+     "title": "Örnek akış",
+     "file": "features/ornek.feature.spec.js",
+     "line": 5,
+     "specs": [
+      {
+       "title": "Geçen senaryo",
+       "file": "features/ornek.feature.spec.js",
+       "line": 7,
+       "tests": [
+        {
+         "annotations": [],
+         "projectName": "api",
+         "results": [
+          {
+           "status": "passed",
+           "duration": 12,
+           "steps": [
+            {
+             "title": "Before Hooks",
+             "steps": []
+            },
+            {
+             "title": "Given bir sipariş var",
+             "duration": 3,
+             "steps": []
+            },
+            {
+             "title": "When sipariş onaylanır",
+             "duration": 3,
+             "steps": []
+            },
+            {
+             "title": "Then durum \"Onaylı\" olur",
+             "duration": 3,
+             "steps": []
+            }
+           ],
+           "attachments": [
+            {
+             "name": "curl",
+             "contentType": "text/plain",
+             "body": "Y3VybCAtWCBQT1NUIGh0dHA6Ly9sb2NhbGhvc3QvYXBpL29yZGVycy8xL2NhbmNlbCAtSCAnQXV0aG9yaXphdGlvbjogQmVhcmVyIDxCVVlFUl9UT0tFTj4n"
+            }
+           ],
+           "retry": 0
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "title": "Kırılan senaryo",
+       "file": "features/ornek.feature.spec.js",
+       "line": 13,
+       "tests": [
+        {
+         "annotations": [],
+         "projectName": "api",
+         "results": [
+          {
+           "status": "failed",
+           "duration": 12,
+           "steps": [
+            {
+             "title": "Given bir sipariş var",
+             "duration": 3,
+             "steps": []
+            },
+            {
+             "title": "When sipariş iptal edilir",
+             "duration": 3,
+             "steps": []
+            },
+            {
+             "title": "Then stok iade edilir",
+             "duration": 3,
+             "steps": [],
+             "error": {
+              "message": "\u001b[31mexpected 409\u001b[39m but was 200"
+             }
+            }
+           ],
+           "attachments": [
+            {
+             "name": "curl",
+             "contentType": "text/plain",
+             "body": "Y3VybCAtWCBQT1NUIGh0dHA6Ly9sb2NhbGhvc3QvYXBpL29yZGVycy8wL2NhbmNlbCAtSCAnQXV0aG9yaXphdGlvbjogQmVhcmVyIDxCVVlFUl9UT0tFTj4n"
+            },
+            {
+             "name": "curl",
+             "contentType": "text/plain",
+             "body": "Y3VybCAtWCBQT1NUIGh0dHA6Ly9sb2NhbGhvc3QvYXBpL29yZGVycy8xL2NhbmNlbCAtSCAnQXV0aG9yaXphdGlvbjogQmVhcmVyIDxCVVlFUl9UT0tFTj4n"
+            },
+            {
+             "name": "curl",
+             "contentType": "text/plain",
+             "body": "Y3VybCAtWCBQT1NUIGh0dHA6Ly9sb2NhbGhvc3QvYXBpL29yZGVycy8yL2NhbmNlbCAtSCAnQXV0aG9yaXphdGlvbjogQmVhcmVyIDxCVVlFUl9UT0tFTj4n"
+            },
+            {
+             "name": "curl",
+             "contentType": "text/plain",
+             "body": "Y3VybCAtWCBQT1NUIGh0dHA6Ly9sb2NhbGhvc3QvYXBpL29yZGVycy8zL2NhbmNlbCAtSCAnQXV0aG9yaXphdGlvbjogQmVhcmVyIDxCVVlFUl9UT0tFTj4n"
+            },
+            {
+             "name": "curl",
+             "contentType": "text/plain",
+             "body": "Y3VybCAtWCBQT1NUIGh0dHA6Ly9sb2NhbGhvc3QvYXBpL29yZGVycy80L2NhbmNlbCAtSCAnQXV0aG9yaXphdGlvbjogQmVhcmVyIDxCVVlFUl9UT0tFTj4n"
+            },
+            {
+             "name": "curl",
+             "contentType": "text/plain",
+             "body": "Y3VybCAtWCBQT1NUIGh0dHA6Ly9sb2NhbGhvc3QvYXBpL29yZGVycy81L2NhbmNlbCAtSCAnQXV0aG9yaXphdGlvbjogQmVhcmVyIDxCVVlFUl9UT0tFTj4n"
+            },
+            {
+             "name": "curl",
+             "contentType": "text/plain",
+             "body": "Y3VybCAtWCBQT1NUIGh0dHA6Ly9sb2NhbGhvc3QvYXBpL29yZGVycy82L2NhbmNlbCAtSCAnQXV0aG9yaXphdGlvbjogQmVhcmVyIDxCVVlFUl9UT0tFTj4n"
+            },
+            {
+             "name": "curl",
+             "contentType": "text/plain",
+             "body": "Y3VybCAtWCBQT1NUIGh0dHA6Ly9sb2NhbGhvc3QvYXBpL29yZGVycy83L2NhbmNlbCAtSCAnQXV0aG9yaXphdGlvbjogQmVhcmVyIDxCVVlFUl9UT0tFTj4n"
+            },
+            {
+             "name": "curl",
+             "contentType": "text/plain",
+             "body": "Y3VybCAtWCBQT1NUIGh0dHA6Ly9sb2NhbGhvc3QvYXBpL29yZGVycy84L2NhbmNlbCAtSCAnQXV0aG9yaXphdGlvbjogQmVhcmVyIDxCVVlFUl9UT0tFTj4n"
+            },
+            {
+             "name": "curl",
+             "contentType": "text/plain",
+             "body": "Y3VybCAtWCBQT1NUIGh0dHA6Ly9sb2NhbGhvc3QvYXBpL29yZGVycy85L2NhbmNlbCAtSCAnQXV0aG9yaXphdGlvbjogQmVhcmVyIDxCVVlFUl9UT0tFTj4n"
+            }
+           ],
+           "retry": 0,
+           "error": {
+            "message": "\u001b[31mexpected 409\u001b[39m but was 200"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "title": "Adımsız kırılan senaryo",
+       "file": "features/ornek.feature.spec.js",
+       "line": 19,
+       "tests": [
+        {
+         "annotations": [],
+         "projectName": "api",
+         "results": [
+          {
+           "status": "timedOut",
+           "duration": 12,
+           "steps": [
+            {
+             "title": "Before Hooks",
+             "steps": []
+            }
+           ],
+           "attachments": [],
+           "retry": 0,
+           "error": {
+            "message": "Test timeout of 30000ms exceeded."
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "title": "Atlanan senaryo",
+       "file": "features/ornek.feature.spec.js",
+       "line": 24,
+       "tests": [
+        {
+         "annotations": [
+          {
+           "type": "skip",
+           "description": "veri yok: TEST_DB_FILE tanımsız"
+          }
+         ],
+         "projectName": "api",
+         "results": [
+          {
+           "status": "skipped",
+           "duration": 12,
+           "steps": [],
+           "attachments": [],
+           "retry": 0
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "suites": [
+      {
+       "title": "Tutar sınırları",
+       "file": "features/ornek.feature.spec.js",
+       "line": 33,
+       "specs": [
+        {
+         "title": "Example #1",
+         "file": "features/ornek.feature.spec.js",
+         "line": 35,
+         "tests": [
+          {
+           "annotations": [],
+           "projectName": "api",
+           "results": [
+            {
+             "status": "failed",
+             "duration": 5,
+             "steps": [
+              {
+               "title": "When tutar \"0\" girilir",
+               "duration": 3,
+               "steps": []
+              },
+              {
+               "title": "Then istek reddedilir",
+               "duration": 3,
+               "steps": [],
+               "error": {
+                "message": "flaky"
+               }
+              }
+             ],
+             "attachments": [],
+             "retry": 0,
+             "error": {
+              "message": "flaky"
+             }
+            },
+            {
+             "status": "passed",
+             "duration": 12,
+             "steps": [
+              {
+               "title": "When tutar \"0\" girilir",
+               "duration": 3,
+               "steps": []
+              },
+              {
+               "title": "Then istek reddedilir",
+               "duration": 3,
+               "steps": []
+              }
+             ],
+             "attachments": [
+              {
+               "name": "screenshot",
+               "contentType": "image/png",
+               "path": "test-results/ornek-ex1/test-finished-1.png"
+              }
+             ],
+             "retry": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "title": "Example #2",
+         "file": "features/ornek.feature.spec.js",
+         "line": 40,
+         "tests": [
+          {
+           "annotations": [],
+           "projectName": "api",
+           "results": [
+            {
+             "status": "passed",
+             "duration": 12,
+             "steps": [
+              {
+               "title": "When tutar \"10.001\" girilir",
+               "duration": 3,
+               "steps": []
+              },
+              {
+               "title": "Then istek reddedilir",
+               "duration": 3,
+               "steps": []
+              }
+             ],
+             "attachments": [],
+             "retry": 0
+            }
+           ]
+          },
+          {
+           "annotations": [],
+           "projectName": "api",
+           "results": [
+            {
+             "status": "failed",
+             "duration": 12,
+             "steps": [
+              {
+               "title": "When tutar \"10.001\" girilir",
+               "duration": 3,
+               "steps": []
+              },
+              {
+               "title": "Then istek reddedilir",
+               "duration": 3,
+               "steps": [],
+               "error": {
+                "message": "beklenen 422"
+               }
+              }
+             ],
+             "attachments": [],
+             "retry": 0,
+             "error": {
+              "message": "beklenen 422"
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "errors": [],
+ "stats": {}
+}

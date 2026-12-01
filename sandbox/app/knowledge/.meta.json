@@ -1,0 +1,7 @@
+{
+  "kaynakCommit": "bdf555ca85ce5e8ac49e10475f0a417452a93855",
+  "kaynakDal": "main",
+  "uretildi": "2026-12-01",
+  "kapsam": "tam",
+  "domainIdKurali": "mevcut id'ler korunur (identity, merchants, products, orders); yeni domain: sahip olduğu ana tablo adı, kebab-case, koddaki tekillik/çoğullukla"
+}

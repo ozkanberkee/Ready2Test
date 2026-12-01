@@ -1,0 +1,9 @@
+.tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+.tabs button.active { background: #24313f; color: #fff; }
+.card { background: #fff; padding: 14px; border-radius: 6px; margin-bottom: 14px; }
+.form-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+.form-row label { display: grid; gap: 2px; font-size: 12px; color: #555; }
+.field-error { color: #b3261e; font-size: 12px; }
+.toast { position: fixed; bottom: 20px; right: 20px; padding: 10px 14px; border-radius: 4px; }
+.toast-success { background: #d5f0dc; }
+.toast-error { background: #f8d6d3; }

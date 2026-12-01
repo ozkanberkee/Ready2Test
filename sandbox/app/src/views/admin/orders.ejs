@@ -1,0 +1,32 @@
+<%- include('partials/header', { title: 'Siparişler', active: 'orders' }) %>
+<h1>Siparişler</h1>
+
+<form method="get" action="/admin/orders" class="filters">
+  <select name="status" id="filter-order-status">
+    <option value="">Tüm durumlar</option>
+    <% for (const s of ['created', 'approved', 'shipped', 'cancelled']) { %>
+      <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= orderStatusLabel(s) %></option>
+    <% } %>
+  </select>
+  <button type="submit">Filtrele</button>
+</form>
+
+<table class="grid" id="orders-table">
+  <thead><tr><th>#</th><th>Ürün</th><th>Satıcı</th><th>Adet</th><th>Toplam</th><th>Durum</th><th>İptal sebebi</th></tr></thead>
+  <tbody>
+  <% if (!page.items.length) { %><tr><td colspan="7" class="empty">Kayıt yok</td></tr><% } %>
+  <% for (const o of page.items) { %>
+    <tr data-id="<%= o.id %>" data-status="<%= o.status %>">
+      <td><%= o.id %></td>
+      <td>#<%= o.productId %></td>
+      <td>#<%= o.merchantId %></td>
+      <td><%= o.quantity %></td>
+      <td><%= o.total.toFixed(2) %></td>
+      <td><span class="badge badge-<%= o.status %>"><%= orderStatusLabel(o.status) %></span></td>
+      <td><%= o.cancelReason || '' %></td>
+    </tr>
+  <% } %>
+  </tbody>
+</table>
+<p class="muted">Toplam <%= page.total %> sipariş</p>
+<%- include('partials/footer') %>

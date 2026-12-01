@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ozkanberkee/Ready2Test/_shared/schemas/projects.schema.json",
+  "title": "Test hub registry (projects.yaml)",
+  "description": "project-test ve feature-test'in okuduğu hub kaydı. Alanların anlamı: _shared/scaffold-bootstrap.md → projects.yaml şeması.",
+  "type": "object",
+  "required": ["projects"],
+  "additionalProperties": false,
+  "properties": {
+    "ai_qa_skills_version": {
+      "description": "Hub'ı son kuran/güncelleyen ai-qa-skills sürümü (CHANGELOG.md). Yeni kurallar için hangi değişikliklerin uygulanacağını bu belirler.",
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "projects": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/proje" }
+    }
+  },
+  "$defs": {
+    "envAdi": {
+      "description": "Bir ortam değişkeninin ADI. Değer asla projects.yaml'a yazılmaz.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$"
+    },
+    "url": { "type": "string", "pattern": "^https?://" },
+    "proje": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name", "type", "local_path", "test_runner", "test_dir",
+        "default_branch", "test_env_url", "scenario_language"
+      ],
+      "properties": {
+        "name": {
+          "description": "Skill'lere verilen proje adı.",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$"
+        },
+        "type": { "enum": ["web", "api"] },
+        "local_path": {
+          "description": "Hedef projenin yerel reposu (yalnızca okunur).",
+          "type": "string",
+          "minLength": 1
+        },
+        "test_runner": { "enum": ["playwright-bdd", "playwright"] },
+        "test_dir": {
+          "description": "Hub'a göre relatif test klasörü; test kodu buraya yazılır.",
+          "type": "string",
+          "pattern": "^(?![A-Za-z]:|/)(?!.*\\.\\.)"
+        },
+        "default_branch": { "type": "string", "minLength": 1 },
+        "test_env_url": {
+          "$ref": "#/$defs/url",
+          "not": { "pattern": "prod" }
+        },
+        "scenario_language": { "description": "Gherkin dili, ör. tr, en.", "type": "string", "pattern": "^[a-z]{2}$" },
+
+        "ui_primary": { "description": "test-standards §2.1", "type": "boolean" },
+        "ui_panel": { "description": "knowledge/ui/<ad>/ klasörü", "type": "string" },
+        "async_trigger": {
+          "description": "Job/consumer tetikleme komutu (test-standards §6.1). Koşu için ASYNC_TRIGGER ile ezilebilir.",
+          "type": "string",
+          "minLength": 1
+        },
+        "test_db_env": { "description": "test-standards §7.1", "$ref": "#/$defs/envAdi" },
+        "test_env_exclusive": {
+          "description": "Ortam yalnızca bu hub'a ait; koşu başında tek seferlik sıfırlamaya izin verir (test-standards §7 kural 8). Yalnızca kullanıcı açıkça söylerse.",
+          "type": "boolean"
+        },
+        "build_probe": {
+          "description": "Ortamın çalıştırdığı commit'i veren uç (feature-test Adım 7.5).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "field"],
+          "properties": {
+            "path": { "type": "string", "pattern": "^/" },
+            "field": { "type": "string", "minLength": 1 }
+          }
+        },
+        "test_board_url": { "$ref": "#/$defs/url" },
+        "test_boards": {
+          "description": "Ticket (ya da dal kimliği) → pano URL'si",
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/url" }
+        },
+        "related_projects": {
+          "description": "Paneller arası akışlar için diğer projeler: ad ya da <hub-path>#<ad> (test-standards §13).",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

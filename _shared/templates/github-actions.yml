@@ -1,0 +1,139 @@
+# ŞABLON — Ready2Test/_shared/templates/github-actions.yml → <hub>/.github/workflows/qa-hub.yml
+# Playwright + playwright-bdd hub'ını GitHub Actions'ta koşturur (gitlab-ci.yml'in karşılığı).
+# Değiştirilecek yerler: <PLAYWRIGHT_VERSION>, runs-on, cron, `env:` eşlemesi (# <ENV_MAP> bloğu).
+#
+# Akış:  doctor (ortam ön kontrolü)  →  test (tam ya da etiket filtreli)  →  sweep (yarıda kalan veriyi LİSTELER)
+#  - doctor başarısızsa test hiç başlamaz: "Ortam hazır değil" + reports/preflight.json (test-standards §7.2).
+#  - sweep her zaman kuru çalışır (§7 kural 9); silme insan kararıdır. Ortam hub'a özelse (test_env_exclusive)
+#    `npm run sweep -- --uygula` yapılabilir.
+#
+# Gizli değerler: Settings → Secrets and variables → Actions.
+#  - Şifre, token, DB adresi → Secrets (loglarda maskelenir).  Adres, rol adı gibi gizli olmayanlar → Variables.
+#  - Actions secret'ları kendiliğinden ortam değişkeni olmaz; aşağıdaki `env:` bloğunda TEK TEK eşlenir.
+#    Blok tests/.env.example'dan üretilir: her değişken için yalnızca ad yazılır, değer asla. `toJSON(secrets)` ile
+#    hepsini .env'e dökmek kullanılmaz (gereksiz secret'ları da açar).
+#  - Depoda .env yoktur; dotenv dosya bulamazsa sessizce geçer, değerler bu eşlemeden okunur.
+#  - Fork'tan açılan PR'larda secret'lar verilmez; PR koşusu yalnızca aynı depodaki dallarda anlamlıdır.
+#
+# Test ortamı iç ağdaysa GitHub'ın barındırdığı runner ona erişemez: self-hosted runner (DevOps'tan) kullanılır.
+#
+# Ne zaman koşar:
+#  - Zamanlanmış (cron): tam regresyon.
+#  - Elle (Actions → qa-hub → Run workflow): test_grep girdisiyle istenen etiket (ör. @smoke).
+#  - PR'da tests/ değiştiyse: yalnızca @smoke (hızlı geri bildirim).
+
+name: qa-hub
+
+on:
+  schedule:
+    - cron: "0 3 * * 1-5"   # UTC; hafta içi her gece
+  workflow_dispatch:
+    inputs:
+      test_grep:
+        description: "Etiket filtresi (boş = tümü; ör. @smoke, @domain:orders)"
+        required: false
+        default: ""
+  pull_request:
+    paths: ["tests/**"]
+
+# Paylaşılan test ortamında aynı anda iki koşu birbirinin verisine basmasın.
+concurrency:
+  group: qa-hub-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TEST_DIR: tests
+  # Boşsa tüm senaryolar (playwright.config grepInvert'i @manual/@quarantine/@blocked'ı zaten dışarıda bırakır).
+  TEST_GREP: ${{ github.event_name == 'pull_request' && '@smoke' || inputs.test_grep || '' }}
+  # <ENV_MAP> — tests/.env.example'daki her değişken; örnek:
+  # TEST_ENV_BASE_URL: ${{ vars.TEST_ENV_BASE_URL }}
+  # API_ADMIN_USER: ${{ vars.API_ADMIN_USER }}
+  # API_ADMIN_PASS: ${{ secrets.API_ADMIN_PASS }}
+
+jobs:
+  doctor:
+    runs-on: ubuntu-latest   # iç ağ için: [self-hosted, <etiket>]
+    # Kurulu @playwright/test sürümüyle AYNI olmalı (tests/package-lock.json) — tarayıcılar imajda hazır gelir.
+    container: mcr.microsoft.com/playwright:v<PLAYWRIGHT_VERSION>-noble
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ hashFiles('tests/package-lock.json') }}
+      - run: npm ci --no-audit --no-fund
+      - run: npx bddgen
+      - run: npm run doctor
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: preflight
+          path: tests/reports/preflight.json
+          retention-days: 14
+          if-no-files-found: ignore
+
+  test:
+    needs: doctor
+    runs-on: ubuntu-latest   # doctor ile aynı runner türü
+    container: mcr.microsoft.com/playwright:v<PLAYWRIGHT_VERSION>-noble
+    defaults:
+      run:
+        working-directory: tests
+    env:
+      PW_SCREENSHOT: "on"
+      CI: "true"             # playwright.config: retries 1 (test-standards §11)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ hashFiles('tests/package-lock.json') }}
+      - run: npm ci --no-audit --no-fund
+      - run: npx bddgen
+      - name: Testler
+        run: |
+          if [ -n "$TEST_GREP" ]; then
+            npx playwright test --grep "$TEST_GREP"
+          else
+            npx playwright test
+          fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapor-${{ github.run_id }}
+          path: |
+            tests/reports/
+            tests/playwright-report/
+            tests/test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  sweep:
+    needs: [doctor, test]   # needs.* yalnızca doğrudan bağımlılıkları görür
+    if: always() && needs.doctor.result == 'success'
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v<PLAYWRIGHT_VERSION>-noble
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ hashFiles('tests/package-lock.json') }}
+      - run: npm ci --no-audit --no-fund
+      - run: npm run sweep   # yalnızca listeler; reports/sweep.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sweep-${{ github.run_id }}
+          path: tests/reports/sweep.json
+          retention-days: 14
+          if-no-files-found: ignore

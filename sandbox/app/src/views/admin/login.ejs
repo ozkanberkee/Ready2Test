@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Giriş · Sandbox Admin</title>
+  <link rel="stylesheet" href="/static/admin/admin.css">
+</head>
+<body class="login-page">
+  <form method="post" action="/admin/login" class="login-box">
+    <h1>Sandbox Admin</h1>
+    <% if (error) { %><div class="flash flash-error" id="login-error"><%= error %></div><% } %>
+    <label>E-posta <input type="email" name="email" value="<%= email %>" required></label>
+    <label>Şifre <input type="password" name="password" required></label>
+    <button type="submit" id="login-submit">Giriş yap</button>
+  </form>
+</body>
+</html>

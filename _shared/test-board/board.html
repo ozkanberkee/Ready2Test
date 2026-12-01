@@ -1,0 +1,658 @@
+<title>__BOARD_TITLE__</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: üstte yapışkan özet şeridi (koşu + ilerleme + filtreler), altında feature grupları; her senaryo bir kart, adımları kontrol listesi */
+:root{
+  --bg:#f5f6f4; --surface:#ffffff; --ink:#1d2421; --muted:#5f6b66; --line:#dde2df;
+  --accent:#2f6f5e; --pass:#2e7d4f; --pass-bg:#e5f3ea; --fail:#b3261e; --fail-bg:#fbe9e7;
+  --skip:#8a6d1f; --skip-bg:#fbf3dc; --none:#7b8681; --none-bg:#eef1ef; --manual:#4a4fa8; --manual-bg:#ecedf9;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121614; --surface:#1a201d; --ink:#e4e9e6; --muted:#9aa6a0; --line:#2c3531;
+  --accent:#7cc4ad; --pass:#7dd3a0; --pass-bg:#173326; --fail:#f2a29b; --fail-bg:#3a1c19;
+  --skip:#e6c66a; --skip-bg:#332a12; --none:#9aa6a0; --none-bg:#232a27; --manual:#aab0ff; --manual-bg:#22243f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121614; --surface:#1a201d; --ink:#e4e9e6; --muted:#9aa6a0; --line:#2c3531;
+  --accent:#7cc4ad; --pass:#7dd3a0; --pass-bg:#173326; --fail:#f2a29b; --fail-bg:#3a1c19;
+  --skip:#e6c66a; --skip-bg:#332a12; --none:#9aa6a0; --none-bg:#232a27; --manual:#aab0ff; --manual-bg:#22243f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:14px;line-height:1.45}
+.wrap{max-width:1100px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1{font-size:22px;font-weight:600;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:2px 0 0;font-size:13px}
+.mono{font-family:var(--font-mono);font-size:12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.sticky{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;flex-direction:column;gap:10px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stats{display:flex;flex-wrap:wrap;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill.passed{background:var(--pass-bg);color:var(--pass)} .pill.failed{background:var(--fail-bg);color:var(--fail)}
+.pill.skipped{background:var(--skip-bg);color:var(--skip)} .pill.notrun{background:var(--none-bg);color:var(--none)}
+.pill.manual{background:var(--manual-bg);color:var(--manual)} .pill.done{background:var(--pass-bg);color:var(--pass)}
+.pill.blocked{background:var(--skip-bg);color:var(--skip);border:1px dashed var(--skip)} .pill.quarantine{background:var(--none-bg);color:var(--muted);border:1px dashed var(--line)}
+.blockwhy{font-size:12px;color:var(--skip)} .blockwhy code{font-family:var(--font-mono);font-size:11px}
+.bar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--none-bg)}
+.bar span{display:block;height:100%}
+select,input[type=search],input[type=text],textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-width:0}
+input[type=search]{flex:1 1 220px}
+button,.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:5px 10px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label.tog{display:inline-flex;gap:5px;align-items:center;color:var(--muted);font-size:13px;cursor:pointer}
+.drop{border:1.5px dashed var(--line);border-radius:8px;padding:10px 12px;color:var(--muted);font-size:13px}
+.drop.over{border-color:var(--accent);color:var(--ink)}
+.help{font-size:13px;color:var(--muted)} .help code{font-family:var(--font-mono);font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--ink);word-break:break-all}
+.msg{font-size:13px} .msg.err{color:var(--fail)} .msg.ok{color:var(--pass)}
+details.feature{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+details.feature>summary{list-style:none;cursor:pointer;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+details.feature>summary::-webkit-details-marker{display:none}
+.ftitle{font-weight:600;min-width:0} .ffile{color:var(--muted)}
+.scs{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.sc{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.sc:last-child{border-bottom:0}
+.schead{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between}
+.sctitle{font-weight:500;min-width:0}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-family:var(--font-mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+ol.steps li{display:flex;gap:8px;align-items:flex-start}
+ol.steps input{margin-top:3px;accent-color:var(--pass);flex:none}
+ol.steps li.f .txt{color:var(--fail)} ol.steps li.s .txt{color:var(--muted)}
+.ico{width:14px;flex:none;text-align:center;font-weight:600;font-size:12px;margin-top:2px}
+li.p .ico{color:var(--pass)} li.f .ico{color:var(--fail)} li.s .ico{color:var(--skip)}
+.kw{font-weight:600}
+.by{font-size:11px;color:var(--manual);margin-left:4px}
+.err{font-family:var(--font-mono);font-size:12px;white-space:pre-wrap;background:var(--fail-bg);color:var(--fail);border-radius:6px;padding:6px 8px;overflow-x:auto}
+.why{font-size:12px;color:var(--skip)}
+.note{width:100%;min-height:34px;resize:vertical;font-size:13px}
+.shot{display:block;width:100%;max-width:560px;height:auto;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.shotbtn{display:block;padding:0;border:0;background:none;cursor:zoom-in;max-width:560px;width:100%;text-align:left}
+.lightbox{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:48px 24px 24px;cursor:zoom-out}
+.lightbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;background:#fff;cursor:default}
+.lightbox .lbclose{position:absolute;top:10px;right:14px;font-size:22px;line-height:1;color:#fff;background:rgba(255,255,255,.15);border:0;border-radius:6px;padding:6px 10px;cursor:pointer}
+.req{margin-top:6px;font-size:12px}
+.req{border-left:3px solid var(--manual,#6b5bd2);padding-left:10px}
+.req summary{cursor:pointer;font-weight:600;color:var(--text,inherit)}
+.req pre{margin:6px 0;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow-x:auto;white-space:pre;font-family:var(--font-mono);font-size:11px;line-height:1.5}
+.reqnote{margin:4px 0 0;color:var(--muted)}
+.tag.bug{color:var(--fail);border-color:var(--fail)}
+.buglink{font-size:13px;font-weight:600;color:var(--fail);margin:2px 0 4px}
+a.jira{color:inherit;text-decoration:underline;text-underline-offset:2px}
+a.jira:hover{text-decoration-thickness:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--ink);padding:5px 10px;font-weight:500}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-checked="true"]{background:var(--accent);color:var(--surface)}
+.seg .n{font-size:11px;opacity:.8;margin-left:4px}
+.shotcap{font-size:12px;color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:24px}
+/* hidden özniteliği display:flex/grid kurallarına karşı da gizlesin (sayfa iskeletine güvenme) */
+[hidden]{display:none!important}
+.hist{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.dots{display:inline-flex;gap:2px}
+.dot{width:9px;height:9px;border-radius:2px;background:var(--none-bg);border:1px solid var(--line)}
+.dot.p{background:var(--pass);border-color:var(--pass)} .dot.f{background:var(--fail);border-color:var(--fail)} .dot.s{background:var(--skip);border-color:var(--skip)}
+.pill.flaky{background:var(--skip-bg);color:var(--skip);border:1px solid var(--skip)}
+.pill.yeni{background:var(--fail);color:var(--surface)} .pill.duzeldi{background:var(--pass);color:var(--surface)}
+button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
+.cmp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.oran{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.schead .pills{display:inline-flex;gap:4px;flex-wrap:wrap}
+#kapsama summary{cursor:pointer}
+.ktab{border-collapse:collapse;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums}
+.ktab th,.ktab td{text-align:left;padding:4px 12px 4px 0;border-bottom:1px solid var(--line)}
+.ktab th{font-weight:500;color:var(--muted)}
+.bar.mini{display:inline-flex;width:80px;vertical-align:middle;margin-right:6px}
+.kperr{color:var(--fail)}
+.kacik{margin-top:8px;font-size:13px} .kacik ul{margin:6px 0;padding-left:18px;display:flex;flex-direction:column;gap:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1 id="title">__BOARD_TITLE__</h1>
+    <p class="sub" id="subtitle">Senaryolar yükleniyor…</p>
+  </header>
+
+  <div class="sticky">
+    <section class="panel" aria-label="Koşu özeti" style="display:flex;flex-direction:column;gap:8px">
+      <div class="row" style="justify-content:space-between">
+        <div class="row">
+          <label for="runSel" class="help">Koşu</label>
+          <select id="runSel" aria-label="Gösterilen koşu"><option value="">Henüz koşu yok</option></select>
+          <label for="cmpSel" class="help">Karşılaştır</label>
+          <select id="cmpSel" aria-label="Karşılaştırılan koşu"><option value="auto">Bir önceki koşu</option></select>
+        </div>
+        <div class="stats" id="stats"></div>
+      </div>
+      <div class="bar" id="bar" aria-hidden="true"></div>
+      <div class="cmp" id="cmp" hidden></div>
+    </section>
+    <section class="panel row" aria-label="Filtreler">
+      <div class="seg" id="fLayer" role="radiogroup" aria-label="Test katmanı"><button type="button" role="radio" data-layer="" aria-checked="true">Tümü<span class="n" data-n=""></span></button><button type="button" role="radio" data-layer="ui" aria-checked="false">UI testleri<span class="n" data-n="ui"></span></button><button type="button" role="radio" data-layer="api" aria-checked="false">API testleri<span class="n" data-n="api"></span></button></div>
+      <div class="seg" id="fGroup" role="radiogroup" aria-label="Gruplama"><button type="button" role="radio" data-group="file" aria-checked="true">Dosyaya göre</button><button type="button" role="radio" data-group="domain" aria-checked="false">Domain'e göre</button></div>
+      <input type="search" id="q" placeholder="Senaryo veya adım ara">
+      <select id="fStatus" aria-label="Duruma göre">
+        <option value="">Tüm durumlar</option><option value="failed">Kırıldı</option><option value="passed">Geçti</option>
+        <option value="skipped">Atlandı</option><option value="notrun">Koşmadı</option><option value="manual">Manuel</option><option value="blocked">Bloklu</option><option value="quarantine">Karantina</option>
+        <option value="flaky">Kararsız</option><option value="yeni">Yeni kırılan</option><option value="duzelen">Düzelen</option>
+      </select>
+      <select id="fDomain" aria-label="Domain"><option value="">Tüm domainler</option></select>
+      <select id="fRisk" aria-label="Risk"><option value="">Tüm riskler</option><option>high</option><option>medium</option><option>low</option></select>
+      <label class="tog"><input type="checkbox" id="fSmoke"> Sadece @smoke</label>
+    </section>
+  </div>
+
+  <section class="panel" aria-label="Sonuç yükle" style="display:flex;flex-direction:column;gap:8px">
+    <div class="drop" id="drop">
+      <div class="row" style="justify-content:space-between">
+        <span>Playwright sonuç dosyasını (<span class="mono">reports/results.json</span>) buraya bırakın ya da seçin.</span>
+        <div class="row">
+          <input type="text" id="runLabel" placeholder="Koşu etiketi (ör. test ortamı)" aria-label="Koşu etiketi">
+          <label class="btn" for="file">Dosya seç</label>
+          <input type="file" id="file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+    <details class="help"><summary>Sonuç dosyası nasıl üretilir?</summary>
+      <p>Hub'da testleri çalıştırın; rapor <code>reports/results.json</code> dosyasına yazılır:</p>
+      <p><code id="cmd">__RUN_COMMAND__</code> <button type="button" id="copyCmd">Kopyala</button></p>
+      <p>Dosyayı buraya bırakınca her senaryonun adımları işaretlenir: geçen adım ✓, kırılan adım ✗, sonrasındakiler koşmadı. Otomatik senaryolarda son koşunun sonucu geçerlidir; elle yaptığınız işaret not olarak kalır. <span class="mono">@manual</span> senaryoları siz işaretlersiniz. Claude'a "sonuçları panoya işle" demeniz de yeterli.</p>
+    </details>
+  </section>
+
+  <section class="panel" id="kapsama" aria-label="Bilgi tabanı kapsaması" hidden></section>
+
+  <main id="list" aria-live="polite"><p class="empty">Senaryolar yükleniyor…</p></main>
+</div>
+
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Ekran görüntüsü"><button type="button" class="lbclose" id="lightboxClose" aria-label="Kapat">✕</button><img id="lightboxImg" alt=""></div>
+<script>
+(() => {
+  const CONFIG = __BOARD_CONFIG__;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // Kayıt numaralarını (ör. PROJ-123) Jira linkine çevirir; @bug:<KEY> etiketleri kartta ayrıca gösterilir.
+  const ISSUE_URL = CONFIG.issueUrl || '';
+  const issueLink = (key) => ISSUE_URL ? `<a class="jira" href="${esc(ISSUE_URL.replace('{key}', key))}" target="_blank" rel="noopener noreferrer">${esc(key)}</a>` : esc(key);
+  const linkify = (s) => esc(s).replace(/\b([A-Z][A-Z0-9]+-\d+)\b/g, (m) => issueLink(m));
+  const bugKeys = (sc) => sc.tags.filter((t) => t.startsWith('@bug:')).map((t) => t.slice(5));
+  const tagHtml = (t) => t.startsWith('@bug:') ? `<span class="tag bug">@bug:${issueLink(t.slice(5))}</span>` : `<span class="tag">${esc(t)}</span>`;
+  const keyOf = (id) => id.replace(/\//g, '~');
+  const LABEL = { passed: 'Geçti', failed: 'Kırıldı', skipped: 'Atlandı', notrun: 'Koşmadı', manual: 'Manuel', done: 'Manuel ✓', blocked: 'Bloklu', quarantine: 'Karantina' };
+  const blockReason = (sc) => (sc.tags.find((t) => t.startsWith('@blocked:')) || '').slice(9);
+
+  let catalog = [], runs = [], checks = {}, db = null, selectedRun = '';
+  const open = new Set();
+  try { JSON.parse(localStorage.getItem('board-open') || '[]').forEach((f) => open.add(f)); } catch {}
+
+  // ---------- Playwright raporu → koşu (results-to-run.mjs ile aynı mantık) ----------
+  function buildRun(report, label) {
+    const byPw = new Map(catalog.map((s) => [s.pw, s]));
+    const norm = (f) => { const p = String(f).replace(/\\/g, '/'); const i = p.indexOf('features/'); return i >= 0 ? p.slice(i) : p; };
+    const flat = (steps, acc = []) => { for (const s of steps || []) { acc.push(s); flat(s.steps, acc); } return acc; };
+    const rank = { failed: 3, passed: 2, skipped: 1 };
+    const results = {};
+    const visit = (suite) => {
+      for (const spec of suite.specs || []) {
+        const sc = byPw.get(`${norm(spec.file)}:${spec.line}`);
+        if (!sc) continue;
+        for (const t of spec.tests || []) {
+          const r = t.results && t.results[t.results.length - 1];
+          if (!r) continue;
+          const skip = (t.annotations || []).find((a) => a.type === 'skip');
+          const all = flat(r.steps);
+          let ptr = 0;
+          const st = sc.steps.map((text) => {
+            if (r.status === 'skipped') return 's';
+            const idx = all.findIndex((x, i) => i >= ptr && x.title === text);
+            if (idx < 0) return 's';
+            ptr = idx + 1;
+            return all[idx].error ? 'f' : 'p';
+          });
+          const s = r.status === 'skipped' ? 'skipped' : r.status === 'passed' ? 'passed' : 'failed';
+          if (s === 'failed' && !st.includes('f')) { const i = st.indexOf('s'); if (i >= 0) st[i] = 'f'; }
+          const e = { s, st, d: r.duration };
+          // Retry'da geçti: önceki denemelerden biri kırılmış (Playwright "flaky") — kararsızlık işareti.
+          if (s === 'passed' && t.results.slice(0, -1).some((x) => x.status !== 'passed' && x.status !== 'skipped')) e.fl = true;
+          if (r.error && r.error.message) e.e = String(r.error.message).replace(/\u001b\[[0-9;]*m/g, '').slice(0, 400);
+          if (skip && skip.description) e.why = String(skip.description).slice(0, 200);
+          // API senaryoları: "curl" adlı ekler (token'lar yer tutucu) → "İstek (curl)" bloğu; en fazla son 8 istek.
+          const curls = (r.attachments || []).filter((x) => x.name === 'curl' && x.body).map((x) => { try { return new TextDecoder().decode(Uint8Array.from(atob(x.body), (ch) => ch.charCodeAt(0))); } catch (err) { return ''; } }).filter(Boolean);
+          if (curls.length) {
+            const shown = curls.slice(-8);
+            e.req = { curl: shown.map((c, i) => (shown.length > 1 ? `# ${i + 1}/${shown.length}\n${c}` : c)).join('\n\n'), note: `${curls.length > 8 ? `Son 8 istek gösteriliyor (toplam ${curls.length}). ` : ''}<…_TOKEN> yer tutucularını kendi ortam değerlerinizle değiştirin.` };
+          }
+          const prev = results[sc.id];
+          if (!prev || rank[e.s] > rank[prev.s]) results[sc.id] = e;
+        }
+      }
+      for (const c of suite.suites || []) visit(c);
+    };
+    for (const s of report.suites || []) visit(s);
+    const stats = { passed: 0, failed: 0, skipped: 0 };
+    Object.values(results).forEach((r) => { stats[r.s] += 1; });
+    return { at: new Date().toISOString(), label: label || '', source: 'upload', stats, results };
+  }
+
+  // ---------- durum hesapları ----------
+  const currentRun = () => runs.find((r) => r.id === selectedRun) || null;
+
+  // ---------- koşu geçmişi ve karşılaştırma ----------
+  // runs en yeniden eskiye sıralı (en fazla 20). Geçmiş = seçili koşu ve ondan ÖNCEKİ en fazla 9 koşu.
+  let cmpChoice = 'auto';
+  const runIndex = () => runs.findIndex((r) => r.id === selectedRun);
+  const resultIn = (run, sc) => (run && run.results ? run.results[sc.id] : null) || null;
+  function compareTarget() {
+    if (cmpChoice === 'none') return null;
+    if (cmpChoice !== 'auto') return runs.find((r) => r.id === cmpChoice && r.id !== selectedRun) || null;
+    const i = runIndex();
+    return i >= 0 ? runs[i + 1] || null : null;
+  }
+  /** 'yeni' (önceki koşuda geçti, bu koşuda kırıldı) | 'duzelen' (tersi) | '' */
+  function degisim(sc) {
+    const a = resultIn(compareTarget(), sc);
+    const b = resultIn(currentRun(), sc);
+    if (!a || !b) return '';
+    if (a.s === 'passed' && b.s === 'failed') return 'yeni';
+    if (a.s === 'failed' && b.s === 'passed') return 'duzelen';
+    return '';
+  }
+  /** Eskiden yeniye: [en eski, …, seçili koşu]; koşmadığı koşular null. */
+  function gecmis(sc) {
+    const i = runIndex();
+    return i < 0 ? [] : runs.slice(i, i + 10).reverse().map((r) => resultIn(r, sc));
+  }
+  /** Kararsız: bu koşuda retry'da geçti ya da geçmişte hem geçip hem kırıldı. */
+  function kararsiz(sc) {
+    const cur = resultIn(currentRun(), sc);
+    if (cur && cur.fl) return true;
+    const g = gecmis(sc).filter((x) => x && (x.s === 'passed' || x.s === 'failed'));
+    return g.some((x) => x.s === 'passed') && g.some((x) => x.s === 'failed');
+  }
+  function gecmisHtml(sc) {
+    const g = gecmis(sc);
+    const kosulan = g.filter(Boolean);
+    const cur = resultIn(currentRun(), sc);
+    if (kosulan.length < 2 && !(cur && cur.fl)) return '';
+    const sonuclu = kosulan.filter((x) => x.s === 'passed' || x.s === 'failed');
+    const oran = sonuclu.length ? Math.round((sonuclu.filter((x) => x.s === 'passed').length / sonuclu.length) * 100) : null;
+    const sureli = kosulan.filter((x) => typeof x.d === 'number');
+    const ort = sureli.length ? sureli.reduce((a, x) => a + x.d, 0) / sureli.length / 1000 : null;
+    const dots = g.map((x) => `<span class="dot ${x ? x.s[0] : ''}" title="${x ? LABEL[x.s] : LABEL.notrun}"></span>`).join('');
+    return `<div class="hist"><span>Son ${g.length} koşu</span><span class="dots" aria-hidden="true">${dots}</span>` +
+      (oran !== null ? `<span>geçme %${oran}</span>` : '') + (ort !== null ? `<span>ort. ${sureYaz(ort)}</span>` : '') +
+      (kararsiz(sc) ? '<span class="pill flaky">Kararsız</span>' : '') + (cur && cur.fl ? '<span>bu koşuda retry ile geçti</span>' : '') + '</div>';
+  }
+  const sureYaz = (sn) => (sn < 1 ? `${Math.round(sn * 1000)} ms` : `${sn.toFixed(1)} sn`);
+  function runAd(r) {
+    const d = new Date(r.at);
+    const when = isNaN(d) ? r.at : d.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
+    return when + (r.label ? ' · ' + r.label : '');
+  }
+  function renderCompare(scs) {
+    const box = $('cmp');
+    const prev = compareTarget();
+    if (!prev || !currentRun()) { box.hidden = true; box.innerHTML = ''; return; }
+    const say = { yeni: 0, duzelen: 0 };
+    let ilk = 0;
+    scs.forEach((sc) => {
+      const d = degisim(sc);
+      if (d) say[d] += 1;
+      if (resultIn(currentRun(), sc) && !resultIn(prev, sc)) ilk += 1;
+    });
+    box.hidden = false;
+    box.innerHTML = `<span>Karşılaştırılan: ${esc(runAd(prev))}</span>` +
+      `<button type="button" class="pill yeni" data-f="yeni">Yeni kırılan ${say.yeni}</button>` +
+      `<button type="button" class="pill duzeldi" data-f="duzelen">Düzelen ${say.duzelen}</button>` +
+      (ilk ? `<span>ilk kez koşan ${ilk}</span>` : '');
+  }
+
+  // ---------- bilgi tabanı kapsaması (kapsama.json varsa; izlenebilirlik.mjs üretir) ----------
+  let kapsama = null;
+  let kapsamaCizilen = null;
+  function renderKapsama() {
+    const box = $('kapsama');
+    if (!kapsama) { box.hidden = true; return; }
+    if (kapsamaCizilen === selectedRun && box.innerHTML) return; // açık/kapalı durumu her çizimde sıfırlanmasın
+    kapsamaCizilen = selectedRun;
+    const run = currentRun();
+    const gecti = (m) => !!run && m.senaryolar.length > 0 &&
+      m.senaryolar.every((id) => run.results && run.results[id] && run.results[id].s === 'passed');
+    const yuzde = (s) => (s.toplam ? Math.round(((s.kapsanan + s.kapsamDisi) / s.toplam) * 100) : 0);
+    const o = kapsama.ozet;
+    const satirlar = Object.entries(kapsama.kapsamlar).map(([k, s]) => {
+      const g = kapsama.maddeler.filter((m) => m.kapsam === k && gecti(m)).length;
+      return `<tr><td class="mono">${esc(k)}</td><td>${s.kapsanan}/${s.toplam}</td><td>${run ? g : '–'}</td><td>${s.kapsamDisi}</td>` +
+        `<td>${s.acik}</td><td><span class="bar mini"><span style="width:${yuzde(s)}%;background:var(--pass)"></span></span>%${yuzde(s)}</td></tr>`;
+    }).join('');
+    const acik = kapsama.maddeler.filter((m) => m.durum === 'acik');
+    const sahipsiz = kapsama.sahipsizEtiketler || [];
+    const acikOlanlar = [...box.querySelectorAll('details')].map((d) => d.open); // koşu değişince açık bölümler açık kalsın
+    box.hidden = false;
+    box.innerHTML = `<details><summary><strong>Bilgi tabanı kapsaması</strong> — ${o.kapsanan}/${o.toplam} madde senaryoyla, ` +
+      `${o.kapsamDisi} kapsam dışı, ${o.acik} açık (%${yuzde(o)})` +
+      (sahipsiz.length ? ` · <span class="kperr">${sahipsiz.length} sahipsiz etiket</span>` : '') + `</summary>
+      <table class="ktab"><thead><tr><th>Kapsam</th><th>Senaryolu</th><th>Bu koşuda geçen</th><th>Kapsam dışı</th><th>Açık</th><th>Oran</th></tr></thead><tbody>${satirlar}</tbody></table>
+      ${acik.length ? `<details class="kacik"><summary>Açık maddeler (${acik.length})</summary><ul>${acik.map((m) => `<li><span class="mono">${esc(m.id)}</span> — ${esc(m.baslik)}</li>`).join('')}</ul></details>` : ''}
+      ${sahipsiz.length ? `<details class="kacik"><summary>Sahipsiz @kb etiketleri (${sahipsiz.length})</summary><ul>${sahipsiz.map((s) => `<li><span class="mono">${esc(s.etiket)}</span> — ${s.senaryolar.length} senaryo</li>`).join('')}</ul><p class="help">Bilgi tabanında bu kimlikte madde yok: KB yeniden üretilmiş ya da başlık değişmiş olabilir.</p></details>` : ''}
+    </details>`;
+    box.querySelectorAll('details').forEach((d, i) => { if (acikOlanlar[i]) d.open = true; });
+  }
+
+  // ---------- gruplama: dosya ya da domain ----------
+  let grup = 'file';
+  try { grup = localStorage.getItem('board.group') || 'file'; } catch (e) { grup = 'file'; }
+  const domainOf = (sc) => (sc.tags.find((t) => t.startsWith('@domain:')) || '@domain:—').slice(8);
+  const otomatik = (sc, st) => !sc.manual && st.status !== 'blocked' && st.status !== 'quarantine';
+  function syncGroupButtons() {
+    document.querySelectorAll('#fGroup button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.group === grup)));
+  }
+  function stateOf(sc) {
+    const ck = checks[keyOf(sc.id)] || {};
+    const manualSteps = ck.steps || {};
+    // Bloklu / karantinadaki senaryolar otomatik koşudan bilerek hariç (grepInvert) — "koşmadı" yerine sebebiyle gösterilir.
+    if (sc.tags.includes('@blocked')) return { status: 'blocked', res: null, manualSteps };
+    if (sc.tags.includes('@quarantine')) return { status: 'quarantine', res: null, manualSteps };
+    if (sc.manual) {
+      // Manuel senaryo bu koşuda elle/ajan destekli koşulduysa sonucu (ve görseli) gösterilir.
+      const mrun = currentRun();
+      const mres = mrun && mrun.results ? mrun.results[sc.id] : null;
+      if (mres) return { status: mres.s, res: mres, manualSteps, manualRun: true };
+      const all = sc.steps.length > 0 && sc.steps.every((_, i) => manualSteps[i]);
+      return { status: all ? 'done' : 'manual', res: null, manualSteps };
+    }
+    const run = currentRun();
+    const res = run && run.results ? run.results[sc.id] : null;
+    return { status: res ? res.s : 'notrun', res, manualSteps };
+  }
+
+  // ---------- render ----------
+  // Katman geçişi: @layer:api → API, diğerleri (etiketsiz dahil) → UI. Seçim tarayıcıda hatırlanır.
+  let layer = '';
+  try { layer = localStorage.getItem('board.layer') || ''; } catch (e) { layer = ''; }
+  const layerOf = (sc) => (sc.tags.includes('@layer:api') ? 'api' : 'ui');
+  const inLayer = (sc) => !layer || layerOf(sc) === layer;
+  function syncLayerButtons() {
+    const n = { '': catalog.length, ui: 0, api: 0 };
+    catalog.forEach((sc) => { n[layerOf(sc)] += 1; });
+    document.querySelectorAll('#fLayer button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.layer === layer)));
+    document.querySelectorAll('#fLayer .n').forEach((s) => { s.textContent = n[s.dataset.n]; });
+  }
+
+  function renderStats(states) {
+    const c = { passed: 0, failed: 0, skipped: 0, notrun: 0, manual: 0, done: 0, blocked: 0, quarantine: 0 };
+    states.forEach((s) => { c[s.status] += 1; });
+    const total = states.length || 1;
+    $('stats').innerHTML = ['passed', 'failed', 'skipped', 'notrun'].map((k) => `<span class="pill ${k}">${LABEL[k]} ${c[k]}</span>`).join('') +
+      `<span class="pill manual">Manuel ${c.done}/${c.manual + c.done}</span>` +
+      (c.blocked ? `<span class="pill blocked">Bloklu ${c.blocked}</span>` : '') + (c.quarantine ? `<span class="pill quarantine">Karantina ${c.quarantine}</span>` : '');
+    const seg = (k, v) => `<span style="width:${(v / total) * 100}%;background:var(--${v ? ({ passed: 'pass', failed: 'fail', skipped: 'skip', notrun: 'none', manual: 'manual', done: 'pass' }[k]) : 'none'})"></span>`;
+    $('bar').innerHTML = seg('passed', c.passed + c.done) + seg('failed', c.failed) + seg('skipped', c.skipped) + seg('manual', c.manual);
+  }
+
+  function matches(sc, st) {
+    const q = $('q').value.trim().toLocaleLowerCase('tr');
+    if (q && !(sc.title + ' ' + sc.steps.join(' ') + ' ' + sc.featureTitle).toLocaleLowerCase('tr').includes(q)) return false;
+    const fs = $('fStatus').value;
+    if (fs && !(fs === 'manual' ? sc.manual
+      : fs === 'flaky' ? kararsiz(sc)
+      : fs === 'yeni' || fs === 'duzelen' ? degisim(sc) === fs
+      : st.status === fs)) return false;
+    const fd = $('fDomain').value;
+    if (fd && !sc.tags.includes(fd)) return false;
+    const fr = $('fRisk').value;
+    if (fr && !sc.tags.includes('@risk:' + fr)) return false;
+    if ($('fSmoke').checked && !sc.tags.includes('@smoke')) return false;
+    return true;
+  }
+
+  function stepRow(sc, st, i, text) {
+    const code = st.res ? (st.res.st || [])[i] : null;
+    const manual = !!st.manualSteps[i];
+    const auto = code === 'p';
+    const cls = code || '';
+    const ico = code === 'p' ? '✓' : code === 'f' ? '✗' : code === 's' ? '–' : '';
+    const kwm = text.match(/^(\S+)\s(.*)$/);
+    const id = `ck-${keyOf(sc.id).replace(/[^A-Za-z0-9_-]/g, '_')}-${i}`;
+    return `<li class="${cls}"><input type="checkbox" id="${id}" data-sc="${esc(sc.id)}" data-i="${i}" ${auto || manual ? 'checked' : ''} ${auto ? 'disabled title="Son koşuda geçti"' : ''} ${db ? '' : 'disabled'}>
+      <span class="ico" aria-hidden="true">${ico}</span>
+      <label for="${id}" class="txt">${kwm ? `<span class="kw">${esc(kwm[1])}</span> ${esc(kwm[2])}` : esc(text)}${manual && !auto ? '<span class="by">elle</span>' : ''}</label></li>`;
+  }
+
+  function render() {
+    const states = new Map(catalog.map((sc) => [sc.id, stateOf(sc)]));
+    syncLayerButtons();
+    syncGroupButtons();
+    const katmanda = catalog.filter(inLayer);
+    renderStats(katmanda.map((sc) => states.get(sc.id)));
+    const kararsizSayi = katmanda.filter(kararsiz).length;
+    if (kararsizSayi) $('stats').insertAdjacentHTML('beforeend', `<span class="pill flaky">Kararsız ${kararsizSayi}</span>`);
+    renderCompare(katmanda);
+    renderKapsama();
+    const groups = new Map();
+    for (const sc of catalog) {
+      const st = states.get(sc.id);
+      if (!inLayer(sc) || !matches(sc, st)) continue;
+      const anahtar = grup === 'domain' ? 'domain:' + domainOf(sc) : sc.feature;
+      if (!groups.has(anahtar)) groups.set(anahtar, []);
+      groups.get(anahtar).push([sc, st]);
+    }
+    const sirali = grup === 'domain' ? [...groups].sort((a, b) => a[0].localeCompare(b[0], 'tr')) : [...groups];
+    if (!groups.size) { $('list').innerHTML = `<p class="empty">${!catalog.length ? 'Katalogda senaryo yok.' : layer && !catalog.some((sc) => layerOf(sc) === layer) ? (layer === 'api' ? 'Bu panoda henüz API testi yok.' : 'Bu panoda henüz UI testi yok.') : 'Filtreye uyan senaryo yok.'}</p>`; return; }
+    const filtering = $('q').value || $('fStatus').value || $('fDomain').value || $('fRisk').value || $('fSmoke').checked;
+    $('list').innerHTML = sirali.map(([feature, items]) => {
+      const cnt = { passed: 0, failed: 0, skipped: 0, notrun: 0, manual: 0, done: 0, blocked: 0, quarantine: 0 };
+      items.forEach(([, st]) => { cnt[st.status] += 1; });
+      const pills = ['failed', 'passed', 'skipped', 'notrun', 'blocked', 'quarantine', 'manual', 'done'].filter((k) => cnt[k]).map((k) => `<span class="pill ${k}">${LABEL[k]} ${cnt[k]}</span>`).join('');
+      const isOpen = filtering || open.has(feature) || cnt.failed > 0;
+      // Geçme oranı: geçen / otomatik senaryo (manuel, bloklu, karantina hariç; koşmayan geçmemiş sayılır).
+      const oto = items.filter(([sc, st]) => otomatik(sc, st));
+      const gecen = oto.filter(([, st]) => st.status === 'passed').length;
+      const oran = oto.length ? `<span class="oran">✓ ${gecen}/${oto.length} (%${Math.round((gecen / oto.length) * 100)})</span>` : '';
+      const baslik = grup === 'domain'
+        ? `${esc(feature.slice(7))} <span class="ffile mono">${items.length} senaryo · ${new Set(items.map(([sc]) => sc.feature)).size} dosya</span>`
+        : `${esc(items[0][0].featureTitle)} <span class="ffile mono">${esc(feature)}</span>`;
+      return `<details class="feature" data-f="${esc(feature)}" ${isOpen ? 'open' : ''}>
+        <summary><span class="ftitle">${baslik}</span><span class="stats">${oran}${pills}</span></summary>
+        <div class="scs">${items.map(([sc, st]) => {
+          const dg = degisim(sc);
+          return `
+          <article class="sc">
+            <div class="schead"><span class="sctitle">${esc(sc.title)}</span><span class="pills">${dg === 'yeni' ? '<span class="pill yeni">Yeni kırıldı</span>' : dg === 'duzelen' ? '<span class="pill duzeldi">Düzeldi</span>' : ''}<span class="pill ${st.status}">${LABEL[st.status]}</span></span></div>
+            <div class="tags">${sc.tags.map(tagHtml).join('')}</div>
+            ${gecmisHtml(sc)}
+            ${bugKeys(sc).length ? `<div class="buglink">Bug kaydı: ${bugKeys(sc).map(issueLink).join(', ')}</div>` : ''}
+            <ol class="steps">${sc.steps.map((t, i) => stepRow(sc, st, i, t)).join('')}</ol>
+            ${st.manualRun ? `<div class="why">Manuel senaryo — bu koşuda elle (ajan destekli) koşuldu.</div>` : ''}
+            ${st.res && st.res.note ? `<div class="why">${linkify(st.res.note)}</div>` : ''}
+            ${st.res && st.res.e ? `<div class="err">${esc(st.res.e)}</div>` : ''}
+            ${st.res && st.res.req && st.res.req.curl ? `<details class="req" open><summary>İstek (curl) — neye, hangi parametrelerle istek atıldı</summary><pre><code>${esc(st.res.req.curl)}</code></pre><button type="button" class="reqcopy" data-curl="${esc(st.res.req.curl)}">Kopyala</button>${st.res.req.note ? `<p class="reqnote">${esc(st.res.req.note)}</p>` : ''}</details>` : ''}
+            ${st.res && st.res.why ? `<div class="why">Atlandı: ${esc(st.res.why)}</div>` : ''}
+            ${st.status === 'blocked' ? `<div class="blockwhy">Bloklu — bekleniyor: <code>${esc(blockReason(sc) || 'belirtilmedi')}</code></div>` : ''}
+            ${st.status === 'quarantine' ? `<div class="blockwhy">Karantinada — otomatik koşudan bilerek hariç; gerekçe feature dosyasındaki notta.</div>` : ''}
+            ${st.res && st.res.img ? `<button type="button" class="shotbtn" data-full="${esc(st.res.img)}" aria-label="Ekran görüntüsünü büyüt: ${esc(sc.title)}"><img class="shot" src="${esc(st.res.img)}" alt="Senaryo sonu ekran görüntüsü: ${esc(sc.title)}" loading="lazy"></button><span class="shotcap">Senaryo sonundaki ekran · büyütmek için tıklayın</span>` : ''}
+            ${sc.manual ? `<textarea class="note" id="note-${esc(keyOf(sc.id).replace(/[^A-Za-z0-9_-]/g, '_'))}" data-sc="${esc(sc.id)}" placeholder="Not (manuel kontrol)" ${db ? '' : 'disabled'}>${esc((checks[keyOf(sc.id)] || {}).note || '')}</textarea>` : ''}
+          </article>`;
+        }).join('')}</div>
+      </details>`;
+    }).join('');
+  }
+
+  function renderRuns() {
+    const sel = $('runSel');
+    if (!runs.length) { sel.innerHTML = '<option value="">Henüz koşu yok</option>'; selectedRun = ''; return; }
+    if (!runs.some((r) => r.id === selectedRun)) selectedRun = runs[0].id;
+    sel.innerHTML = runs.map((r) => {
+      const d = new Date(r.at);
+      const when = isNaN(d) ? r.at : d.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
+      const s = r.stats || {};
+      return `<option value="${esc(r.id)}" ${r.id === selectedRun ? 'selected' : ''}>${esc(when)}${r.label ? ' · ' + esc(r.label) : ''} — ✓${s.passed || 0} ✗${s.failed || 0} –${s.skipped || 0}</option>`;
+    }).join('');
+    if (cmpChoice !== 'auto' && cmpChoice !== 'none' && !runs.some((r) => r.id === cmpChoice)) cmpChoice = 'auto';
+    $('cmpSel').innerHTML = `<option value="auto" ${cmpChoice === 'auto' ? 'selected' : ''}>Bir önceki koşu</option>` +
+      `<option value="none" ${cmpChoice === 'none' ? 'selected' : ''}>Karşılaştırma yok</option>` +
+      runs.map((r) => `<option value="${esc(r.id)}" ${r.id === cmpChoice ? 'selected' : ''}>${esc(runAd(r))}</option>`).join('');
+  }
+
+  // ---------- yazma (doküman başına tek seferde bir yazma) ----------
+  const queues = {};
+  function saveCheck(scId, mutate) {
+    if (!db) return;
+    const key = keyOf(scId);
+    const cur = JSON.parse(JSON.stringify(checks[key] || { steps: {}, note: '' }));
+    mutate(cur);
+    cur.at = new Date().toISOString();
+    checks[key] = cur;
+    queues[key] = (queues[key] || Promise.resolve()).then(() => db.collection('checks').doc(key).set(cur)).catch((e) => {
+      $('msg').className = 'msg err';
+      $('msg').textContent = 'İşaret kaydedilemedi (' + (e && e.code ? e.code : 'hata') + '). Sayfayı düzenleme yetkiniz olmayabilir.';
+    });
+  }
+
+  // ---------- olaylar ----------
+  $('list').addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.matches('input[type=checkbox][data-sc]')) {
+      const i = t.dataset.i;
+      saveCheck(t.dataset.sc, (c) => { if (t.checked) c.steps[i] = true; else delete c.steps[i]; });
+      render();
+    }
+  });
+  let noteTimers = {};
+  $('list').addEventListener('input', (e) => {
+    const t = e.target;
+    if (!t.matches('textarea[data-sc]')) return;
+    clearTimeout(noteTimers[t.dataset.sc]);
+    noteTimers[t.dataset.sc] = setTimeout(() => saveCheck(t.dataset.sc, (c) => { c.note = t.value; }), 800);
+  });
+  $('list').addEventListener('toggle', (e) => {
+    const d = e.target;
+    if (!d.matches || !d.matches('details.feature')) return;
+    if (d.open) open.add(d.dataset.f); else open.delete(d.dataset.f);
+    try { localStorage.setItem('board-open', JSON.stringify([...open])); } catch {}
+  }, true);
+  document.getElementById('fLayer').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-layer]');
+    if (!b) return;
+    layer = b.dataset.layer;
+    try { localStorage.setItem('board.layer', layer); } catch (err) { /* depolama kapalıysa yalnız bu oturumda geçerli */ }
+    render();
+  });
+  ['q', 'fStatus', 'fDomain', 'fRisk', 'fSmoke'].forEach((id) => $(id).addEventListener(id === 'q' ? 'input' : 'change', render));
+  $('runSel').addEventListener('change', (e) => { selectedRun = e.target.value; render(); });
+  $('cmpSel').addEventListener('change', (e) => { cmpChoice = e.target.value; render(); });
+  $('cmp').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-f]');
+    if (!b) return;
+    $('fStatus').value = $('fStatus').value === b.dataset.f ? '' : b.dataset.f;
+    render();
+  });
+  document.getElementById('fGroup').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-group]');
+    if (!b) return;
+    grup = b.dataset.group;
+    try { localStorage.setItem('board.group', grup); } catch (err) { /* depolama kapalıysa yalnız bu oturumda geçerli */ }
+    render();
+  });
+  $('copyCmd').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('cmd').textContent); $('copyCmd').textContent = 'Kopyalandı'; }
+    catch { const r = document.createRange(); r.selectNodeContents($('cmd')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+  });
+
+  async function ingest(file) {
+    const msg = $('msg');
+    if (!db) { msg.className = 'msg err'; msg.textContent = 'Sonuç kaydı için sayfanın veri deposuna erişim gerekiyor; bu görünümde yok.'; return; }
+    try {
+      const report = JSON.parse(await file.text());
+      if (!report.suites) throw new Error('Bu bir Playwright JSON raporu değil (suites alanı yok).');
+      const run = buildRun(report, $('runLabel').value.trim());
+      const n = Object.keys(run.results).length;
+      if (!n) throw new Error('Rapordaki testler bu panonun senaryolarıyla eşleşmedi. Doğru hub\'ın raporu mu?');
+      const id = 'run-' + Date.now();
+      msg.className = 'msg'; msg.textContent = 'Kaydediliyor…';
+      await db.collection('runs').doc(id).set(run);
+      selectedRun = id;
+      msg.className = 'msg ok';
+      msg.textContent = `${n} senaryonun sonucu işlendi: ${run.stats.passed} geçti, ${run.stats.failed} kırıldı, ${run.stats.skipped} atlandı.`;
+    } catch (e) {
+      msg.className = 'msg err';
+      msg.textContent = 'Sonuç işlenemedi: ' + (e && e.message ? e.message : e);
+    }
+  }
+  $('file').addEventListener('change', (e) => { if (e.target.files[0]) ingest(e.target.files[0]); e.target.value = ''; });
+  const drop = $('drop');
+  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) ingest(f); });
+
+  // ---------- başlangıç ----------
+  async function start() {
+    try {
+      const data = await (await fetch('catalog.json')).json();
+      // İsteğe bağlı: izlenebilirlik matrisi. Yoksa kapsama bölümü gizli kalır.
+      try {
+        const k = await fetch('kapsama.json');
+        if (k.ok) kapsama = await k.json();
+      } catch (e) { kapsama = null; }
+      catalog = data.scenarios || [];
+      const domains = [...new Set(catalog.flatMap((s) => s.tags.filter((t) => t.startsWith('@domain:'))))].sort();
+      $('fDomain').innerHTML = '<option value="">Tüm domainler</option>' + domains.map((d) => `<option value="${esc(d)}">${esc(d.slice(8))}</option>`).join('');
+      const manual = catalog.filter((s) => s.manual).length;
+      const gen = new Date(data.generatedAt);
+      $('subtitle').textContent = `${CONFIG.subtitle} · ${catalog.length} senaryo (${manual} manuel) · katalog ${isNaN(gen) ? '' : gen.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}`;
+    } catch {
+      $('list').innerHTML = '<p class="empty">Senaryo kataloğu (catalog.json) okunamadı.</p>';
+      return;
+    }
+    render();
+    const timer = setTimeout(() => { if (!db) { $('msg').className = 'msg'; $('msg').textContent = 'Koşu sonuçları ve işaretler yüklenemedi; senaryolar salt okunur gösteriliyor.'; } }, 10000);
+    const claudeApi = window.claude;
+    const store = claudeApi && claudeApi.use ? await claudeApi.use('db') : null;
+    clearTimeout(timer);
+    if (!store) { $('msg').className = 'msg'; $('msg').textContent = 'Bu görünümde veri deposu yok; koşu sonuçları ve işaretler gösterilemiyor.'; render(); return; }
+    db = store;
+    db.collection('runs').orderBy('at', 'desc').limit(20).onSnapshot((snap) => {
+      runs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderRuns(); render();
+    }, (e) => { $('msg').className = 'msg err'; $('msg').textContent = 'Koşular okunamadı (' + (e && e.code) + ').'; });
+    db.collection('checks').limit(1000).onSnapshot((snap) => {
+      const next = {};
+      snap.docs.forEach((d) => { next[d.id] = d.data(); });
+      const active = document.activeElement;
+      checks = next;
+      if (!(active && active.matches && active.matches('textarea[data-sc]'))) render();
+    }, () => {});
+    render();
+  }
+  start();
+})();
+
+  // Ekran görüntüsünü sayfa içinde büyütür (artifact içinde yeni sekme açılamıyor).
+  (function () {
+    const box = document.getElementById('lightbox'), img = document.getElementById('lightboxImg');
+    const close = () => { box.hidden = true; img.removeAttribute('src'); };
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('.shotbtn');
+      if (b) { img.src = b.dataset.full; img.alt = b.getAttribute('aria-label') || ''; box.hidden = false; return; }
+      if (!box.hidden && (e.target === box || e.target.id === 'lightboxClose')) close();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) close(); });
+  })();
+
+  // Senaryodaki curl isteğini panoya kopyalar.
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest && e.target.closest('.reqcopy');
+    if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.curl); b.textContent = 'Kopyalandı'; }
+    catch { const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Seçildi — Cmd+C'; }
+    setTimeout(() => { b.textContent = 'Kopyala'; }, 1500);
+  });
+</script>

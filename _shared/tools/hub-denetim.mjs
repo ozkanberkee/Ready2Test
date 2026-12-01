@@ -1,0 +1,342 @@
+#!/usr/bin/env node
+/**
+ * Hub denetimi — bir test hub'ını ai-qa-skills standartlarına göre statik olarak tarar (hiçbir şeyi değiştirmez,
+ * test koşmaz, ağa çıkmaz). hub-audit skill'i bunu çalıştırır, yargı gerektiren kontrolleri kendisi ekler.
+ *
+ *   node hub-denetim.mjs <hub> [--json rapor.json] [--karantina-gun 14]
+ *
+ * Çıkış kodu: 0 hata yok, 1 en az bir "hata" seviyesinde bulgu, 2 kullanım hatası.
+ * Bağımlılık yok (Node 20+). projects.yaml'ın yalnızca bu araç için gereken alt kümesi okunur; tam şema doğrulaması
+ * için tools/projects-dogrula.py kullanılır.
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const arg = process.argv.slice(2);
+const hub = arg[0] && !arg[0].startsWith('--') ? resolve(arg[0]) : null;
+const opt = (n, d) => (arg.indexOf(n) >= 0 ? arg[arg.indexOf(n) + 1] : d);
+if (!hub || !existsSync(join(hub, 'projects.yaml'))) {
+  console.error('Kullanım: node hub-denetim.mjs <hub> [--json rapor.json] [--karantina-gun 14]  (hub kökünde projects.yaml olmalı)');
+  process.exit(2);
+}
+const KARANTINA_GUN = Number(opt('--karantina-gun', 14));
+const SKILLS = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+const bulgular = [];
+const karantinaSatirlari = [];
+/** seviye: hata | uyari | bilgi */
+const bulgu = (seviye, kural, mesaj, yer = '', oneri = '') => bulgular.push({ seviye, kural, mesaj, yer, oneri });
+
+const oku = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+const dosyalar = (kok, uzanti) => {
+  if (!existsSync(kok)) return [];
+  return readdirSync(kok).flatMap((ad) => {
+    const p = join(kok, ad);
+    if (['node_modules', '.features-gen', 'test-results', 'playwright-report', 'reports', '.auth', '.git'].includes(ad)) return [];
+    return statSync(p).isDirectory() ? dosyalar(p, uzanti) : uzanti.some((u) => p.endsWith(u)) ? [p] : [];
+  });
+};
+const rel = (p) => relative(hub, p).split('\\').join('/');
+
+// ---------- projects.yaml (basit okuma) ----------
+function projeleriOku(metin) {
+  const projeler = [];
+  let surum = null;
+  let cur = null;
+  for (const satir of metin.split('\n')) {
+    const s = satir.replace(/\s+#.*$/, '');
+    let m;
+    if ((m = s.match(/^ai_qa_skills_version:\s*["']?([\d.]+)/))) surum = m[1];
+    if ((m = s.match(/^\s*-\s+name:\s*(.+)$/))) {
+      cur = { name: m[1].trim() };
+      projeler.push(cur);
+    } else if (cur && (m = s.match(/^\s{2,}([a-z_]+):\s*(.+)$/))) {
+      cur[m[1]] = m[2].trim().replace(/^["']|["']$/g, '');
+    }
+  }
+  return { projeler, surum };
+}
+const { projeler, surum: hubSurum } = projeleriOku(oku(join(hub, 'projects.yaml')));
+const skillSurum = existsSync(join(SKILLS, 'VERSION')) ? oku(join(SKILLS, 'VERSION')).trim() : null;
+
+if (!oku(join(hub, 'projects.yaml')).includes('yaml-language-server: $schema=')) {
+  bulgu('bilgi', 'scaffold-bootstrap: projects.yaml şeması', 'projects.yaml şema başlığı yok; editör alanları doğrulamıyor', 'projects.yaml',
+    'İlk satıra: # yaml-language-server: $schema=<Ready2Test>/_shared/schemas/projects.schema.json');
+}
+const kar = (a, b) => a.split('.').map(Number).reduce((r, x, i) => r || x - (b.split('.').map(Number)[i] ?? 0), 0);
+if (!hubSurum) {
+  bulgu('uyari', 'scaffold-bootstrap: Sürüm yükseltme', 'ai_qa_skills_version yok — hub 0.7.0 öncesi kurulmuş', 'projects.yaml',
+    'CHANGELOG.md\'deki tüm "Hub\'a etkisi" maddelerini kontrol et, sonra sürümü yaz');
+} else if (skillSurum && kar(hubSurum, skillSurum) < 0) {
+  bulgu('uyari', 'scaffold-bootstrap: Sürüm yükseltme', `Hub ${hubSurum} sürümüyle kurulmuş, skill'ler ${skillSurum}`, 'projects.yaml',
+    `CHANGELOG.md'de ${hubSurum} sonrası "Hub'a etkisi" maddelerini uygula`);
+}
+
+// .env değerleri (yalnızca karşılaştırma için; asla yazdırılmaz)
+function envDegerleri(klasor) {
+  const p = join(klasor, '.env');
+  if (!existsSync(p)) return [];
+  return oku(p).split('\n')
+    .map((l) => l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/))
+    .filter(Boolean)
+    .map(([, k, v]) => [k, v.trim().replace(/^["']|["']$/g, '')])
+    .filter(([, v]) => v.length >= 6 && !/^https?:\/\/(localhost|127\.)/.test(v) && !/^(true|false|\d+)$/.test(v));
+}
+
+// ---------- proje başına ----------
+for (const p of projeler) {
+  const td = p.test_dir ? join(hub, p.test_dir) : null;
+  if (!td || !existsSync(td)) {
+    bulgu('hata', 'projects.yaml', `${p.name}: test_dir bulunamadı (${p.test_dir ?? 'tanımsız'})`, 'projects.yaml');
+    continue;
+  }
+  const on = `${p.name}: `;
+  const features = dosyalar(join(td, 'features'), ['.feature']);
+  const steps = dosyalar(join(td, 'steps'), ['.ts', '.js']);
+  const kod = dosyalar(td, ['.ts', '.js', '.mjs']);
+
+  // Bir kod dosyası başka bir dosyadan (yorum satırı dışında) import ediliyor ya da package.json script'inde geçiyor mu?
+  const kodMetinleri = kod.map((k) => [k, oku(k)]);
+  const paket = existsSync(join(td, 'package.json')) ? oku(join(td, 'package.json')) : '';
+  const dosyaKullaniliyor = (k) => {
+    const ad = k.split(/[\\/]/).pop().replace(/\.[cm]?[tj]s$/, '');
+    const re = new RegExp(`['"\`][^'"\`]*[\\\\/]${ad}(\\.[cm]?[tj]s)?['"\`]`);
+    return paket.includes(`${ad}.`) || kodMetinleri.some(([k2, m]) => k2 !== k &&
+      m.split('\n').some((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && re.test(l)));
+  };
+
+  // KB domain id'leri
+  let kbDomainler = null;
+  if (p.local_path && existsSync(join(p.local_path, 'knowledge', 'domains'))) {
+    kbDomainler = new Set(readdirSync(join(p.local_path, 'knowledge', 'domains')).filter((d) =>
+      statSync(join(p.local_path, 'knowledge', 'domains', d)).isDirectory()));
+  }
+
+  // --- feature dosyaları: etiketler, karantina, bloklu, kimlik bilgisi
+  const kullanilanAdimlar = [];
+  const envler = envDegerleri(td);
+  for (const f of features) {
+    const satirlar = oku(f).split('\n');
+    let featureEtiketleri = [];
+    let bekleyen = [];
+    let outlineAdimlari = [];
+    let tabloBaslik = null;
+    satirlar.forEach((satir, i) => {
+      const t = satir.trim();
+      if (t.startsWith('@')) {
+        bekleyen.push(...t.split(/\s+/).filter((x) => x.startsWith('@')));
+        return;
+      }
+      if (/^Feature:/.test(t)) {
+        featureEtiketleri = bekleyen;
+        bekleyen = [];
+        return;
+      }
+      if (/^Scenario( Outline)?:/.test(t)) {
+        const et = [...featureEtiketleri, ...bekleyen];
+        const yer = `${rel(f)}:${i + 1}`;
+        for (const zorunlu of ['@domain:', '@layer:', '@risk:']) {
+          if (!et.some((x) => x.startsWith(zorunlu))) {
+            bulgu('hata', 'test-standards §9', `Zorunlu etiket eksik: ${zorunlu}…`, yer, 'Senaryonun etiket satırına ekle');
+          }
+        }
+        const dom = et.find((x) => x.startsWith('@domain:'));
+        if (dom && kbDomainler && !kbDomainler.has(dom.slice(8))) {
+          bulgu('hata', 'test-standards §9', `@domain değeri bilgi tabanında yok: ${dom.slice(8)} (KB: ${[...kbDomainler].join(', ')})`, yer,
+            'Etiketi KB domain id\'siyle birebir aynı yaz');
+        }
+        if (et.includes('@blocked')) {
+          bulgu('uyari', 'test-board: Bloklu', '@blocked sebepsiz; panoda "belirtilmedi" görünür', yer, '@blocked:<sebep> biçimini kullan');
+        }
+        if (et.includes('@quarantine')) karantinaSatirlari.push({ f, satir: i + 1, yer });
+        bekleyen = [];
+        outlineAdimlari = [];
+        tabloBaslik = null;
+        return;
+      }
+      if (/^(Given|When|Then|And|But|\*)\s/.test(t)) {
+        const metin = t.replace(/^\S+\s+/, '');
+        kullanilanAdimlar.push({ metin, yer: `${rel(f)}:${i + 1}` });
+        if (metin.includes('<')) outlineAdimlari.push(metin);
+        return;
+      }
+      // Scenario Outline: <parametre>li adımları her Examples satırıyla aç (adımın tamamı tablodan gelebilir).
+      if (/^Examples:/.test(t)) {
+        tabloBaslik = null;
+        return;
+      }
+      if (t.startsWith('|') && outlineAdimlari.length) {
+        const hucreler = t.split('|').slice(1, -1).map((h) => h.trim());
+        if (!tabloBaslik) {
+          tabloBaslik = hucreler;
+        } else {
+          for (const adim of outlineAdimlari) {
+            kullanilanAdimlar.push({
+              metin: adim.replace(/<([^>]+)>/g, (m, ad) => (tabloBaslik.includes(ad) ? hucreler[tabloBaslik.indexOf(ad)] : m)),
+              yer: `${rel(f)}:${i + 1}`,
+            });
+          }
+        }
+        return;
+      }
+      if (t && !t.startsWith('#')) bekleyen = t.startsWith('@') ? bekleyen : [];
+    });
+    // kimlik bilgisi (değer yazdırılmaz, yalnızca değişken adı)
+    const metin = oku(f);
+    for (const [k, v] of envler) {
+      if (metin.includes(v)) {
+        bulgu('hata', 'test-standards §3 (kimlik bilgisi)', '.env değerleri feature dosyasında geçiyor', `${rel(f)} (${k})`,
+          'Senaryoda rol/hesap anahtarı yaz, değeri step içinde ortamdan çöz');
+      }
+    }
+  }
+
+  // --- step tanımları: kopya ve kullanılmayan
+  const tanimlar = [];
+  for (const s of steps) {
+    const metin = oku(s);
+    const re = /\b(Given|When|Then|Step)\(\s*(['"`])((?:\\.|(?!\2).)*)\2/g;
+    let m;
+    while ((m = re.exec(metin))) {
+      tanimlar.push({ desen: m[3].replace(/\\(['"`\\])/g, '$1'), yer: `${rel(s)}:${metin.slice(0, m.index).split('\n').length}` });
+    }
+  }
+  const gorulen = new Map();
+  for (const t of tanimlar) {
+    if (gorulen.has(t.desen)) {
+      bulgu('hata', 'test-plan-approval D (kopya step)', `Aynı step iki kez tanımlı: "${t.desen}"`, `${t.yer} ve ${gorulen.get(t.desen)}`,
+        'Birini sil; paylaşılanlar steps/common.steps.ts\'te');
+    } else gorulen.set(t.desen, t.yer);
+  }
+  const desenRe = (d) => new RegExp('^' + d
+    .replace(/[.*+?^${}()|[\]\\]/g, (c) => (c === '{' || c === '}' ? c : '\\' + c))
+    .replace(/\{string\}/g, '"[^"]*"')
+    .replace(/\{int\}/g, '-?\\d+')
+    .replace(/\{float\}/g, '-?\\d+(?:\\.\\d+)?')
+    .replace(/\{word\}/g, '\\S+')
+    .replace(/\{\}/g, '.*')
+    .replace(/\\\(([^)]*)\\\)/g, '(?:$1)?') + '$');
+  for (const t of tanimlar) {
+    let re;
+    try { re = desenRe(t.desen); } catch { continue; }
+    const kullanim = kullanilanAdimlar.filter((a) => re.test(a.metin.replace(/<[^>]+>/g, '"x"')) || re.test(a.metin));
+    if (!kullanim.length && !t.desen.includes('<')) {
+      bulgu('bilgi', 'kod bakımı', `Hiçbir senaryoda kullanılmayan step: "${t.desen}"`, t.yer, 'Gerçekten gereksizse sil');
+    }
+  }
+
+  // --- kod: yasak kalıplar, ortam sıfırlaması, secret
+  for (const k of kod) {
+    const metin = oku(k);
+    const ad = rel(k);
+    const satirNo = (idx) => metin.slice(0, idx).split('\n').length;
+    const ara = (re, seviye, kural, mesaj, oneri) => {
+      let m;
+      const g = new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g');
+      while ((m = g.exec(metin))) bulgu(seviye, kural, mesaj, `${ad}:${satirNo(m.index)}`, oneri);
+    };
+    ara(/waitForTimeout\(|setTimeout\(\s*r\s*,/, 'hata', 'test-standards §5.3 / §4.13', 'Sabit bekleme', 'expect(locator) ya da expect.poll kullan');
+    ara(/\btest\.only\(|\.only\(/, 'hata', 'test-standards §12', 'test.only commit edilmiş', 'Kaldır');
+    ara(/xpath=|\/\/\*\[|locator\(\s*['"]\/\//, 'hata', 'test-standards §5.2', 'XPath locator', 'Role/label/test-id ya da stabil CSS');
+    if (!/sweep\.ts$/.test(k)) { // temizleyici yalnızca kendi önekli kayıtlarını siler; sıfırlama değildir
+      const kullaniliyor = /playwright\.config/.test(k) || dosyaKullaniliyor(k);
+      ara(/npm run seed|db:seed|migrate:fresh|doctrine:fixtures:load|FLUSHALL|TRUNCATE\s+TABLE/i,
+        kullaniliyor ? 'hata' : 'bilgi', 'test-standards §7 kural 8',
+        kullaniliyor ? 'Ortamın tamamını sıfırlayan komut' : 'Hiçbir yerden çağrılmayan dosyada ortam sıfırlama komutu (ölü kod)',
+        kullaniliyor ? 'Senaryolar kendi verisini kurup silsin; istisna yalnızca test_env_exclusive' : 'Dosyayı kaldır ya da yanlışlıkla geri bağlanmasın diye açıkça işaretle');
+    }
+    if (/playwright\.config/.test(k) && /globalSetup[^\n]*seed/i.test(metin)) {
+      bulgu('hata', 'test-standards §7 kural 8', 'globalSetup ortamı seed ediyor', ad, 'seed\'i globalSetup\'tan çıkar');
+    }
+    if (/steps[\\/]/.test(ad)) {
+      ara(/(['"`])https?:\/\/[^'"`]+\1|(['"`])\/api\//, 'hata', 'test-standards §4.13', 'Step içinde URL', 'Route servis/page object\'te durur');
+      ara(/\bpage\.goto\(/, 'uyari', 'test-standards §5.4', 'Step içinde page.goto', 'Page object metodu kullan');
+      ara(/\bnew [A-Z]\w*(Service|Client)\(/, 'hata', 'test-standards §4.6', 'Step içinde servis örnekleme', 'Fixture parametresi olarak al');
+    }
+    for (const [kAdi, v] of envler) {
+      if (metin.includes(v)) bulgu('hata', 'test-standards §4.11', '.env değerleri kodda geçiyor', `${ad} (${kAdi})`, 'Değeri env.ts üzerinden oku');
+    }
+  }
+
+  // --- scaffold parçaları
+  const var_ = (p_) => existsSync(join(td, p_));
+  const cfg = var_('playwright.config.ts') ? oku(join(td, 'playwright.config.ts')) : '';
+  const eslint = var_('eslint.config.mjs') ? oku(join(td, 'eslint.config.mjs')) : '';
+  if (!var_('lib/support/preflight.ts')) bulgu('uyari', 'test-standards §7.2', 'Ortam ön kontrolü (preflight) yok', p.test_dir, 'templates/preflight.ui.ts');
+  if (!var_('lib/support/sweep.ts')) bulgu('uyari', 'test-standards §7 kural 9', 'Kalan veri temizleyici (sweep) yok', p.test_dir, 'templates/sweep.ts');
+  if (!eslint) bulgu('uyari', 'test-standards §12', 'ESLint yapılandırması yok', p.test_dir, 'templates/eslint.config.mjs');
+  else if (!/steps\/\*\*\/\*\.ts/.test(eslint) || !/no-restricted-syntax/.test(eslint)) {
+    bulgu('uyari', 'test-standards §12', 'ESLint step katmanı kuralları yok (şablon eski)', `${p.test_dir}/eslint.config.mjs`, 'templates/eslint.config.mjs ile güncelle');
+  }
+  if (cfg && !/BRANCH_ONLY_TICKETS/.test(cfg) && features.some((f) => /@ticket:/.test(oku(f)))) {
+    bulgu('bilgi', 'scaffold-bootstrap: birleşmemiş dallar', 'BRANCH_ONLY_TICKETS kalıbı yok', `${p.test_dir}/playwright.config.ts`,
+      'Birleşmemiş dalların senaryoları main koşularında kırmızı yanabilir');
+  }
+  if (cfg && /workers:\s*1\b/.test(cfg) && !/workers[^\n]*\n?[^\n]*(gerekçe|çünkü|neden|idempotency|tek yazar)/i.test(cfg) &&
+      !/\/\/[^\n]*workers/i.test(cfg)) {
+    bulgu('uyari', 'test-standards §7 kural 8', 'workers: 1 gerekçesiz', `${p.test_dir}/playwright.config.ts`, 'Gerekçeyi yorum olarak yaz');
+  }
+  const gi = existsSync(join(td, '.gitignore')) ? oku(join(td, '.gitignore')) : (existsSync(join(hub, '.gitignore')) ? oku(join(hub, '.gitignore')) : '');
+  for (const g of ['.env', '.auth', 'reports', 'test-results', 'playwright-report', '.features-gen']) {
+    if (!gi.split('\n').some((l) => l.trim().replace(/\/$/, '') === g || l.trim() === g + '*' || l.trim() === `${g}/`)) {
+      bulgu(g === '.env' || g === '.auth' ? 'hata' : 'uyari', 'scaffold-bootstrap: CI/CD', `.gitignore'da ${g} yok`, p.test_dir, 'Ekle');
+    }
+  }
+}
+
+// ---------- CI tanımı (hub düzeyi) ----------
+{
+  const wfKok = join(hub, '.github', 'workflows');
+  const ciDosyalari = [
+    ...(existsSync(join(hub, '.gitlab-ci.yml')) ? ['.gitlab-ci.yml'] : []),
+    ...(existsSync(wfKok) ? readdirSync(wfKok).filter((d) => /\.ya?ml$/.test(d)).map((d) => `.github/workflows/${d}`) : []),
+  ];
+  if (!ciDosyalari.length) {
+    bulgu('bilgi', 'scaffold-bootstrap: CI/CD', 'CI tanımı yok (yalnızca yerelde koşuyor)', '.', 'templates/gitlab-ci.yml ya da templates/github-actions.yml');
+  } else {
+    const ci = ciDosyalari.map((d) => oku(join(hub, d))).join('\n');
+    if (!/npm run doctor/.test(ci)) bulgu('uyari', 'test-standards §7.2', 'CI testten önce ön kontrol (doctor) koşmuyor', ciDosyalari.join(', '), 'Şablondaki doctor işini ekle');
+    if (!/npm run sweep/.test(ci)) bulgu('uyari', 'test-standards §7 kural 9', 'CI test sonrası sweep (kuru) koşmuyor', ciDosyalari.join(', '), 'Şablondaki sweep işini ekle');
+  }
+}
+
+// ---------- karantina süresi (hub git reposuysa) ----------
+for (const q of karantinaSatirlari) {
+  let gun = null;
+  try {
+    const cikti = execFileSync('git', ['-C', hub, 'blame', '-L', `${Math.max(1, q.satir - 3)},${q.satir}`, '--porcelain', '--', relative(hub, q.f)],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const zamanlar = [...cikti.matchAll(/^author-time (\d+)/gm)].map((m) => Number(m[1]));
+    if (zamanlar.length) gun = Math.floor((Date.now() / 1000 - Math.min(...zamanlar)) / 86400);
+  } catch { /* git deposu değil */ }
+  if (gun === null) bulgu('bilgi', 'test-standards §11', 'Karantinada senaryo (süresi bilinmiyor: hub git deposu değil)', q.yer, 'Sebep notunu ve sahibini kontrol et');
+  else if (gun > KARANTINA_GUN) bulgu('uyari', 'test-standards §11', `${gun} gündür karantinada`, q.yer, 'Kök sebebi çöz ya da senaryonun hâlâ gerekli olup olmadığına karar ver');
+  else bulgu('bilgi', 'test-standards §11', `Karantinada (${gun} gün)`, q.yer, '');
+}
+
+// ---------- rapor ----------
+// Aynı (seviye, kural, mesaj) bulguları tek satırda topla: her senaryo için ayrı satır gürültüdür.
+const sira = { hata: 0, uyari: 1, bilgi: 2 };
+const gruplar = new Map();
+for (const b of bulgular) {
+  const k = `${b.seviye}|${b.kural}|${b.mesaj}`;
+  if (!gruplar.has(k)) gruplar.set(k, { ...b, yerler: [] });
+  if (b.yer) gruplar.get(k).yerler.push(b.yer);
+}
+const ozet = [...gruplar.values()].sort((a, b) =>
+  sira[a.seviye] - sira[b.seviye] || b.yerler.length - a.yerler.length || a.kural.localeCompare(b.kural));
+const say = { hata: 0, uyari: 0, bilgi: 0 };
+ozet.forEach((b) => { say[b.seviye] += 1; });
+const isaret = { hata: '✗', uyari: '!', bilgi: 'i' };
+console.log(`Hub denetimi: ${hub}`);
+console.log(`Projeler: ${projeler.map((p) => p.name).join(', ')} · hub sürümü: ${hubSurum ?? 'bilinmiyor'} · skill sürümü: ${skillSurum ?? '?'}`);
+console.log(`Sonuç: ${say.hata} hata, ${say.uyari} uyarı, ${say.bilgi} bilgi (farklı bulgu; toplam ${bulgular.length} yer)\n`);
+for (const b of ozet) {
+  const yer = b.yerler.length > 3 ? `${b.yerler.slice(0, 3).join(', ')} … (+${b.yerler.length - 3} yer)` : b.yerler.join(', ');
+  console.log(`${isaret[b.seviye]} [${b.kural}] ${b.mesaj}${b.yerler.length > 1 ? ` — ${b.yerler.length} yerde` : ''}` +
+    `${yer ? `\n    ${yer}` : ''}${b.oneri ? `\n    → ${b.oneri}` : ''}`);
+}
+if (opt('--json')) writeFileSync(opt('--json'), JSON.stringify({ hub, hubSurum, skillSurum, say, bulgular: ozet }, null, 2));
+process.exit(say.hata ? 1 : 0);

@@ -1,0 +1,191 @@
+From 7890325500e0c7d4a65ec50c601caad217c4ca43 Mon Sep 17 00:00:00 2001
+From: "berke.ozkan" <67657051+ozkanberkee@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 15:23:52 +0300
+Subject: [PATCH 1/2] =?UTF-8?q?QA-101:=20M=C3=BC=C5=9Fteri=20sipari=C5=9Fi?=
+ =?UTF-8?q?ni=20iptal=20edebilir?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+POST /api/orders/:id/cancel (yalnızca siparişin sahibi müşteri).
+Kabul kriterleri:
+- created ve approved durumundaki sipariş iptal edilebilir, sebep CUSTOMER_REQUEST
+- shipped ya da cancelled sipariş iptal edilemez (409 ILLEGAL_TRANSITION)
+- başka müşterinin siparişi 404, müşteri olmayan rol 403
+- stoğu düşülmüş sipariş iptal edilince OrderCancelled olayı stoğu iade eder;
+  stoğu henüz düşülmemişse iade yapılmaz
+---
+ docs/requirements.md          |  4 ++++
+ src/api/routes.js             |  1 +
+ src/db.js                     | 10 ++++++++++
+ src/domain/states.js          |  4 ++--
+ src/events/handlers.js        | 10 ++++++++++
+ src/server.js                 |  2 ++
+ src/services/order.service.js | 15 ++++++++++++++-
+ src/views/admin/orders.ejs    |  2 +-
+ 8 files changed, 44 insertions(+), 4 deletions(-)
+
+diff --git a/docs/requirements.md b/docs/requirements.md
+index 4b0d7fd..19c4a93 100644
+--- a/docs/requirements.md
++++ b/docs/requirements.md
+@@ -30,6 +30,10 @@ Bu doküman ürün ekibinin onayladığı iş kurallarıdır. Kod bu kurallara u
+ - **R4** OrderApproved işlenince stok adet kadar düşer. **Stok hiçbir zaman negatif olamaz**: işlem anında stok yetmiyorsa
+   sipariş `cancelled` olur, iptal sebebi `INSUFFICIENT_STOCK` yazılır, stok değişmez.
+ - `approved → shipped`: satıcı kargoya verir.
++- **İptal (QA-101)**: Müşteri **kendi** siparişini `created` ya da `approved` durumundayken iptal edebilir
++  (iptal sebebi `CUSTOMER_REQUEST`). **Kargoya verilmiş (`shipped`) ya da zaten iptal edilmiş sipariş iptal edilemez.**
++  Onaylanmış ve stoğu düşülmüş bir sipariş iptal edilince **OrderCancelled** olayı yayınlanır, işlenince stok iade edilir.
++  Stoğu henüz düşülmemiş siparişte iade yapılmaz (stok iki kez artmamalı).
+ - Olaylar arka plan işçisi tarafından işlenir (`npm run worker`). Test ortamında işçi sürekli çalışmaz; tek sefer `npm run worker -- --once`.
+ 
+ ## Görünürlük / yetki
+diff --git a/src/api/routes.js b/src/api/routes.js
+index 5e694dc..f2ab0c9 100644
+--- a/src/api/routes.js
++++ b/src/api/routes.js
+@@ -66,6 +66,7 @@ router.post('/orders', wrap((req, res) => {
+ }));
+ router.post('/orders/:id/approve', wrap((req) => orders.approve(req.actor, id(req))));
+ router.post('/orders/:id/ship', wrap((req) => orders.ship(req.actor, id(req))));
++router.post('/orders/:id/cancel', wrap((req) => orders.cancel(req.actor, id(req))));
+ 
+ router.use((_req, _res, next) => next(new AppError(404, 'NOT_FOUND', 'Uç nokta bulunamadı')));
+ 
+diff --git a/src/db.js b/src/db.js
+index 1aa7cd2..1d0ed97 100644
+--- a/src/db.js
++++ b/src/db.js
+@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS orders (
+   total REAL NOT NULL,
+   status TEXT NOT NULL DEFAULT 'created',
+   cancel_reason TEXT,
++  stock_deducted INTEGER NOT NULL DEFAULT 0,
+   created_at TEXT NOT NULL DEFAULT (datetime('now')),
+   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+ );
+@@ -58,6 +59,14 @@ CREATE TABLE IF NOT EXISTS outbox (
+ );
+ `;
+ 
++/** Eski veritabanlarına yeni kolonları ekler. */
++function migrate(conn) {
++  const cols = conn.prepare('PRAGMA table_info(orders)').all().map((c) => c.name);
++  if (!cols.includes('stock_deducted')) {
++    conn.exec('ALTER TABLE orders ADD COLUMN stock_deducted INTEGER NOT NULL DEFAULT 0');
++  }
++}
++
+ let db;
+ function getDb() {
+   if (!db) {
+@@ -66,6 +75,7 @@ function getDb() {
+     db.pragma('journal_mode = WAL');
+     db.pragma('foreign_keys = ON');
+     db.exec(SCHEMA);
++    migrate(db);
+   }
+   return db;
+ }
+diff --git a/src/domain/states.js b/src/domain/states.js
+index d1c3337..f9632ee 100644
+--- a/src/domain/states.js
++++ b/src/domain/states.js
+@@ -7,8 +7,8 @@ const PRODUCT_TRANSITIONS = {
+ };
+ 
+ const ORDER_TRANSITIONS = {
+-  created: ['approved'],
+-  approved: ['shipped', 'cancelled'], // cancelled: yalnızca sistem (stok yetersiz)
++  created: ['approved', 'cancelled'], // cancelled: müşteri iptali
++  approved: ['shipped', 'cancelled'], // cancelled: müşteri iptali ya da sistem (stok yetersiz)
+   shipped: [],
+   cancelled: [],
+ };
+diff --git a/src/events/handlers.js b/src/events/handlers.js
+index e1c7c36..181241f 100644
+--- a/src/events/handlers.js
++++ b/src/events/handlers.js
+@@ -8,6 +8,16 @@ const handlers = {
+     const order = db.prepare('SELECT status FROM orders WHERE id = ?').get(orderId);
+     if (!order || order.status !== 'approved') return; // iptal edilmiş / bilinmeyen sipariş: no-op
+     db.prepare("UPDATE products SET stock = stock - ?, updated_at = datetime('now') WHERE id = ?").run(quantity, productId);
++    db.prepare('UPDATE orders SET stock_deducted = 1 WHERE id = ?').run(orderId);
++  },
++
++  /** Sipariş iptal edildi: stok düşülmüşse iade edilir. */
++  OrderCancelled({ orderId, productId, quantity }) {
++    const db = getDb();
++    const order = db.prepare('SELECT stock_deducted FROM orders WHERE id = ?').get(orderId);
++    if (!order || !order.stock_deducted) return;
++    db.prepare("UPDATE products SET stock = stock + ?, updated_at = datetime('now') WHERE id = ?").run(quantity, productId);
++    db.prepare('UPDATE orders SET stock_deducted = 0 WHERE id = ?').run(orderId);
+   },
+ };
+ 
+diff --git a/src/server.js b/src/server.js
+index 6416e24..859e041 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -6,6 +6,7 @@ const { getDb } = require('./db');
+ 
+ const STATUS = { draft: 'Taslak', pending: 'Onayda', approved: 'Onaylı', rejected: 'Reddedildi' };
+ const ORDER_STATUS = { created: 'Yeni', approved: 'Onaylandı', shipped: 'Kargoda', cancelled: 'İptal' };
++const CANCEL_REASON = { CUSTOMER_REQUEST: 'Müşteri iptal etti', INSUFFICIENT_STOCK: 'Stok yetersiz' };
+ 
+ function createApp() {
+   getDb();
+@@ -14,6 +15,7 @@ function createApp() {
+   app.set('views', path.join(__dirname, 'views'));
+   app.locals.statusLabel = (s) => STATUS[s] || s;
+   app.locals.orderStatusLabel = (s) => ORDER_STATUS[s] || s;
++  app.locals.cancelReasonLabel = (r) => CANCEL_REASON[r] || r || '';
+ 
+   app.use('/static', express.static(path.join(__dirname, '..', 'public')));
+   app.get('/vendor/jquery.min.js', (_req, res) =>
+diff --git a/src/services/order.service.js b/src/services/order.service.js
+index cead589..bf5f942 100644
+--- a/src/services/order.service.js
++++ b/src/services/order.service.js
+@@ -100,6 +100,19 @@ function approve(actor, id) {
+   return toDto(row(id));
+ }
+ 
++/** Müşteri kendi siparişini iptal eder. */
++function cancel(actor, id) {
++  if (actor.role !== 'customer') throw forbidden();
++  const o = row(id);
++  if (o.customer_id !== actor.id) throw notFound('Sipariş');
++  if (o.status === 'cancelled') throw illegalTransition(o.status, 'cancelled');
++  getDb().transaction(() => {
++    setStatus(id, 'cancelled', 'CUSTOMER_REQUEST');
++    outbox.publish('OrderCancelled', { orderId: o.id, productId: o.product_id, quantity: o.quantity });
++  })();
++  return toDto(row(id));
++}
++
+ function ship(actor, id) {
+   const o = ownMerchantRow(actor, id);
+   if (!canTransition(ORDER_TRANSITIONS, o.status, 'shipped')) throw illegalTransition(o.status, 'shipped');
+@@ -107,4 +120,4 @@ function ship(actor, id) {
+   return toDto(row(id));
+ }
+ 
+-module.exports = { list, get, create, approve, ship, setStatus, row, toDto };
++module.exports = { list, get, create, approve, cancel, ship, setStatus, row, toDto };
+diff --git a/src/views/admin/orders.ejs b/src/views/admin/orders.ejs
+index 8ba3182..873f302 100644
+--- a/src/views/admin/orders.ejs
++++ b/src/views/admin/orders.ejs
+@@ -23,7 +23,7 @@
+       <td><%= o.quantity %></td>
+       <td><%= o.total.toFixed(2) %></td>
+       <td><span class="badge badge-<%= o.status %>"><%= orderStatusLabel(o.status) %></span></td>
+-      <td><%= o.cancelReason || '' %></td>
++      <td class="cancel-reason"><%= cancelReasonLabel(o.cancelReason) %></td>
+     </tr>
+   <% } %>
+   </tbody>
+-- 
+2.49.0.windows.1
+

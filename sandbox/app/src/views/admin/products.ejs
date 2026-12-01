@@ -1,0 +1,72 @@
+<%- include('partials/header', { title: 'Ürün Moderasyonu', active: 'products' }) %>
+<h1>Ürün Moderasyonu</h1>
+
+<form method="get" action="/admin/products" class="filters">
+  <select name="status" id="filter-status">
+    <option value="">Tüm durumlar</option>
+    <% for (const s of ['draft', 'pending', 'approved', 'rejected']) { %>
+      <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= statusLabel(s) %></option>
+    <% } %>
+  </select>
+  <select name="merchant" id="filter-merchant">
+    <option value="">Tüm satıcılar</option>
+    <% for (const m of merchants) { %>
+      <option value="<%= m.id %>" <%= String(filters.merchant) === String(m.id) ? 'selected' : '' %>><%= m.name %></option>
+    <% } %>
+  </select>
+  <button type="submit">Filtrele</button>
+  <a class="btn small" href="/admin/products.csv">CSV</a>
+</form>
+
+<form method="post" action="/admin/products/bulk-approve" id="bulk-form">
+  <div class="toolbar">
+    <button type="submit" id="bulk-approve" disabled>Seçilenleri onayla</button>
+    <span class="muted" id="selected-count">0 seçili</span>
+  </div>
+  <table class="grid" id="products-table">
+    <thead>
+      <tr><th><input type="checkbox" id="select-all"></th><th>#</th><th>SKU</th><th>Başlık</th><th>Satıcı</th><th>Fiyat</th><th>Stok</th><th>Durum</th><th></th></tr>
+    </thead>
+    <tbody>
+    <% if (!page.items.length) { %>
+      <tr><td colspan="9" class="empty">Kayıt yok</td></tr>
+    <% } %>
+    <% for (const p of page.items) { const m = merchants.find((x) => x.id === p.merchantId); %>
+      <tr data-id="<%= p.id %>" data-status="<%= p.status %>">
+        <td><input type="checkbox" name="ids" value="<%= p.id %>"></td>
+        <td><%= p.id %></td>
+        <td><%= p.sku %></td>
+        <td><a href="#" class="detail-link" data-id="<%= p.id %>"><%= p.title %></a></td>
+        <td><%= m ? m.name : '-' %></td>
+        <td><%= p.price.toFixed(2) %></td>
+        <td><%= p.stock %></td>
+        <td><span class="badge badge-<%= p.status %>"><%= statusLabel(p.status) %></span></td>
+        <td class="actions">
+          <% if (p.status === 'pending') { %>
+            <button type="submit" formaction="/admin/products/<%= p.id %>/approve" data-action="approve">Onayla</button>
+            <button type="button" class="open-reject" data-action="reject" data-id="<%= p.id %>">Reddet</button>
+          <% } %>
+        </td>
+      </tr>
+    <% } %>
+    </tbody>
+  </table>
+</form>
+<p class="muted">Toplam <%= page.total %> ürün</p>
+
+<aside id="detail-panel" class="detail-panel" hidden></aside>
+
+<div id="reject-modal" class="modal" hidden>
+  <form method="post" class="modal-box" id="reject-form">
+    <h2>Ürünü reddet</h2>
+    <label>Red gerekçesi
+      <textarea name="reason" rows="4"></textarea>
+    </label>
+    <p class="hint">Gerekçe en az 10 karakter olmalıdır; satıcı bu metni görür.</p>
+    <div class="modal-actions">
+      <button type="button" class="modal-cancel">Vazgeç</button>
+      <button type="submit" id="reject-confirm">Reddet</button>
+    </div>
+  </form>
+</div>
+<%- include('partials/footer') %>
