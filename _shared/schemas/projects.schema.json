@@ -65,6 +65,20 @@
           "minLength": 1
         },
         "test_db_env": { "description": "test-standards §7.1", "$ref": "#/$defs/envAdi" },
+        "a11y": {
+          "description": "Erişilebilirlik senaryoları (@a11y, test-standards §14). true ya da { etiketler, esik }.",
+          "oneOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "etiketler": { "type": "array", "items": { "type": "string" } },
+                "esik": { "enum": ["serious", "critical"] }
+              }
+            }
+          ]
+        },
         "test_env_exclusive": {
           "description": "Ortam yalnızca bu hub'a ait; koşu başında tek seferlik sıfırlamaya izin verir (test-standards §7 kural 8). Yalnızca kullanıcı açıkça söylerse.",
           "type": "boolean"

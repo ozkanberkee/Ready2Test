@@ -13,6 +13,22 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
 
+## 0.14.0 — 2026-12-01
+
+- Erişilebilirlik testi (21, isteğe bağlı): `projects.yaml` → `a11y: true` (ya da `{ etiketler, esik }`); test-standards §14,
+  `@a11y` etiketi; `templates/a11y.ts` (`@axe-core/playwright`, WCAG 2.1 A/AA, eşik ve üstü etki kırar, diğerleri teste ek
+  dosya); istisnalar yalnızca seçicili, gerekçeli ve onaylı (`a11y-istisnalar.json`). project-test planı ekran başına
+  `@a11y` önerir; hub-denetim eksik senaryoyu ve eksik istisna alanlarını bildirir. Sandbox'ta 4 ekranda gerçek ihlaller
+  bulundu (etiketsiz seçim kutuları ve onay kutuları — critical; düşük kontrast — serious).
+- Düzeltme — hub-denetim Türkçe Gherkin'i tanımıyordu (`Özellik:`, `Senaryo:`, `Diyelim ki` …): Türkçe hub'larda zorunlu
+  etiket ve `@domain` kontrolleri hiç yapılmıyor, bütün step'ler "kullanılmıyor" görünüyordu. İngilizce + Türkçe anahtar
+  sözcükler tanınıyor.
+- Düzeltme — hub-denetim `workers: 1` gerekçesini proje bloğunun başındaki yorumda da arar.
+
+**Hub'a etkisi**
+- `hub-audit`'i yeniden çalıştır: Türkçe senaryolu hub'larda daha önce görünmeyen etiket bulguları çıkabilir.
+- Erişilebilirlik istenirse `projects.yaml`'a `a11y: true` ekle; project-test bir sonraki planda `@a11y` senaryolarını önerir.
+
 ## 0.13.0 — 2026-12-01
 
 - Değerlendirme otomasyonu (17b): `evals/puanla.mjs` koşunun `results.json`'ını repo dışındaki makine okunur cevap

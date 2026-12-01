@@ -910,6 +910,7 @@ Her senaryo aşağıdaki tag'leri taşır. Tag'ler hem test seçimi hem izlenebi
 | `@cross-panel` + `@panel:<ad>` | Paneller arası akışlarda | §13 |
 | `@ui:<panel>` | `knowledge/ui/<panel>/` kaynaklı senaryolarda | Hangi panelin ekranı olduğu |
 | `@kb:<kimlik>` | Senaryo bir bilgi tabanı maddesinden türetildiyse (§1) — evet; birden çok olabilir | İzlenebilirlik: `<kapsam>/<dosya>/<başlık-slug>`, ör. `@kb:products/rules/r2-red-gerekçesi`, `@kb:orders/states/yasak:shipped->cancelled`. Kimlikler `tools/izlenebilirlik.mjs` envanterinden alınır, elle uydurulmaz |
+| `@a11y` | `projects.yaml` → `a11y` açıksa, her ekran için | §14 — erişilebilirlik denetimi (axe) |
 | `@bug:<KEY>` | Senaryo açık bir bug kaydı yüzünden kırmızıysa (ör. `@bug:PROJ-123`) | Koşulur ve kırmızı kalır; panoda kayda link olarak görünür. Bug kapanınca kaldırılır |
 
 ```gherkin
@@ -1003,6 +1004,23 @@ görür) ve `knowledge/ui/cross-panel-flows.md` bu akışı tanımlıyorsa:
   paneller arasında olduğu ve neyin eksik olduğu yazılır.
 
 ---
+
+## 14. Erişilebilirlik (`@a11y`, isteğe bağlı)
+
+`projects.yaml` → `a11y` tanımlıysa uygulanır (`true` ya da `{ etiketler: [...], esik: serious|critical }`).
+
+1. **Kapsam:** `knowledge/ui/` içindeki her ekran için bir senaryo (Outline satırı da olur): ekran açılır, ekranın varsayılan
+   durumunda denetlenir. Kullanıcıya hata/onay gösteren kritik durumlar (açık modal, form hata mesajları) varsa ayrıca
+   denetlenir. Senaryo `@a11y` + ekranın `@ui:<panel>` etiketlerini taşır; `@domain` ekranın domain'idir.
+2. **Araç:** `@axe-core/playwright`, `lib/support/a11y.ts` (`templates/a11y.ts`). Varsayılan kurallar WCAG 2.1 A/AA.
+3. **Kırmızı ölçütü:** yalnızca eşik (varsayılan `serious`) ve üstü etkili ihlaller testi kırar; daha düşük etkiler testin
+   `a11y` ek dosyasında raporlanır. Assertion mesajı kural, etki ve öğeleri listeler.
+4. **Sınıflandırma:** `@a11y` kırmızısı §10 B sınıfıdır (ürün hatası). Gevşetme yasağı burada da geçerlidir: eşik
+   düşürülmez, kural kapatılmaz. Kabul edilen bir ihlal yalnızca `<test_dir>/a11y-istisnalar.json`'a **seçiciyle**,
+   gerekçe, onaylayan ve tarih ile yazılır (kuralı tümden kapatan istisna kabul edilmez); istisna listesi pano ve
+   hub-audit'te görünür.
+5. **Konum:** `@a11y` senaryoları UI katmanındadır ama iş kuralı test etmez; `ui_primary: false` projelerde de yazılır.
+   Ayrı bir feature dosyasında (`erisilebilirlik-ui.feature`) toplanır ki ayrı koşulabilsin (`--grep @a11y`).
 
 ## Kontrol listesi — plan sunmadan önce (A adımı)
 

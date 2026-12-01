@@ -117,6 +117,14 @@ for (const p of projeler) {
   // --- feature dosyaları: etiketler, karantina, bloklu, kimlik bilgisi
   const kullanilanAdimlar = [];
   const envler = envDegerleri(td);
+  // Gherkin anahtar sözcükleri: İngilizce + Türkçe (`# language: tr`). Başka dil eklemek için listelere ekle.
+  const kalip = (liste) => new RegExp(`^(${liste.join('|')})`);
+  const GH = {
+    feature: kalip(['Feature:', 'Özellik:', 'Ability:', 'Business Need:']),
+    senaryo: kalip(['Scenario Outline:', 'Scenario Template:', 'Scenario:', 'Example:', 'Senaryo taslağı:', 'Senaryo:']),
+    ornekler: kalip(['Examples:', 'Scenarios:', 'Örnekler:']),
+    adim: /^(Given|When|Then|And|But|\*|Diyelim ki|Eğer ki|O zaman|Ve|Fakat|Ama)\s+/,
+  };
   for (const f of features) {
     const satirlar = oku(f).split('\n');
     let featureEtiketleri = [];
@@ -129,12 +137,12 @@ for (const p of projeler) {
         bekleyen.push(...t.split(/\s+/).filter((x) => x.startsWith('@')));
         return;
       }
-      if (/^Feature:/.test(t)) {
+      if (GH.feature.test(t)) {
         featureEtiketleri = bekleyen;
         bekleyen = [];
         return;
       }
-      if (/^Scenario( Outline)?:/.test(t)) {
+      if (GH.senaryo.test(t)) {
         const et = [...featureEtiketleri, ...bekleyen];
         const yer = `${rel(f)}:${i + 1}`;
         for (const zorunlu of ['@domain:', '@layer:', '@risk:']) {
@@ -156,14 +164,14 @@ for (const p of projeler) {
         tabloBaslik = null;
         return;
       }
-      if (/^(Given|When|Then|And|But|\*)\s/.test(t)) {
-        const metin = t.replace(/^\S+\s+/, '');
+      if (GH.adim.test(t)) {
+        const metin = t.replace(GH.adim, '');
         kullanilanAdimlar.push({ metin, yer: `${rel(f)}:${i + 1}` });
         if (metin.includes('<')) outlineAdimlari.push(metin);
         return;
       }
       // Scenario Outline: <parametre>li adımları her Examples satırıyla aç (adımın tamamı tablodan gelebilir).
-      if (/^Examples:/.test(t)) {
+      if (GH.ornekler.test(t)) {
         tabloBaslik = null;
         return;
       }
@@ -270,12 +278,30 @@ for (const p of projeler) {
   else if (!/steps\/\*\*\/\*\.ts/.test(eslint) || !/no-restricted-syntax/.test(eslint)) {
     bulgu('uyari', 'test-standards §12', 'ESLint step katmanı kuralları yok (şablon eski)', `${p.test_dir}/eslint.config.mjs`, 'templates/eslint.config.mjs ile güncelle');
   }
+  // §14 erişilebilirlik: a11y açıksa senaryo olmalı; istisnalar seçicili ve gerekçeli olmalı
+  if (p.a11y && !features.some((f) => /@a11y/.test(oku(f)))) {
+    bulgu('uyari', 'test-standards §14', 'a11y açık ama hiç @a11y senaryosu yok', `${p.test_dir}/features`, 'Ekran başına @a11y senaryosu ekle');
+  }
+  const a11yIst = join(td, 'a11y-istisnalar.json');
+  if (existsSync(a11yIst)) {
+    let ist = {};
+    try { ist = JSON.parse(oku(a11yIst)); } catch { bulgu('hata', 'test-standards §14', 'a11y-istisnalar.json okunamadı', `${p.test_dir}/a11y-istisnalar.json`, 'JSON düzelt'); }
+    for (const [kural, v] of Object.entries(ist)) {
+      if (!v?.['seçici'] || !v?.['gerekçe'] || !v?.onaylayan) {
+        bulgu('hata', 'test-standards §14', `a11y istisnası eksik (seçici/gerekçe/onaylayan): ${kural}`, `${p.test_dir}/a11y-istisnalar.json`, 'Kuralı tümden kapatan istisna kabul edilmez');
+      }
+    }
+    if (Object.keys(ist).length) bulgu('bilgi', 'test-standards §14', `a11y istisnası: ${Object.keys(ist).length}`, `${p.test_dir}/a11y-istisnalar.json`, 'Periyodik olarak gözden geçir');
+  }
   if (cfg && !/BRANCH_ONLY_TICKETS/.test(cfg) && features.some((f) => /@ticket:/.test(oku(f)))) {
     bulgu('bilgi', 'scaffold-bootstrap: birleşmemiş dallar', 'BRANCH_ONLY_TICKETS kalıbı yok', `${p.test_dir}/playwright.config.ts`,
       'Birleşmemiş dalların senaryoları main koşularında kırmızı yanabilir');
   }
-  if (cfg && /workers:\s*1\b/.test(cfg) && !/workers[^\n]*\n?[^\n]*(gerekçe|çünkü|neden|idempotency|tek yazar)/i.test(cfg) &&
-      !/\/\/[^\n]*workers/i.test(cfg)) {
+  // Gerekçe: `workers: 1` satırında ya da üstündeki 8 satırda (proje bloğunun başı) bir yorum
+  const cfgSatir = cfg.split('\n');
+  const gerekcesizWorkers = cfgSatir.some((l, i) => /workers:\s*1\b/.test(l) &&
+    !cfgSatir.slice(Math.max(0, i - 8), i + 1).some((x) => /\/\/|\/\*|\*\s/.test(x)));
+  if (cfg && gerekcesizWorkers) {
     bulgu('uyari', 'test-standards §7 kural 8', 'workers: 1 gerekçesiz', `${p.test_dir}/playwright.config.ts`, 'Gerekçeyi yorum olarak yaz');
   }
   const gi = existsSync(join(td, '.gitignore')) ? oku(join(td, '.gitignore')) : (existsSync(join(hub, '.gitignore')) ? oku(join(hub, '.gitignore')) : '');
