@@ -42,7 +42,7 @@ açık kaynak projedir ve bu depoya dahil değildir.
 ## Testler
 
 ```bash
-node --test _shared/test-board/test/board.test.mjs _shared/tools/test/
+node --test _shared/test-board/test/board.test.mjs _shared/tools/test/ evals/test/
 ```
 
 Bağımlılık yok (Node 20+).

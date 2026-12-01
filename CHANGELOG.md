@@ -13,6 +13,18 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
 
+## 0.13.0 — 2026-12-01
+
+- Değerlendirme otomasyonu (17b): `evals/puanla.mjs` koşunun `results.json`'ını repo dışındaki makine okunur cevap
+  anahtarına (`anahtar.json`: hata ve yanlış alarm başına davranış kalıpları) göre puanlar — bulunan / senaryosu yeşil
+  kalan / kaçan hata, yanlış alarm, eşleşmeyen kırmızı (insan bakar), flaky; `--gecmis` ile koşular arası karşılaştırma.
+  Üç sandbox koşusunda: 7/11 → 8/11 → 10/11 bulunan, yanlış alarm 1 → 0 → 0.
+- `evals/README.md`: alt ajanlarla koşu protokolü (karar yetkisinin açıkça devri, tek rapor sınırı, panonun
+  değerlendirme oturumunda yayınlanması, belirsizlik listesinin geri besleme girdisi olması) ve otomatik puanlama.
+
+**Hub'a etkisi**
+- Yok.
+
 ## 0.12.0 — 2026-12-01
 
 3. sandbox koşusunun (onboarding refresh + sıfırdan project-test + feature-test QA-101) bulguları. Sonuç: bilerek bırakılan
