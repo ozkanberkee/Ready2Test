@@ -24,7 +24,7 @@ const oku = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
 
 export function slug(metin) {
   return metin
-    .toLocaleLowerCase('tr')
+    .replace(/İ/g, 'i').toLowerCase() // 'tr' yerel kuralı 'API'yi 'apı' yapardı
     .replace(/`/g, '')
     .trim()
     .replace(/\s+/g, '-')

@@ -8,6 +8,11 @@ import json
 import pathlib
 import sys
 
+# Windows konsolu (cp1252) ✓ gibi karakterlerde çökmesin.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 try:
     import jsonschema
     import yaml
