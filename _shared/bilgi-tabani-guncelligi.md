@@ -20,7 +20,9 @@ test kırıldığında fark edilmesin diye bilgi tabanı hangi koddan üretildi�
 ```
 
 - `kaynakCommit`: bilgi tabanının yazıldığı andaki `git rev-parse HEAD` (tam hash). Onboarding commit yapmaz; kullanıcı
-  bilgi tabanını sonradan commit etse de anlamlı olan, içeriğin hangi kod durumuna göre yazıldığıdır.
+  bilgi tabanını sonradan commit etse de anlamlı olan, içeriğin hangi kod durumuna göre yazıldığıdır. HEAD bir önceki
+  bilgi tabanı commit'i olsa bile HEAD yazılır: karşılaştırma `knowledge/` ve `CLAUDE.md`'yi zaten dışarıda bıraktığı
+  için sonuç, kodu son değiştiren commit'le aynıdır.
 - `kapsam`: `tam` (tüm repo analiz edildi) ya da `kismi: <domain listesi>` (yalnızca bazı domain'ler yenilendi).
   Kısmi yenilemede yenilenmeyen domain'lerin eski commit'i `domainler` alanında tutulur:
   `"domainler": {"orders": "<commit>", "products": "<commit>"}`.
