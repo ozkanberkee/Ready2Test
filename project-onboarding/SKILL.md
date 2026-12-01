@@ -39,6 +39,8 @@ izle; API key gerekmez, code-only modda local AST çalışır). Çıktı: `graph
 Bu, call-graph/dosya-ilişkisi katmanının temelidir — Adım 3'te controller→service→repository→entity
 zincirlerini ve god-node/surprising-connection sinyallerini bulmak için kullanılır. Graphify çalıştırılamıyorsa
 (ör. desteklenmeyen dil) atla, elle statik analiz ile devam et — bu adım bloklayıcı değildir.
+Yenilemede `graphify-out/GRAPH_REPORT.md` HEAD ile aynı commit'ten üretilmişse ("Built from commit") yeniden
+çalıştırılmaz; mevcut çıktı kullanılır.
 
 ### 2. Build the complete mental model FIRST — never generate incrementally
 
@@ -67,7 +69,9 @@ Dosya yazmadan önce tüm repoyu analiz et:
      2. Yoksa, kullanıcı mevcut bir test hub'ı ya da etiket listesi verdiyse oradaki id'ler kullanılır.
      3. Hiçbiri yoksa id belirleyici bir kuralla üretilir: domain'in sahip olduğu ana tablo/koleksiyon adı
         (yoksa modül klasör adı), küçük harf, kebab-case, kodda nasıl yazıldıysa o tekillik/çoğullukla.
-        Kural `index.md`'ye bir satırla yazılır ki sonraki yeniden üretim aynı id'leri versin.
+        Kural `index.md`'ye bir satırla yazılır ki sonraki yeniden üretim aynı id'leri versin. 1. ya da 2. adımdan
+        gelen ve kurala uymayan id'ler (ör. tabloları `users`/`tokens` olan `identity`) o satırda "korunan id" diye
+        ayrıca listelenir; kural yalnızca yeni domain'ler için geçerlidir.
 3. Detect bounded contexts.
 4. Detect controllers, services, repositories and entities.
    - Sunucu-render panel(ler)i varsa: her panelin ekranlarını (route + şablon + JS), aksiyonlarını, formlarını
@@ -173,8 +177,11 @@ referans verir (ör. "bkz. rules.md#customer-verified").
 **states.md** (sadece gerçek bir state machine'i olan entity/domain için — hepsinde
 olmak zorunda değil) — her state machine için: Entity / States (sıralı liste) /
 Transitions (`<from> -> <to>` formatında, entities.md'deki relationship formatıyla
-tutarlı) / Illegal Transitions (açıkça yasaklanmış geçişler, varsa) / Guards (bir
-geçişin gerçekleşmesi için gereken şart).
+tutarlı) / Illegal Transitions / Guards (bir geçişin gerçekleşmesi için gereken şart).
+Illegal Transitions: "diğer hepsi" yazılmaz; **bir uç noktası ya da ekranın deneyebildiği** her yasak çift tek tek
+`` `a -> b` `` yazılır (her biri bir test maddesidir). Hiçbir yoldan denenemeyen çiftler (ör. son durumdan çıkış uç
+noktası yoksa) listelenmez, `## Notlar`'da bir cümleyle anılır. Aynı duruma tekrar geçiş denemesinin sonucu (ör. iki kez
+onaylama → 409) ilgili uç noktasının `endpoints.md` bölümüne yazılır; `a -> a` geçişi madde sayılmaz.
 
 **validation.md** (her domain için, sadece gerçek constraint varsa — boş şablon
 bırakma) — her alan için: Field / Type / Constraints (min/max, regex, required,
@@ -182,9 +189,12 @@ unique) / Edge (kenar davranışı — bkz. "Kesinlik") / Applies To (hangi enti
 Sınırların **dahil mi hariç mi** olduğu koddaki karşılaştırma operatöründen okunur (`<` / `<=`), yorumdan ya da
 dokümandan değil; ikisi farklıysa "Kesinlik" bölümündeki kural 4 uygulanır.
 
-**permissions.md** — Permission / Purpose / Required By.
+**permissions.md** — aksiyon (ya da erişim yüzeyi) başına bir `## başlık`; altında Permission / Purpose / Required By.
+Tablo tek başına kullanılmaz: izlenebilirlik her aksiyonun kendi başlığına bağlanır.
 
-**events.md** — Event / Publisher / Consumers / Payload Summary.
+**events.md** — Event / Publisher / Consumers / Payload Summary. Consumer'ın **atladığı** durumlar (erken çıkış,
+"X değilse no-op", hata yutma, retry yokluğu) da yazılır; iş kaynağı bu istisnayı tanımlamıyorsa Kesinlik kural 4
+uygulanır (çelişki). Bu atlamalar test beklentisini doğrudan etkiler.
 
 **architecture.md** — sadece üst-seviye: Components / Responsibilities / Communication / Technology.
 
@@ -207,7 +217,8 @@ Test üreten skill'ler (`project-test`, `feature-test`) senaryo üretmeden önce
 ## Riskler / notlar
 - <ör. test-id yok → dev'den eklenmesi önerilir; test ortamında cron kapalı; …>
 ```
-Her madde kodda gördüğün kanıta dayanır; tahmin yazma, emin değilsen "doğrulanmadı" yaz.
+Her madde kodda gördüğün kanıta dayanır; tahmin yazma, emin değilsen "doğrulanmadı" yaz. Yukarıdaki bölümler sabittir
+(adları ve sırası); projeye özgü ek bölümler (ör. `## Seed verisi`) en sona eklenebilir.
 
 **glossary.md** — sadece iş terminolojisi (ör. Merchant, Contract, Campaign) — kod/syntax değil.
 
@@ -262,7 +273,11 @@ raporlatır. Bu yüzden:
    `Çelişki: <kaynak> "<kural>" diyor, kod (<dosya:fonksiyon>) <davranış> yapıyor.` İlgili `rules.md` /
    `validation.md` / `states.md` maddesinin altına konur ve `index.md`'de "Açık çelişkiler" listesine bağlanır.
    Hangisinin doğru olduğuna onboarding karar vermez — bu bir test/ürün kararıdır (bkz. test-standards §1 kural 5).
-5. **Kod içi tutarsızlıklar da çelişkidir.** Aynı kural bir yerde merkezi bir tabloyla (ör. durum geçiş tablosu,
+5. **"Doğrulandı" notunun dayanağı yazılır.** Koddan okunarak çıkarılan davranış "koddan"; çalıştırılarak denenen
+   davranış "denendi" diye işaretlenir. Deneme yalnızca hedef projenin **geçici bir kopya veritabanında** (seed edilmiş,
+   scratch klasöründe) ya da salt okunur isteklerle yapılır; paylaşılan test ortamında veri değiştiren istek ve repo
+   içindeki veri dosyasına yazma yapılmaz.
+6. **Kod içi tutarsızlıklar da çelişkidir.** Aynı kural bir yerde merkezi bir tabloyla (ör. durum geçiş tablosu,
    limit sabitleri) uygulanıp başka bir yolda atlanıyorsa (ör. bir uç noktası tabloyu kullanmıyor) bu da 4. kuralla
    yazılır.
 
@@ -273,7 +288,10 @@ raporlatır. Bu yüzden:
 `@kb:<kapsam>/<dosya>/<başlık-slug>` etiketiyle bağlar (bkz. `../_shared/tools/izlenebilirlik.mjs`). Bu yüzden:
 madde başına tek `##` başlık; başlık kısa ve kararlı (kural kodu ile başlamak iyi: `## R2 red gerekçesi`); bilgi tabanı
 güncellenirken mevcut başlıklar yeniden adlandırılmaz (anlam değiştiyse yeni başlık açılır). Yasak geçişler "Illegal"
-satırında `` `a -> b` `` olarak yazılır. Madde olmayan bölümler `## Çelişkiler` / `## Notlar` başlığı altında durur.
+satırında `` `a -> b` `` olarak yazılır. Madde olmayan bölümlerin başlıkları şunlardan biriyle başlar: `Çelişki` /
+`Çelişkiler`, `Notlar`, `Kaynak`, `Etiketler`, `Genel`, `Özet` (araç bunları madde saymaz). "Yeniden adlandırma yok"
+kuralı bunlara da uygulanır: mevcut bir madde-dışı bölüm bu adlardan birini taşımıyorsa yenilemede adı değiştirilmez,
+yeni madde-dışı içerik bu adlardan biriyle açılan bölüme yazılır.
 
 #### Graph extraction — ilişkileri açıkça yaz
 
