@@ -8,7 +8,7 @@
   "additionalProperties": false,
   "properties": {
     "ai_qa_skills_version": {
-      "description": "Hub'ı son kuran/güncelleyen ai-qa-skills sürümü (CHANGELOG.md). Yeni kurallar için hangi değişikliklerin uygulanacağını bu belirler.",
+      "description": "Hub'ı son kuran/güncelleyen Ready2Test sürümü (CHANGELOG.md). Yeni kurallar için hangi değişikliklerin uygulanacağını bu belirler.",
       "type": "string",
       "pattern": "^\\d+\\.\\d+\\.\\d+$"
     },

@@ -1,6 +1,6 @@
 ---
 name: hub-audit
-description: Audits an existing test hub (the folder with projects.yaml and the playwright-bdd suites created by project-test / feature-test) against the ai-qa-skills standards and produces a prioritized findings report — missing mandatory tags, @domain tags that no longer match the knowledge base, duplicate or unused step definitions, credentials in feature files, environment-wide resets, URLs or direct HTTP in steps, stale quarantine, missing scaffold parts (preflight, sweep, ESLint rules), and an outdated ai_qa_skills_version. Read-only: it never edits the hub; fixes go through project-test as GÜNCELLE items. Use when a user wants a health check of a hub, before upgrading a hub to a newer skills version, or before putting a hub into CI.
+description: Audits an existing test hub (the folder with projects.yaml and the playwright-bdd suites created by project-test / feature-test) against the Ready2Test standards and produces a prioritized findings report — missing mandatory tags, @domain tags that no longer match the knowledge base, duplicate or unused step definitions, credentials in feature files, environment-wide resets, URLs or direct HTTP in steps, stale quarantine, missing scaffold parts (preflight, sweep, ESLint rules), and an outdated ai_qa_skills_version. Read-only: it never edits the hub; fixes go through project-test as GÜNCELLE items. Use when a user wants a health check of a hub, before upgrading a hub to a newer skills version, or before putting a hub into CI.
 ---
 
 # hub-audit
@@ -83,5 +83,5 @@ hazırlayayım mı?" sorusu. Kullanıcı isterse aynı oturumda `project-test` a
 - Araç hub dışında yalnızca hedef projenin `knowledge/domains/` klasör adlarını okur; hedef repoya yazmaz.
 - `.env` değerleri yalnızca karşılaştırma için okunur, rapora ya da sohbete hiçbir zaman yazılmaz (yalnızca
   değişken adı).
-- Çıkış kodu 1 = en az bir "hata" seviyesinde bulgu. Hub'ın kendi CI'ında ai-qa-skills deposu yoksa bu adım
+- Çıkış kodu 1 = en az bir "hata" seviyesinde bulgu. Hub'ın kendi CI'ında Ready2Test deposu yoksa bu adım
   yerel/geliştirici kontrolü olarak kalır.

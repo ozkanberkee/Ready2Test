@@ -36,10 +36,9 @@ Geliştirme için: `./install.sh` (skill'leri `~/.claude/skills` altına bağlar
 `project-onboarding`, kurulu ise [Graphify](https://pypi.org/project/graphifyy/) skill'inden yararlanır; o ayrı bir
 açık kaynak projedir ve bu depoya dahil değildir.
 
-## Katkıda bulunanlar
+## Geliştiren
 
-- Çekirdek skill'lerin (project-onboarding, project-test, feature-test) ve test standardının ilk sürümü: coskunates
-- Sonraki geliştirmeler, deneme uygulaması, değerlendirme düzeni, hub-audit, test-heal, araçlar ve pano: berke.ozkan
+berke.ozkan
 
 ## Testler
 

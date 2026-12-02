@@ -9,7 +9,7 @@
 Zorunlu: `name`, `type` (`web`/`api`), `local_path`, `test_runner`, `test_dir`, `default_branch`, `test_env_url`, `scenario_language`.
 
 Resmi tanım: `schemas/projects.schema.json`. Skill `projects.yaml` oluştururken ilk satıra
-`# yaml-language-server: $schema=<ai-qa-skills yolu>/_shared/schemas/projects.schema.json` yazar (VS Code / IntelliJ
+`# yaml-language-server: $schema=<Ready2Test yolu>/_shared/schemas/projects.schema.json` yazar (VS Code / IntelliJ
 eksik ya da yanlış alanı anında gösterir). Her okumada dosya doğrulanır: `python <skills>/_shared/tools/projects-dogrula.py
 <hub>/projects.yaml` (PyYAML + jsonschema gerekir; yoksa aynı kurallar elle kontrol edilir). Geçersizse skill durur ve
 hataları gösterir — tahminle düzeltmez. Özellikle: `*_env` alanlarına değer değil env değişkeni ADI yazılır,

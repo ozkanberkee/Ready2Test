@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Hub denetimi — bir test hub'ını ai-qa-skills standartlarına göre statik olarak tarar (hiçbir şeyi değiştirmez,
+ * Hub denetimi — bir test hub'ını Ready2Test standartlarına göre statik olarak tarar (hiçbir şeyi değiştirmez,
  * test koşmaz, ağa çıkmaz). hub-audit skill'i bunu çalıştırır, yargı gerektiren kontrolleri kendisi ekler.
  *
  *   node hub-denetim.mjs <hub> [--json rapor.json] [--karantina-gun 14]

@@ -170,8 +170,6 @@ Onarım assertion, beklenen değer, timeout ve retry'a dokunamaz; yalnızca page
 - **Kırmızı bir test bir sinyaldir.** Bilinen bir hatayı kayda bağlamak ile onu gizlemek arasındaki fark, bitti
   tanımının açıkça yazılmasında.
 
-## Katkı
+## Geliştiren
 
-İlk sürüm (çekirdek skill'ler ve test standardı): coskunates. Deneme uygulaması, değerlendirme düzeni, ölçüm araçları,
-hub denetimi, test onarımı, test panosu, pilot ve sonraki tüm geliştirmeler: berke.ozkan. Geliştirme Claude Code ile
-yapıldı.
+berke.ozkan. Geliştirme Claude Code ile yapıldı.
