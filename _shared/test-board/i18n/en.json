@@ -108,5 +108,6 @@
   "<summary>Açık maddeler (${acik.length})</summary>": "<summary>Open items (${acik.length})</summary>",
   "<summary>Sahipsiz @kb etiketleri (${sahipsiz.length})</summary>": "<summary>Orphan @kb tags (${sahipsiz.length})</summary>",
   "${s.senaryolar.length} senaryo</li>": "${s.senaryolar.length} scenarios</li>",
-  "Bilgi tabanında bu kimlikte madde yok: KB yeniden üretilmiş ya da başlık değişmiş olabilir.": "No knowledge base item has this id: the KB may have been regenerated or the heading renamed."
+  "Bilgi tabanında bu kimlikte madde yok: KB yeniden üretilmiş ya da başlık değişmiş olabilir.": "No knowledge base item has this id: the KB may have been regenerated or the heading renamed.",
+  "Bilinen uygulama hatası (kurulumda): ${": "Known application bug (in setup): ${"
 }

@@ -13,6 +13,50 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
 
+## 0.16.0 — 2026-12-02
+
+Bagisto 2.5.0 açık kaynak pilotunun bulguları (satış domain'i, 71 senaryo; uygulamada 8 hata bulundu, onboarding'in
+koddan bulduğu 5 çelişkiden 4'ü canlıda doğrulandı).
+
+- **Bilinen uygulama hataları kaydı** (test-standards §10.1): dış izleyici yoksa `<test_dir>/bilinen-hatalar.json`
+  (yerel anahtar, `kapsam: senaryo | suite | ortam`, suite kayıtları için `belirti` düzenli ifadesi). `@bug:<KEY>`
+  yerel anahtarla da çalışır. Pano `--bilinen` ile başlıkları gösterir ve senaryoya bağlanamayan hataları (yarış durumu)
+  kırık mesajından eşler.
+- **Bitti tanımı** (§7 kural 6, §11): kırmızıların tamamı onaylı bilinen hatalara bağlıysa ölçüt "iki ardışık koşuda
+  eşleşmeyen kırmızı yok"tur. Uygulamadaki kanıtlı yarış durumu flaky değildir; karantina ve `workers: 1` ile gizlenmez.
+- **Kurulum kırığı** (§10.1): `Given` adımında kırılan senaryo beklentisi hakkında bir şey söylemez; sınıflama aracı
+  bunu `kurulum` olarak ayırır.
+- `kirik-siniflandir.mjs`: Türkçe adım başlıklarını tanır (önce tüm adımlar "kanca" sayılıyordu, kurulum kırıkları
+  assertion görünüyordu); `--bilinen` ile her kırığı bilinen hataya bağlar ve "eşleşmeyen kırmızı" sayar.
+- Yeni `_shared/tools/gherkin-anahtar.mjs`: resmi Gherkin anahtar sözcükleri (İngilizce + Türkçe, `Eğer`, `Şayet`,
+  `Senaryo şablonu` dahil). hub-denetim ve kirik-siniflandir bunu kullanır; hub-denetim `Eğer` ile başlayan adımları
+  tanımadığı için kullanılan step'leri "kullanılmıyor" sayıyordu.
+- hub-denetim: `@bug` anahtarı ile `bilinen-hatalar.json` tutarlılığı; `.env` değeri denetimi yalnızca gizli değerlerde
+  hata verir (konteyner adı gibi gizli olmayan değerler bilgi düzeyinde; değer başka bir kelimenin parçasıysa sayılmaz).
+- test-standards: ajax eylemlerinde yanıt beklenmeden doğrulama yok (§5.3, sessiz yeşil); aynı senaryoda flash/Referer
+  tüketimi (§7 kural 7); ana yazma akışı ön kontrolde denenir ve ortam kusurunu düzeltmek ortam sahibinin kararıdır
+  (§7.2 kural 5–6); `test_db_exec_env` ile konteyner içinden salt okunur DB erişimi (§7.1); iş kaynağı olmayan
+  çelişkilerde beklenti kaynağı ve karar veren yazılır, canlı doğrulama onboarding'e geri bildirilir (§1 kural 5);
+  `@seri` etiketi (§9); hedef repoda test edilmiş maddeler `hedefte-test:` gerekçesiyle (§1), izlenebilirlik bunları
+  ayrı sayar.
+- scaffold-bootstrap: `missingSteps: 'fail-on-run'` (`@manual` senaryoların step'i yok), tekil senaryo başlıkları,
+  proje `grep`'i ve `--no-deps`, `seri` projesi, `lib/data/db-okuma.ts`, oluşturma zamanı vermeyen listeler için sweep,
+  aynı repoda iki panel.
+- project-onboarding: büyük projede kapsamı önce kullanıcıyla daraltma (kısmi `.meta.json` kapsamı, dosya bölme,
+  öncelik); `graphify-out/` `.git/info/exclude`'a; `AGENTS.md` kullanan repolar; madde başlığı kısa ve noktalamasız.
+- `izlenebilirlik.mjs`: kimliğin sonundaki noktalama atılır.
+- Yeni `_shared/tools/surum.mjs`: junction kurulumunda `<skills>/VERSION` olmadığı için kurulu sürümü yazar.
+- Şema: `test_db_exec_env`.
+
+**Hub'a etkisi**
+- Kabul edilmiş bug'lar varsa `<test_dir>/bilinen-hatalar.json` oluştur ve README'ye "Bilinen uygulama hataları"
+  bölümünü ekle; pano komutuna `--bilinen` ekle.
+- `@manual`/`@blocked` senaryo varsa `defineBddConfig`'e `missingSteps: 'fail-on-run'`.
+- Ön kontrole ana yazma akışı denemesini ekle (§7.2 kural 5).
+- Ajax toplu işlemlerden sonra "değişmedi" doğrulayan step'lerde yanıt bekleniyor mu kontrol et (§5.3).
+- `@kb` kimliği noktalama ile biten senaryolar varsa etiketi noktalamasız haline çevir (izlenebilirlik aksi halde
+  sahipsiz etiket gösterir).
+
 ## 0.15.0 — 2026-12-01
 
 - Görsel regresyon (22, isteğe bağlı): `projects.yaml` → `gorsel: true`; test-standards §15, `@gorsel`; `templates/gorsel.ts`

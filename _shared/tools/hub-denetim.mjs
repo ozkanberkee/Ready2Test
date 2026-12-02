@@ -13,6 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { GHERKIN } from './gherkin-anahtar.mjs';
 
 const arg = process.argv.slice(2);
 const hub = arg[0] && !arg[0].startsWith('--') ? resolve(arg[0]) : null;
@@ -82,7 +83,16 @@ function envDegerleri(klasor) {
     .map((l) => l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/))
     .filter(Boolean)
     .map(([, k, v]) => [k, v.trim().replace(/^["']|["']$/g, '')])
-    .filter(([, v]) => v.length >= 6 && !/^https?:\/\/(localhost|127\.)/.test(v) && !/^(true|false|\d+)$/.test(v));
+    .filter(([, v]) => v.length >= 6 && !/^https?:\/\/(localhost|127\.)/.test(v) && !/^(true|false|\d+)$/.test(v))
+    // Gizli sayılan: adı kimlik bilgisi/bağlantı çağrıştıran ya da değeri e-posta olan. Diğerleri (konteyner adı, kanal
+    // kodu) ortama özel ama gizli değildir; proje adıyla aynı olabildikleri için yalnızca bilgi düzeyinde raporlanır.
+    .map(([k, v]) => [k, v, /PASS|PWD|SECRET|TOKEN|KEY|CREDENTIAL|AUTH|EMAIL|USER|LOGIN|DSN|DATABASE_URL|DB_URL|EXEC/i.test(k) || /@.+\./.test(v)]);
+}
+
+/** Değer metinde ayrı bir parça olarak geçiyor mu (daha uzun bir kelimenin içinde değil)? */
+function degerGeciyor(metin, v) {
+  const kac = v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^\\p{L}\\p{N}_])${kac}($|[^\\p{L}\\p{N}_])`, 'u').test(metin);
 }
 
 // ---------- proje başına ----------
@@ -116,15 +126,10 @@ for (const p of projeler) {
 
   // --- feature dosyaları: etiketler, karantina, bloklu, kimlik bilgisi
   const kullanilanAdimlar = [];
+  const bugEtiketleri = [];
   const envler = envDegerleri(td);
-  // Gherkin anahtar sözcükleri: İngilizce + Türkçe (`# language: tr`). Başka dil eklemek için listelere ekle.
-  const kalip = (liste) => new RegExp(`^(${liste.join('|')})`);
-  const GH = {
-    feature: kalip(['Feature:', 'Özellik:', 'Ability:', 'Business Need:']),
-    senaryo: kalip(['Scenario Outline:', 'Scenario Template:', 'Scenario:', 'Example:', 'Senaryo taslağı:', 'Senaryo:']),
-    ornekler: kalip(['Examples:', 'Scenarios:', 'Örnekler:']),
-    adim: /^(Given|When|Then|And|But|\*|Diyelim ki|Eğer ki|O zaman|Ve|Fakat|Ama)\s+/,
-  };
+  // Gherkin anahtar sözcükleri: İngilizce + Türkçe (`# language: tr`) — tam liste gherkin-anahtar.mjs'de.
+  const GH = GHERKIN;
   for (const f of features) {
     const satirlar = oku(f).split('\n');
     let featureEtiketleri = [];
@@ -159,6 +164,7 @@ for (const p of projeler) {
           bulgu('uyari', 'test-board: Bloklu', '@blocked sebepsiz; panoda "belirtilmedi" görünür', yer, '@blocked:<sebep> biçimini kullan');
         }
         if (et.includes('@quarantine')) karantinaSatirlari.push({ f, satir: i + 1, yer });
+        for (const b of et.filter((x) => x.startsWith('@bug:'))) bugEtiketleri.push({ anahtar: b.slice(5), yer });
         bekleyen = [];
         outlineAdimlari = [];
         tabloBaslik = null;
@@ -193,10 +199,30 @@ for (const p of projeler) {
     });
     // kimlik bilgisi (değer yazdırılmaz, yalnızca değişken adı)
     const metin = oku(f);
-    for (const [k, v] of envler) {
-      if (metin.includes(v)) {
-        bulgu('hata', 'test-standards §3 (kimlik bilgisi)', '.env değerleri feature dosyasında geçiyor', `${rel(f)} (${k})`,
+    for (const [k, v, gizli] of envler) {
+      if (gizli && degerGeciyor(metin, v)) {
+        bulgu('hata', 'test-standards §3 (kimlik bilgisi)', '.env gizli değerleri feature dosyasında geçiyor', `${rel(f)} (${k})`,
           'Senaryoda rol/hesap anahtarı yaz, değeri step içinde ortamdan çöz');
+      }
+    }
+  }
+
+  // --- bilinen hatalar kaydı (test-standards §10.1): @bug anahtarları kayıtla tutarlı mı?
+  const kayitYolu = join(td, 'bilinen-hatalar.json');
+  if (existsSync(kayitYolu)) {
+    let kayit = [];
+    try { kayit = JSON.parse(oku(kayitYolu)); } catch { bulgu('hata', 'test-standards §10.1', 'bilinen-hatalar.json okunamadı (geçersiz JSON)', rel(kayitYolu)); }
+    const anahtarlar = new Set(kayit.map((k) => k.anahtar));
+    for (const b of bugEtiketleri.filter((x) => !anahtarlar.has(x.anahtar))) {
+      bulgu('uyari', 'test-standards §10.1', `@bug:${b.anahtar} bilinen-hatalar.json'da yok`, b.yer, 'Kaydı ekle ya da dış izleyici anahtarıysa sorun yok');
+    }
+    for (const k of kayit) {
+      if (k.kapsam === 'senaryo' && !bugEtiketleri.some((b) => b.anahtar === k.anahtar)) {
+        bulgu('bilgi', 'test-standards §10.1', `${k.anahtar} senaryo kapsamlı ama hiçbir senaryoda @bug:${k.anahtar} yok (hata düzeldiyse kaydı kaldır)`, rel(kayitYolu));
+      }
+      if (k.kapsam === 'suite') {
+        try { new RegExp(k.belirti ?? ''); } catch { bulgu('hata', 'test-standards §10.1', `${k.anahtar}: belirti geçerli bir düzenli ifade değil`, rel(kayitYolu)); }
+        if (!k.belirti) bulgu('uyari', 'test-standards §10.1', `${k.anahtar}: suite kapsamlı kayıtta belirti yok; kırıklar eşlenemez`, rel(kayitYolu));
       }
     }
   }
@@ -263,8 +289,10 @@ for (const p of projeler) {
       ara(/\bpage\.goto\(/, 'uyari', 'test-standards §5.4', 'Step içinde page.goto', 'Page object metodu kullan');
       ara(/\bnew [A-Z]\w*(Service|Client)\(/, 'hata', 'test-standards §4.6', 'Step içinde servis örnekleme', 'Fixture parametresi olarak al');
     }
-    for (const [kAdi, v] of envler) {
-      if (metin.includes(v)) bulgu('hata', 'test-standards §4.11', '.env değerleri kodda geçiyor', `${ad} (${kAdi})`, 'Değeri env.ts üzerinden oku');
+    for (const [kAdi, v, gizli] of envler) {
+      if (!degerGeciyor(metin, v)) continue;
+      if (gizli) bulgu('hata', 'test-standards §4.11', '.env gizli değerleri kodda geçiyor', `${ad} (${kAdi})`, 'Değeri env.ts üzerinden oku');
+      else bulgu('bilgi', 'test-standards §4.11', 'Ortama özel .env değeri kodda sabit', `${ad} (${kAdi})`, 'Env ile ezilebilir varsayılan olarak tanımla (§7.2 kural 4)');
     }
   }
 

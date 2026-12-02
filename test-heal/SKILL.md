@@ -11,7 +11,7 @@ dizin (`pwd`), içinde `projects.yaml` bulunur. Hedef projenin reposu salt okunu
 **Temel ilke (test-standards §10):** Kırmızı test bir sinyaldir. Uygulama yanlış davranıyorsa test kırmızı kalır;
 skill yalnızca *testin uygulamayı bulamadığı* durumları düzeltir. Şüphede kalan her şey insana gider.
 
-`<skills>` = bu skill klasörünün bir üstü (install.sh ile kurulduysa `~/.claude/skills`, plugin olarak kurulduysa plugin kökü); `_shared/` ve `VERSION` oradadır.
+`<skills>` = bu skill klasörünün bir üstü (install.sh ile kurulduysa `~/.claude/skills`, plugin olarak kurulduysa plugin kökü); `_shared/` oradadır. Kurulu sürüm: `node <skills>/_shared/tools/surum.mjs` (junction kurulumunda `<skills>/VERSION` dosyası yoktur).
 
 ## Mutlak yasaklar
 

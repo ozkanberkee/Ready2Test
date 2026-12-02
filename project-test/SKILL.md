@@ -110,11 +110,22 @@ test dizinlerini tespit et (yaygın konvansiyonlar: `tests/`, `test/`, `spec/`, 
 adı var mı diye ara (dosya adı + `grep` ile fonksiyon/endpoint adı eşleştirmesi yeterli). Bulunanları
 Adım 4'teki DEĞİŞİKLİK GEREKMEZ değerlendirmesine "hedef repoda zaten test edilmiş" notu olarak
 ekle — amaç, hub'da zaten kapsanmış bir davranışı tekrar üretmemek. Hiç test dizini bulunamazsa
-bu adımı atla.
+bu adımı atla. Bu maddeler onaydan sonra `kb-kapsam-disi.json`'a `"hedefte-test: <test dosyası>"` gerekçesiyle
+yazılır; izlenebilirlikte "hedefte test edildi" olarak ayrı sayılır (test-standards §1).
+
+Hedef reponun testleri çoğunlukla **süreç içi** (in-process) çalışır: kendi test veritabanında, sahte kuyruk/mail ile.
+Bunlar mantığı doğrular, kurulu ortamın (dosya izinleri, servis yapılandırması, eşzamanlılık) davranışını değil;
+hub senaryoları ise ortamda koşar. "Hedefte test edilmiş" kararı mantık kuralları için verilir; ortam davranışına
+dayanan maddeler (yan etkiler, eşzamanlı istek, mail/log altyapısı) yine hub'da kapsanır.
 
 ### 6. Onay → kullanıcı case'i → son onay → yaz → çalıştır
 
 Bkz. `../_shared/test-plan-approval.md` (A→E adımları). Bağlam başlığı: `Kapsam — <proje> / <domain(ler) ya da "Tüm Proje">`.
+
+E adımında kırmızılar `node <skills>/_shared/tools/kirik-siniflandir.mjs reports/results.json [--bilinen <test_dir>/bilinen-hatalar.json]`
+ile sınıflanır: `kurulum` kırıkları "beklenti tutmadı" kırmızılarından ayrı raporlanır. Kullanıcı bir bulguyu bug olarak
+kabul ederse kayıt `bilinen-hatalar.json`'a ve README'ye girer; bitti tanımı iki ardışık koşuda "eşleşmeyen kırmızı 0"dır
+(test-standards §7 kural 6, §10.1, §11).
 
 API ve UI senaryoları aynı test panosuna işlenir; pano `@layer:api` / `@layer:ui` etiketine göre **UI testleri ⇄ API testleri**
 geçiş düğmesiyle ayrı görüntülenir (bkz. `../_shared/test-board.md`). Bu yüzden her senaryoda `@layer` etiketi zorunludur (§9).

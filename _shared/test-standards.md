@@ -137,6 +137,8 @@ DOM'da hangi attribute'lar var (L) bakılır. Sonuç test-profile.md'ye "davran�
 **Kurallar:**
 
 1. **Bir dosya varsa, içindeki her madde ya bir senaryoya bağlanır ya da plana "kapsanmadı + gerekçe" olarak yazılır.** Sessizce atlanmaz. Bağlantı senaryonun `@kb:<kimlik>` etiketidir (§9); kullanıcının onayladığı "kapsanmadı + gerekçe" maddeleri `<test_dir>/kb-kapsam-disi.json`'a (`{"<kimlik>": "<gerekçe>"}`) yazılır. Böylece `tools/izlenebilirlik.mjs` her maddenin durumunu (kapsandı / kapsam dışı / açık) ölçebilir.
+   Madde hedef repodaki kendi testleriyle zaten kapsanıyorsa (project-test Adım 5, "değişiklik gerekmez") gerekçe
+   `hedefte-test: <test dosyası>` önekiyle yazılır; araç bu maddeleri "hedefte test edildi" olarak ayrı sayar.
 2. `rules.md`, `states.md` (Illegal Transitions) ve `workflows.md` (Failure Conditions) **negatif senaryo zorunluluğu** doğurur. Bu üçünden biri varken planda hiç red-case yoksa plan eksiktir.
 3. **Knowledge base stale görünüyorsa** (referans edilen endpoint kodda yok, dosya güncel değil) senaryo uydurulmaz — plan taslağına not düşülür. Knowledge base'e yazma yapılmaz; düzeltme ayrı bir `project-onboarding` refresh işidir.
 4. Knowledge base'te karşılığı olmayan bir davranış için senaryo üretilmez. Test, knowledge base'in kapsamını genişletmez.
@@ -147,6 +149,11 @@ DOM'da hangi attribute'lar var (L) bakılır. Sonuç test-profile.md'ye "davran�
    beklenti **iş kaynağından** (gereksinim dokümanı, kabul kriteri, ticket) türetilir, kodun davranışından değil.
    Plan taslağında "Kod-doküman çelişkisi — bu senaryonun kırmızı çıkması beklenir" notuyla ayrıca listelenir;
    hangisinin doğru olduğu A adımında kullanıcıya sorulur. Kırmızı çıkarsa §10 B sınıfıdır (assertion gevşetilmez).
+   **İş kaynağı yoksa** (açık kaynak proje, gereksinim dokümanı yok) beklenti tahmin edilmez: bilgi tabanının
+   çelişkiyi tanımladığı yön (dokümanın, arayüzün ya da adlandırmanın vaat ettiği davranış) önerilir ve kararı kimin
+   verdiği senaryo yorumuna yazılır (`# beklenti: <kaynak yok> — ürün kararı: <karar veren>, <tarih>`). Kanıtlanan
+   çelişkiler canlı ortamda doğrulandıysa onboarding refresh'e "canlıda doğrulandı" notuyla, doğrulanamadıysa
+   "canlıda üretilemedi — yeniden incele" notuyla geri bildirilir.
    **İşaretsiz çelişki:** Plan hazırlanırken bilgi tabanının işaretlemediği bir kod–iş kaynağı farkı görülürse
    (ör. consumer'ın "X değilse no-op" davranışı, iş kuralında istisna yok) aynı kural uygulanır; plana ayrıca
    "işaretsiz çelişki — onboarding refresh: <dosya> ↔ <iş kaynağı>" notu düşülür.
@@ -713,6 +720,11 @@ await expect(page.getByRole('alert')).toHaveText('Sipariş oluşturuldu');
 
 - `waitForTimeout` her koşulda yasaktır. ESLint (`eslint-plugin-playwright`) ile engellenir.
 - Assertion'lar `expect(locator)` formunda yazılır; anlık okuma + `expect(boolean)` kombinasyonu retry yapmaz, kullanılmaz.
+- **Arka planda istek atan eylemler (ajax toplu işlem, satır içi kaydetme, modal onayı) yanıtı beklenmeden doğrulanmaz.**
+  Bekleme eylemden *önce* kurulur (`const yanit = page.waitForResponse(<uç eşleşmesi>); await tikla(); await yanit;`)
+  ya da uygulamanın tamamlanma sinyali (flash mesajı, satırın yenilenmesi) beklenir. Bu, özellikle "değişmedi"
+  doğrulamaları için zorunludur: istek dönmeden okunan eski değer, reddedilmesi gereken işlem aslında kabul edilse bile
+  testi geçirir (sessiz yeşil — §10). Yanıtın HTTP durumu da kontrol edilir; 4xx/5xx sessizce geçilmez.
 
 ### 5.4 Page Object katmanı
 
@@ -803,7 +815,17 @@ push, toplu işlem) ve test ortamında cron/consumer kapalı olabiliyorsa:
 4. **`entities.md`'deki Relationships veri kurulum sırasını belirler.** Bağımlı entity'ler doğru sırada yaratılır; teardown ters sırada yapılır.
 5. **Yaratılan kayıtlar temizlenir** — fixture teardown'da veya `afterEach`'te, API üzerinden. Temizlenemiyorsa (silme endpoint'i yok vb.) bu, senaryoda yorum olarak ve plan taslağında not olarak belirtilir.
 6. **Definition of done:** üretilen suite **arka arkaya iki kez** çalıştırıldığında yeşil kalmalıdır. E adımında bu doğrulanmadan senaryo "tamam" sayılmaz.
+   Kırmızıların tamamı kullanıcının onayladığı **bilinen uygulama hatalarına** bağlıysa (§10.1 — `@bug:<KEY>` etiketi
+   ya da `bilinen-hatalar.json`'daki suite kapsamlı kayıt) ölçüt "iki ardışık koşuda **eşleşmeyen kırmızı yok**" olur:
+   `node <skills>/_shared/tools/kirik-siniflandir.mjs reports/results.json --bilinen <test_dir>/bilinen-hatalar.json`
+   her iki koşuda `eşleşmeyen kırmızı 0` vermelidir. Bu bir gevşetme değildir: kırmızılar koşulur ve görünür kalır;
+   yalnızca "açıklanmamış kırmızı" sıfırlanır.
 7. Paralel çalıştırmada senaryolar birbirinin verisine dokunmaz. Global sayaç, paylaşılan test kullanıcısı, sabit sipariş numarası gibi paylaşılan mutable state kullanılmaz.
+   **Tek kullanımlık sunucu durumu** (flash mesajı, CSRF jetonu, "son sayfa"/Referer'a dönen yönlendirme) aynı senaryo
+   içinde de tüketilebilir: tarayıcı ile API bağlamı aynı oturumu paylaşıyorsa birinin isteği diğerinin göstereceği
+   flash mesajını yer. Sunucu tarafında render edilen form uçlarına doğrudan istek atılıyorsa (`redirect()->back()`
+   kullanan çatılar) istek formun sayfasını `Referer` olarak taşır ve sonuç, yönlendirilen sayfadan okunur; bu kurallar
+   `BaseClient`'ta bir kez çözülür, step'lere dağıtılmaz.
 8. **Ortamın tamamını sıfırlayan işlem yasaktır.** Koşu; hedef uygulamanın reset/seed komutunu (`npm run seed`,
    `db:seed --fresh`, `migrate:fresh`, `doctrine:fixtures:load` vb.), tablo boşaltma (`TRUNCATE`, `DELETE FROM <tablo>`
    koşulsuz), veritabanı/koleksiyon silme ya da cache `FLUSHALL` **çalıştırmaz** — test ortamı paylaşılır; başka
@@ -836,6 +858,12 @@ senaryo `@manual`'a düşürülmeden önce şu sıra denenir:
    eski değere dönme). Seed edilen alanlar `knowledge/ui/**` "Test data" ve `entities.md`'den alınır.
    Bağlantı bilgisi yalnızca env var'dan okunur, koda yazılmaz. **Sadece test DB'si** — prod bağlantısı
    tanımlanmışsa skill dur ve uyar.
+   **Veritabanı yalnızca konteyner içinden erişilebiliyorsa** (port dışarı açık değil) `projects.yaml`'da
+   `test_db_env` yerine `test_db_exec_env: <ENV_ADI>` yazılır; env değeri sorgu çalıştıran komuttur (ör.
+   `docker exec <konteyner> mysql -N <db> -e`), komut ve kimlik bilgisi yalnızca `.env`'de durur. Bu yolla erişim
+   varsayılan olarak **salt okunurdur** (`lib/data/db-okuma.ts`: yalnızca `SELECT`, başka ifade reddedilir) ve UI/API'ın
+   göstermediği yan etkiyi doğrulamak için kullanılır (ör. `email_sent` bayrağı). Yazma (seed) bu yolla yapılacaksa
+   plan taslağında ayrıca onaylanır.
 3. **Bilinen kayıt sorgusu** — seed mümkün değilse senaryo başında koşula uyan bir kayıt sorgulanır
    (ör. "durumu waiting olan ilk ürün"); bulunamazsa senaryo fail değil `test.skip` + açıklayıcı mesajla
    atlanır ve raporda "veri yok" olarak ayrı listelenir. Bu senaryo durumu değiştiriyorsa teardown eski
@@ -864,6 +892,16 @@ Suite, elle hazırlık yapılmadan herhangi bir makinede ya da CI'da tek komutla
    senaryolar sessiz kalmaz.
 4. **Platform sabitleri** (bilinen tedarikçi/kategori kimliği gibi ortamlar arası değişebilecek değerler) koda
    gömülmez; env ile ezilebilir bir varsayılan olarak tanımlanır ya da ön kontrolde doğrulanır.
+5. **Ana yazma akışı ön kontrolde bir kez denenir.** Senaryoların çoğu aynı kurulum kaydına dayanıyorsa (sipariş,
+   kullanıcı, ürün) ön kontrol bu kaydı bir kez oluşturup temizler. Erişim kontrolü yeşilken yazma yolu bozuk
+   olabilir (ör. log dosyası yazılamadığı için her sipariş 500 dönüyor); bu durumda onlarca kırmızı yerine tek bir
+   "sipariş oluşturulamıyor: <durum/mesaj>" çıktısı alınır.
+6. **Ortam kusuru hub'ın düzelteceği bir şey değildir.** Ön kontrol ya da koşu ortamın kendisinde bir kusur bulursa
+   (dosya izni, eksik servis, yanlış yapılandırma) skill durur, kanıtı ve önerilen düzeltmeyi ortamın sahibine sunar.
+   Konteynere, sunucuya ya da ortam yapılandırmasına yazmak — `test_env_exclusive: true` olsa bile — ortam sahibinin
+   açık onayıyla yapılır; yapılan düzeltme hub README'sinin "Ortam notları" bölümüne yazılır ve ön kontrol aynı
+   kusuru bir sonraki ortamda yakalayacak şekilde genişletilir. Kusur uygulamanın davranışını da gösteriyorsa (ör. log
+   yazılamayınca işlemin tamamen düşmesi) ayrıca uygulama bulgusu olarak raporlanır.
 
 ---
 
@@ -912,7 +950,8 @@ Her senaryo aşağıdaki tag'leri taşır. Tag'ler hem test seçimi hem izlenebi
 | `@kb:<kimlik>` | Senaryo bir bilgi tabanı maddesinden türetildiyse (§1) — evet; birden çok olabilir | İzlenebilirlik: `<kapsam>/<dosya>/<başlık-slug>`, ör. `@kb:products/rules/r2-red-gerekçesi`, `@kb:orders/states/yasak:shipped->cancelled`. Kimlikler `tools/izlenebilirlik.mjs` envanterinden alınır, elle uydurulmaz |
 | `@a11y` | `projects.yaml` → `a11y` açıksa, her ekran için | §14 — erişilebilirlik denetimi (axe) |
 | `@gorsel` / `@performans` | `projects.yaml` → `gorsel` / `performans` tanımlıysa | §15 / §16 — varsayılan koşuya girmez |
-| `@bug:<KEY>` | Senaryo açık bir bug kaydı yüzünden kırmızıysa (ör. `@bug:PROJ-123`) | Koşulur ve kırmızı kalır; panoda kayda link olarak görünür. Bug kapanınca kaldırılır |
+| `@bug:<KEY>` | Senaryo açık bir bug kaydı yüzünden kırmızıysa (ör. `@bug:PROJ-123`) | Koşulur ve kırmızı kalır; panoda kayda link olarak görünür. Bug kapanınca kaldırılır. Dış izleyici yoksa anahtar yerel kayıttandır (§10.1) |
+| `@seri` | Senaryo global bir ayarı ya da paylaşılan tekil kaynağı değiştiriyorsa (yönetim ayarı, kanal yapılandırması) | Ayrı, `workers: 1`'li `seri` projesinde koşar (gerekçe config'te yorumla); `@async` ile aynı kurulum kuralı (§6.1) |
 
 ```gherkin
 @domain:payment @layer:api @risk:high @ticket:PROJ-123 @smoke
@@ -956,7 +995,34 @@ onarımı: `test-heal` skill'i.
 
 **Sessiz yeşil:** Olumsuz doğrulama (`not.toBeVisible`, `toBeHidden`, `toHaveCount(0)`) eski bir locator'la
 yazılmışsa hiçbir öğe bulamadığı için geçer. Bir locator değiştiğinde aynı locator'ın olumsuz kullanımları da
-düzeltilir; düzeltme sonrası kırmızıya dönen test gizli bir bug'dır.
+düzeltilir; düzeltme sonrası kırmızıya dönen test gizli bir bug'dır. "Değişmedi" doğrulaması isteğin yanıtı
+beklenmeden yapılırsa da aynı şey olur (§5.3).
+
+### 10.1 Kurulum kırığı ve bilinen hatalar
+
+**Kurulum kırığı:** Senaryo `Given` adımında (kurulum) kırıldıysa test, doğruladığı davranışa hiç ulaşmamıştır.
+Bu B sınıfı bir sonuç değildir; senaryonun beklentisi hakkında bir şey söylemez. Sebep ya test kodudur (A), ya ortamdır
+(§7.2 kural 6), ya da kurulumun kullandığı akışta bir uygulama hatasıdır. Sınıflama aracı bunu `kurulum` olarak ayırır;
+raporda "beklenti tutmadı" kırmızılarından ayrı listelenir.
+
+**Bilinen uygulama hataları kaydı:** Kullanıcının bug olarak kabul ettiği her bulgu bir anahtar alır. Dış izleyici
+(Jira, GitHub Issues) varsa anahtar oradandır; yoksa hub'da `<test_dir>/bilinen-hatalar.json` tutulur ve anahtar
+yereldir (`<PROJE>-BUG-<n>`, sırayla, yeniden kullanılmaz):
+
+```json
+[{ "anahtar": "SHOP-BUG-2", "baslik": "Sipariş numarası yarışı", "kapsam": "suite",
+   "belirti": "sipariş oluşturma: .*500", "kanit": "README.md#bilinen-uygulama-hatalari", "kod": "Sequencer.php::getLastId" }]
+```
+
+- `kapsam: "senaryo"`: hata belirli senaryoları kırar; o senaryolar `@bug:<anahtar>` alır.
+- `kapsam: "suite"`: hata senaryoya bağlı değildir. Ör. uygulamadaki bir yarış durumu paralel koşuda her seferinde
+  başka bir senaryonun kurulumunu kırar. `belirti` kırık mesajıyla eşleşen bir düzenli ifadedir; sınıflama aracı ve
+  pano kırığı bu kayda bağlar.
+- `kapsam: "ortam"`: ortam kusurunun ortaya çıkardığı uygulama davranışı; ön kontrol maddesine işaret eder.
+
+Kayıt, kanıt (log satırı, istek/yanıt) ve kod konumuyla README'nin "Bilinen uygulama hataları" bölümünde de durur.
+Hata düzelince kayıt ve etiketler kaldırılır, ilgili senaryolar yeşile dönmelidir. Kayda yalnızca kullanıcı onayıyla
+eklenir; "kırmızıyı açıklamak" için kayıt uydurulmaz.
 
 ---
 
@@ -969,6 +1035,10 @@ düzeltilir; düzeltme sonrası kırmızıya dönen test gizli bir bug'dır.
 - Karantinadaki test sayısı suite sağlık metriğidir; artıyorsa kullanıcıya bildirilir.
 - **`@async` senaryolarda flaky oranı doğal olarak yüksektir.** Burada ilk bakılacak yer polling timeout'u değil, doğrulama yöntemidir — §6'daki 1. seçeneğe (gözlemlenebilir yan etki) geçmek genelde kalıcı çözümdür.
 - Flaky'nin kök sebebi neredeyse her zaman üçünden biridir: uygulamada gerçek bir race condition, kötü bir locator/bekleme, ya da izole olmayan test verisi (§7). Üçü de retry ile örtülmez.
+- **Uygulamadaki yarış durumu kanıtlandıysa** (log'da tekil anahtar çakışması, deadlock; kod kilitsiz sayaç
+  kullanıyor) bu flaky değil bir uygulama hatasıdır: `bilinen-hatalar.json`'a `kapsam: "suite"` kaydı olarak girer
+  (§10.1), etkilediği senaryolar karantinaya alınmaz ve suite `workers: 1`'e düşürülmez — ikisi de hatayı gizler.
+  Bitti tanımı "eşleşmeyen kırmızı yok"tur (§7 kural 6).
 
 ---
 

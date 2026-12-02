@@ -5,7 +5,7 @@
  * Kullanım:
  *   node render-board.mjs --title "<proje> Test Panosu" --subtitle "project-test · <hub>" \
  *        --command "cd <hub>/<test_dir> && npx bddgen && npx playwright test" [--lang tr|en] \
- *        [--issue-url "https://<site>.atlassian.net/browse/{key}"] --out board.html
+ *        [--issue-url "https://<site>.atlassian.net/browse/{key}"] [--bilinen <hub>/<test_dir>/bilinen-hatalar.json] --out board.html
  *
  * --issue-url: @bug:<KEY> etiketleri ve notlardaki kayıt numaraları bu adrese link olur ({key} yerine numara gelir).
  *
@@ -27,6 +27,10 @@ const command = opt('--command', 'npx bddgen && npx playwright test');
 const out = opt('--out', 'board.html');
 const lang = opt('--lang', 'tr');
 const issueUrl = opt('--issue-url', '');
+const bilinenYol = opt('--bilinen', '');
+const bilinen = bilinenYol && existsSync(bilinenYol)
+  ? JSON.parse(readFileSync(bilinenYol, 'utf8')).map(({ anahtar, baslik, kapsam, belirti }) => ({ anahtar, baslik, kapsam, belirti }))
+  : [];
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const here = dirname(fileURLToPath(import.meta.url));
@@ -46,6 +50,6 @@ if (lang !== 'tr') {
 const html = tpl
   .replaceAll('__BOARD_TITLE__', esc(title))
   .replace('__RUN_COMMAND__', esc(command))
-  .replace('__BOARD_CONFIG__', JSON.stringify({ subtitle, ...(issueUrl ? { issueUrl } : {}) }).replace(/</g, '\\u003c'));
+  .replace('__BOARD_CONFIG__', JSON.stringify({ subtitle, ...(issueUrl ? { issueUrl } : {}), ...(bilinen.length ? { bilinen } : {}) }).replace(/</g, '\\u003c'));
 writeFileSync(out, html);
 console.log(`pano → ${out}`);

@@ -28,7 +28,7 @@ verdiğini doğrular. Bu dosyalardan birini değiştirince çalıştır; `board.
 **D adımından sonra (senaryolar yazıldı):**
 1. Hub'da `npx bddgen`.
 2. `node <skills>/_shared/test-board/build-catalog.mjs <hub>/<test_dir> [--ticket ID] --out <scratch>/catalog.json`
-3. `node <skills>/_shared/test-board/render-board.mjs --title "…" --subtitle "project-test · <hub>" --command "<hub'da çalıştırma komutu>" --lang <scenario_language> --issue-url "<JIRA_BASE_URL>/browse/{key}" --out <scratch>/board.html`
+3. `node <skills>/_shared/test-board/render-board.mjs --title "…" --subtitle "project-test · <hub>" --command "<hub'da çalıştırma komutu>" --lang <scenario_language> --issue-url "<JIRA_BASE_URL>/browse/{key}" [--bilinen <hub>/<test_dir>/bilinen-hatalar.json] --out <scratch>/board.html`
 3b. İzlenebilirlik (isteğe bağlı ama önerilir): `node <skills>/_shared/tools/izlenebilirlik.mjs --kb <local_path>/knowledge --catalog <scratch>/catalog.json --kapsam-disi <hub>/<test_dir>/kb-kapsam-disi.json --out <scratch>/kapsama.json`. Panoda "Bilgi tabanı kapsaması" bölümü bu dosyadan çizilir (yoksa gizli kalır).
 4. Yayınla: Artifact publish, `files: {"catalog.json": …, "kapsama.json": …}`, `capabilities: {db: {}, assets: {}}` (`assets` ekran görüntüleri için).
    - İlk yayında `icon: checklist`.
@@ -80,6 +80,9 @@ kapalı hesap) pano adımları atlanır ve akış eksiksiz devam eder:
 - **Bug linki:** Bir senaryo açık bir bug yüzünden kırmızıysa etiket satırına `@bug:<KEY>` eklenir (yeni satır değil, mevcut etiket
   satırı: senaryo kimliği değişmez). Pano kartın üstünde "Bug kaydı: <KEY>" gösterir ve numarayı ticket sistemine link yapar;
   koşu notlarındaki kayıt numaraları da link olur. Senaryo kırmızı bırakılır, assertion değiştirilmez; bug kapanınca etiket kaldırılır.
+  Dış izleyici yoksa `--issue-url` verilmez, `--bilinen` verilir: anahtar yerel kayıttan başlığıyla gösterilir; senaryoya bağlı
+  olmayan (`kapsam: "suite"`, ör. yarış durumu) hatalar kırık mesajının `belirti`si eşleşirse kartta "Bilinen uygulama hatası
+  (kurulumda)" olarak görünür (`test-standards.md` §10.1).
 - **Bloklu / karantina:** `@blocked:<sebep>` ve `@quarantine` senaryoları otomatik koşudan bilerek hariçtir; panoda sebebiyle ve ayrı sayaçla görünür, "koşmadı" sayılmaz.
 - **Koşu geçmişi:** Son 20 koşu seçilebilir. Varsayılan gösterim en son koşudur.
 - **Karşılaştırma:** Seçili koşu varsayılan olarak bir önceki koşuyla karşılaştırılır ("Karşılaştır" listesinden başka

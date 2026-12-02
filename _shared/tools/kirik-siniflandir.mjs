@@ -2,7 +2,7 @@
 /**
  * Kırmızı testleri test-standards §10'a göre sınıflandırır (test-heal'in 1. adımı). Bağımlılığı yoktur.
  *
- *   node kirik-siniflandir.mjs <results.json> [--json cikti.json]
+ *   node kirik-siniflandir.mjs <results.json> [--json cikti.json] [--bilinen <hub>/<test_dir>/bilinen-hatalar.json]
  *
  * Girdi: Playwright JSON reporter çıktısı (hub'da reports/results.json).
  * Her kırmızı test için: kırılan adım (Given/When/Then, "And" önceki anahtar sözcüğü alır), sınıf, mesajdaki
@@ -20,8 +20,14 @@
  *   ortam            bağlantı reddi, DNS, ön kontrol                             → dur
  *   flaky            tekrar denemede geçti (§11)                                 → hayir
  *   bilinmiyor       yukarıdakilere uymadı                                       → kanit
+ *
+ * Bilinen hatalar (test-standards §10.1): senaryonun `@bug:<KEY>` etiketi ya da bilinen-hatalar.json'daki
+ * `kapsam: "suite"` kaydının `belirti` düzenli ifadesi kırığı açıklıyorsa kırık `bilinenHata` alır. Özet satırı
+ * "eşleşmeyen" kırmızıları sayar; iki ardışık koşuda eşleşmeyen kırmızı yoksa bitti tanımı karşılanır (§7 kural 6).
+ * Gherkin anahtar sözcükleri İngilizce ve Türkçe tanınır (gherkin-anahtar.mjs).
  */
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { adimAnahtari } from './gherkin-anahtar.mjs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -52,7 +58,9 @@ export function siniflandir(mesaj, anahtar) {
   const beklenti = /expect(\.soft)?\(|toHave|toBe|toEqual|toContain|toMatch/.test(m);
   if (beklenti) {
     if (bulunamadi && !cozuldu) return 'locator-supheli';
-    return anahtar === 'Given' && /HTTP|status|bekleniyordu/i.test(m) ? 'kurulum' : 'assertion';
+    // Given adımı senaryonun kurulumudur: oradaki beklenti, senaryonun doğruladığı davranış değil, kurulumun
+    // başarı kontrolüdür (ör. "sipariş oluşturma 201 dönmeli"). Kurulum kırığı ayrı sınıflanır (§10.1).
+    return anahtar === 'Given' ? 'kurulum' : 'assertion';
   }
   if (/^(locator|page|frame)\.\w+: Timeout \d+ms exceeded/m.test(m) || /waiting for (get|locator)/.test(m)) {
     if (/not visible|not enabled|not editable|intercepts pointer events|not stable|detached/.test(m)) return 'etkilesim';
@@ -62,13 +70,16 @@ export function siniflandir(mesaj, anahtar) {
   return 'bilinmiyor';
 }
 
+// Gherkin anahtar sözcüğü → İngilizce karşılığı (scenario_language: tr hub'ları Türkçe anahtar sözcük kullanır).
+export const anahtarBul = adimAnahtari;
+
 function adimlar(steps) {
   // playwright-bdd adımları test.step başlıkları; "And/But" önceki ana anahtar sözcüğü alır.
   let son = null;
   const cikti = [];
   const gez = (liste) => {
     for (const s of liste ?? []) {
-      const k = s.title.match(/^(Given|When|Then|And|But)\s/)?.[1];
+      const k = anahtarBul(s.title);
       if (k) {
         son = k === 'And' || k === 'But' ? son : k;
         cikti.push({ baslik: s.title, anahtar: son, hata: s.error });
@@ -80,8 +91,22 @@ function adimlar(steps) {
   return cikti;
 }
 
+/** bilinen-hatalar.json → { suite: [{anahtar, belirti: RegExp}] }. Biçim: [{anahtar, baslik, kapsam, belirti?, kanit, kod}] */
+export function bilinenleriOku(kayitlar) {
+  return {
+    suite: (kayitlar ?? []).filter((k) => k.kapsam === 'suite' && k.belirti).map((k) => ({ anahtar: k.anahtar, belirti: new RegExp(k.belirti, 'i') })),
+  };
+}
+
+/** Kırığı açıklayan bilinen hata: önce senaryonun @bug etiketi, sonra suite kapsamlı kayıtların belirtisi. */
+export function bilinenEsle(kirik, etiketler, bilinen) {
+  const bug = (etiketler ?? []).map((t) => t.replace(/^@/, '')).find((t) => t.startsWith('bug:'));
+  if (bug) return bug.slice(4);
+  return bilinen?.suite.find((b) => b.belirti.test(kirik.mesaj))?.anahtar ?? null;
+}
+
 /** results.json nesnesi → kırık listesi. */
-export function kiriklar(sonuc) {
+export function kiriklar(sonuc, bilinen = null) {
   const liste = [];
   const gez = (suite, yol) => {
     for (const alt of suite.suites ?? []) gez(alt, alt.title ? [...yol, alt.title] : yol);
@@ -102,7 +127,7 @@ export function kiriklar(sonuc) {
         const anahtar = kirilan?.anahtar ?? null;
         const sinif = sonDeneme.status === 'timedOut' && !mesaj ? 'bilinmiyor' : siniflandir(mesaj, anahtar);
         const baglam = (sonDeneme.attachments ?? []).find((a) => a.name === 'error-context')?.path ?? null;
-        liste.push({
+        const kayit = {
           ...temel,
           sinif,
           uygunluk: UYGUNLUK[sinif],
@@ -113,7 +138,9 @@ export function kiriklar(sonuc) {
           kod: sonDeneme.error?.location ? `${sonDeneme.error.location.file}:${sonDeneme.error.location.line}` : null,
           errorContext: baglam,
           mesaj: mesaj.split('\n').slice(0, 6).join('\n'),
-        });
+        };
+        kayit.bilinenHata = bilinenEsle({ mesaj }, spec.tags, bilinen);
+        liste.push(kayit);
       }
     }
   };
@@ -144,17 +171,21 @@ function main() {
     console.error('Kullanım: node kirik-siniflandir.mjs <results.json> [--json cikti.json]');
     process.exit(2);
   }
-  const liste = kiriklar(JSON.parse(readFileSync(yol, 'utf8')));
+  const b = arg.indexOf('--bilinen');
+  const bilinen = b >= 0 ? bilinenleriOku(JSON.parse(readFileSync(arg[b + 1], 'utf8'))) : null;
+  const liste = kiriklar(JSON.parse(readFileSync(yol, 'utf8')), bilinen);
   const gruplar = grupla(liste);
   const i = arg.indexOf('--json');
   if (i >= 0) writeFileSync(arg[i + 1], JSON.stringify({ kiriklar: liste, gruplar }, null, 2));
   const say = (u) => liste.filter((k) => k.uygunluk === u).length;
   console.log(`${liste.length} kırık · iyileştirme adayı ${say('aday')} · kanıt gerekli ${say('kanit')} · insana (assertion/flaky) ${say('hayir')} · ortam ${say('dur')}`);
+  const eslesmeyen = liste.filter((k) => !k.bilinenHata && k.sinif !== 'flaky');
+  console.log(`bilinen hataya bağlı ${liste.length - eslesmeyen.length - liste.filter((k) => k.sinif === 'flaky').length} · eşleşmeyen kırmızı ${eslesmeyen.length}`);
   for (const g of gruplar) {
     const adim = g.testler[0].adim ? `${g.testler[0].adim.anahtar}` : '-';
     console.log(`\n[${g.uygunluk}] ${g.sinif} · ${g.testler.length} test · adım ${adim}`);
     console.log(`  ${g.locator ? `locator: ${g.locator}` : g.ilkMesaj.slice(0, 140)}`);
-    for (const t of g.testler.slice(0, 5)) console.log(`  - ${t.ad}`);
+    for (const t of g.testler.slice(0, 5)) console.log(`  - ${t.ad}${t.bilinenHata ? `  [${t.bilinenHata}]` : ''}`);
     if (g.testler.length > 5) console.log(`  … +${g.testler.length - 5}`);
   }
   if (say('dur')) process.exitCode = 3;

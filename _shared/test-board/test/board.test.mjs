@@ -211,14 +211,14 @@ test('izlenebilirlik: matris — kapsanan, bilinçli kapsam dışı, açık, sah
     'ui/admin/orders/sipariş-listesi': 'Salt okunur liste; API testleri kapsıyor',
     'orders/rules/silinmis-kural': 'eski gerekçe',
   });
-  assert.deepEqual(m.ozet, { toplam: 8, kapsanan: 2, kapsamDisi: 1, acik: 5 });
+  assert.deepEqual(m.ozet, { toplam: 8, kapsanan: 2, kapsamDisi: 1, hedefteTest: 0, acik: 5 });
   const madde = (id) => m.maddeler.find((x) => x.id === id);
   assert.deepEqual(madde('orders/rules/r4-stok-negatif-olamaz').senaryolar, [id('Geçen senaryo')]);
   assert.equal(madde('orders/states/yasak:shipped->cancelled').durum, 'kapsandi');
   assert.equal(madde('ui/admin/orders/sipariş-listesi').gerekce, 'Salt okunur liste; API testleri kapsıyor');
   assert.deepEqual(m.sahipsizEtiketler, [{ etiket: '@kb:orders/rules/eski-kural', senaryolar: [id('Kırılan senaryo')] }]);
   assert.deepEqual(m.kapsamDisiFazla, ['orders/rules/silinmis-kural']);
-  assert.deepEqual(m.kapsamlar.orders, { toplam: 6, kapsanan: 2, kapsamDisi: 0, acik: 4 });
+  assert.deepEqual(m.kapsamlar.orders, { toplam: 6, kapsanan: 2, kapsamDisi: 0, hedefteTest: 0, acik: 4 });
 });
 
 test('izlenebilirlik: komut satırı kapsama.json yazar, KB commit\'ini taşır', () => {

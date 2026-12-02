@@ -181,7 +181,11 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
 
   // Kayıt numaralarını (ör. PROJ-123) Jira linkine çevirir; @bug:<KEY> etiketleri kartta ayrıca gösterilir.
   const ISSUE_URL = CONFIG.issueUrl || '';
-  const issueLink = (key) => ISSUE_URL ? `<a class="jira" href="${esc(ISSUE_URL.replace('{key}', key))}" target="_blank" rel="noopener noreferrer">${esc(key)}</a>` : esc(key);
+  // Yerel bilinen hata kaydı (bilinen-hatalar.json, test-standards §10.1): dış izleyici yoksa anahtar başlığıyla gösterilir.
+  const BILINEN = new Map((CONFIG.bilinen || []).map((b) => [b.anahtar, b]));
+  const issueLink = (key) => ISSUE_URL ? `<a class="jira" href="${esc(ISSUE_URL.replace('{key}', key))}" target="_blank" rel="noopener noreferrer">${esc(key)}</a>` : BILINEN.has(key) ? `<span title="${esc(BILINEN.get(key).baslik)}">${esc(key)}</span>` : esc(key);
+  // Senaryoya bağlanamayan (kapsam: suite) hatalar kırık mesajının belirtisinden eşlenir.
+  const suiteBilinen = (e) => e ? [...BILINEN.values()].find((b) => b.kapsam === 'suite' && b.belirti && new RegExp(b.belirti, 'i').test(e)) : null;
   const linkify = (s) => esc(s).replace(/\b([A-Z][A-Z0-9]+-\d+)\b/g, (m) => issueLink(m));
   const bugKeys = (sc) => sc.tags.filter((t) => t.startsWith('@bug:')).map((t) => t.slice(5));
   const tagHtml = (t) => t.startsWith('@bug:') ? `<span class="tag bug">@bug:${issueLink(t.slice(5))}</span>` : `<span class="tag">${esc(t)}</span>`;
@@ -469,7 +473,8 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
             <div class="schead"><span class="sctitle">${esc(sc.title)}</span><span class="pills">${dg === 'yeni' ? '<span class="pill yeni">Yeni kırıldı</span>' : dg === 'duzelen' ? '<span class="pill duzeldi">Düzeldi</span>' : ''}<span class="pill ${st.status}">${LABEL[st.status]}</span></span></div>
             <div class="tags">${sc.tags.map(tagHtml).join('')}</div>
             ${gecmisHtml(sc)}
-            ${bugKeys(sc).length ? `<div class="buglink">Bug kaydı: ${bugKeys(sc).map(issueLink).join(', ')}</div>` : ''}
+            ${bugKeys(sc).length ? `<div class="buglink">Bug kaydı: ${bugKeys(sc).map((k) => issueLink(k) + (BILINEN.has(k) ? ' — ' + esc(BILINEN.get(k).baslik) : '')).join(', ')}</div>` : ''}
+            ${!bugKeys(sc).length && st.res && suiteBilinen(st.res.e) ? `<div class="buglink">Bilinen uygulama hatası (kurulumda): ${issueLink(suiteBilinen(st.res.e).anahtar)} — ${esc(suiteBilinen(st.res.e).baslik)}</div>` : ''}
             <ol class="steps">${sc.steps.map((t, i) => stepRow(sc, st, i, t)).join('')}</ol>
             ${st.manualRun ? `<div class="why">Manuel senaryo — bu koşuda elle (ajan destekli) koşuldu.</div>` : ''}
             ${st.res && st.res.note ? `<div class="why">${linkify(st.res.note)}</div>` : ''}

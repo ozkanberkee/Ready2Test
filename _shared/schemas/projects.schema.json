@@ -65,6 +65,7 @@
           "minLength": 1
         },
         "test_db_env": { "description": "test-standards §7.1", "$ref": "#/$defs/envAdi" },
+        "test_db_exec_env": { "description": "DB yalnızca konteyner içinden erişilebiliyorsa sorgu komutunu tutan env adı; varsayılan salt okunur (test-standards §7.1)", "$ref": "#/$defs/envAdi" },
         "a11y": {
           "description": "Erişilebilirlik senaryoları (@a11y, test-standards §14). true ya da { etiketler, esik }.",
           "oneOf": [

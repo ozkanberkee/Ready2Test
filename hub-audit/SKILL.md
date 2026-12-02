@@ -11,7 +11,7 @@ Bir test hub'ının sağlık kontrolü. Hub = bu skill'in çalıştırıldığı
 `.gitignore`'da). Düzeltmeler kullanıcı isterse `project-test` ile GÜNCELLE maddeleri olarak yapılır; böylece onay
 akışı ve standartlar aynı kalır.
 
-`<skills>` = bu skill klasörünün bir üstü (install.sh ile kurulduysa `~/.claude/skills`, plugin olarak kurulduysa plugin kökü); `_shared/` ve `VERSION` oradadır.
+`<skills>` = bu skill klasörünün bir üstü (install.sh ile kurulduysa `~/.claude/skills`, plugin olarak kurulduysa plugin kökü); `_shared/` oradadır. Kurulu sürüm: `node <skills>/_shared/tools/surum.mjs` (junction kurulumunda `<skills>/VERSION` dosyası yoktur).
 
 ## Adımlar
 
@@ -19,7 +19,7 @@ akışı ve standartlar aynı kalır.
 
 - `projects.yaml`'ı doğrula: `python <skills>/_shared/tools/projects-dogrula.py projects.yaml` (bkz.
   `../_shared/scaffold-bootstrap.md`). Geçersizse hataları rapora yaz ve devam et; denetim diğer kontrolleri yine yapar.
-- Hub sürümü (`ai_qa_skills_version`) ile skill sürümü (`<skills>/VERSION`) farklıysa, `CHANGELOG.md`'de aradaki
+- Hub sürümü (`ai_qa_skills_version`) ile skill sürümü (`node <skills>/_shared/tools/surum.mjs`) farklıysa, `CHANGELOG.md`'de aradaki
   sürümlerin **Hub'a etkisi** maddelerini listele; her madde için hub'da karşılanıp karşılanmadığını kontrol et.
 
 ### 2. Statik denetim (araç)

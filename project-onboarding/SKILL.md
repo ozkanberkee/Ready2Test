@@ -41,6 +41,16 @@ zincirlerini ve god-node/surprising-connection sinyallerini bulmak için kullan�
 (ör. desteklenmeyen dil) atla, elle statik analiz ile devam et — bu adım bloklayıcı değildir.
 Yenilemede `graphify-out/GRAPH_REPORT.md` HEAD ile aynı commit'ten üretilmişse ("Built from commit") yeniden
 çalıştırılmaz; mevcut çıktı kullanılır.
+`graphify-out/` hedef reponun `.gitignore`'unda yoksa çalışma ağacını kirletir: `.git/info/exclude`'a eklenir (yerel,
+commit edilmez — hedef reponun dosyalarına yazmaz) ve kapanış mesajında söylenir.
+
+**Büyük proje (çok sayıda modül/paket, tek oturumda bütünüyle okunamayacak kadar):** Adım 2'den önce kapsam
+kullanıcıyla netleştirilir: önce tüm domain'lerin listesi ve birer satırlık özeti çıkarılır, ayrıntılı bilgi tabanı
+seçilen domain'ler için yazılır. Seçilmeyenler `index.md`'de "henüz çıkarılmadı" diye listelenir ve `.meta.json`
+`kapsam` alanı yalnızca yazılan domain'leri içerir; test skill'leri kapsam dışı bir domain istenirse önce o domain
+için kısmi onboarding önerir. Tek bir dosya ~400 satırı geçecekse alt konuya göre ilk üretimde bölünür
+(`rules-<alt-konu>.md`); madde başlıkları kimlik olduğu için sonradan dosyalar arası taşıma yapılmaz.
+Kenar kuralı çoksa öncelik: para/stok/durum değiştirenler, yetki, sonra görüntüleme.
 
 ### 2. Build the complete mental model FIRST — never generate incrementally
 
@@ -274,6 +284,8 @@ raporlatır. Bu yüzden:
    `Çelişki: <kaynak> "<kural>" diyor, kod (<dosya:fonksiyon>) <davranış> yapıyor.` İlgili `rules.md` /
    `validation.md` / `states.md` maddesinin altına konur ve `index.md`'de "Açık çelişkiler" listesine bağlanır.
    Hangisinin doğru olduğuna onboarding karar vermez — bu bir test/ürün kararıdır (bkz. test-standards §1 kural 5).
+   Yenilemede test hub'ından gelen geri bildirim çelişkinin altına eklenir: "canlıda doğrulandı (<hub>, <tarih>)" ya
+   da "canlıda üretilemedi" — ikincisinde kod yolu yeniden okunur ve iddia düzeltilir ya da koşulu daraltılır.
 5. **"Doğrulandı" notunun dayanağı yazılır.** Koddan okunarak çıkarılan davranış "koddan"; çalıştırılarak denenen
    davranış "denendi" diye işaretlenir. Deneme yalnızca hedef projenin **geçici bir kopya veritabanında** (seed edilmiş,
    scratch klasöründe) ya da salt okunur isteklerle yapılır; paylaşılan test ortamında veri değiştiren istek ve repo
@@ -287,7 +299,7 @@ raporlatır. Bu yüzden:
 `rules`, `endpoints`, `validation`, `events`, `workflows`, `permissions` dosyalarındaki ve `ui/` alan dosyalarındaki her
 `## başlık`, `states.md`'deki her `` `a -> b` `` geçişi bir test maddesidir; test hub'ları senaryoları bunlara
 `@kb:<kapsam>/<dosya>/<başlık-slug>` etiketiyle bağlar (bkz. `../_shared/tools/izlenebilirlik.mjs`). Bu yüzden:
-madde başına tek `##` başlık; başlık kısa ve kararlı (kural kodu ile başlamak iyi: `## R2 red gerekçesi`); bilgi tabanı
+madde başına tek `##` başlık; başlık kısa (en fazla ~6 kelime, noktalama ile bitmez) ve kararlı (kural kodu ile başlamak iyi: `## R2 red gerekçesi`); bilgi tabanı
 güncellenirken mevcut başlıklar yeniden adlandırılmaz (anlam değiştiyse yeni başlık açılır). Yasak geçişler "Illegal"
 satırında `` `a -> b` `` olarak yazılır. Madde olmayan bölümlerin başlıkları şunlardan biriyle başlar: `Çelişki` /
 `Çelişkiler`, `Notlar`, `Kaynak`, `Etiketler`, `Genel`, `Özet` (araç bunları madde saymaz). "Yeniden adlandırma yok"
@@ -352,6 +364,9 @@ Do not re-derive this from source unless the referenced file is missing or stale
 ```
 
 İçerik tekrar edilmez — sadece işaret eder.
+
+Repo ajan talimatlarını `AGENTS.md`'de tutuyorsa (ve `CLAUDE.md` yoksa ya da yalnızca `@AGENTS.md` içe aktarıyorsa)
+blok `AGENTS.md`'ye yazılır; yeni bir `CLAUDE.md` açılmaz. İkisi de bağımsız içerik taşıyorsa blok ikisine de konur.
 
 ### 5.5 Güncellik kaydı
 

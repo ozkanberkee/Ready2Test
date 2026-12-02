@@ -12,7 +12,8 @@
  *  "Çelişkiler", "Notlar", "Kaynak", "Etiketler" başlıkları madde değildir.
  * Kimlik: `<kapsam>/<dosya>/<slug>`; slug = başlık, küçük harf (tr), boşluk → '-', harf/rakam/-/_/:/./> dışı atılır.
  * Senaryo bağlantısı: senaryonun `@kb:<kimlik>` etiketi (bir senaryo birden çok madde kapsayabilir).
- * Bilinçli kapsam dışı: kb-kapsam-disi.json = { "<kimlik>": "<gerekçe>" }.
+ * Bilinçli kapsam dışı: kb-kapsam-disi.json = { "<kimlik>": "<gerekçe>" }. Gerekçe "hedefte-test: <dosya>" ile
+ * başlıyorsa madde hedef repodaki testlerle kapsanmıştır ve özette ayrıca sayılır.
  */
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -31,7 +32,9 @@ export function slug(metin) {
     .replace(/[^\p{L}\p{N}\-_:.>/]/gu, '')
     .replace(/\//g, '-')
     .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '');
+    .replace(/^-|-$/g, '')
+    // Başlık sonundaki noktalama (ör. "## R3 İptal penceresi.") kimliğe girmez; etiket sonundaki nokta cümle sonu sanılır.
+    .replace(/[-.:]+$/, '');
 }
 
 function basliklar(dosya) {
@@ -114,6 +117,8 @@ export function matris(maddeler, katalog, kapsamDisi = {}) {
     toplam: liste.length,
     kapsanan: liste.filter((m) => m.durum === 'kapsandi').length,
     kapsamDisi: liste.filter((m) => m.durum === 'kapsam-disi').length,
+    // Kapsam dışının alt kümesi: hedef repodaki kendi testleriyle kapsanan madde (gerekçe "hedefte-test: <dosya>").
+    hedefteTest: liste.filter((m) => m.durum === 'kapsam-disi' && /^hedefte-test:/i.test(m.gerekce ?? '')).length,
     acik: liste.filter((m) => m.durum === 'acik').length,
   });
   const kapsamlar = {};
@@ -148,7 +153,7 @@ function main() {
   writeFileSync(out, JSON.stringify(sonuc));
   const o = sonuc.ozet;
   const yuzde = (s) => (s.toplam ? Math.round(((s.kapsanan + s.kapsamDisi) / s.toplam) * 100) : 0);
-  console.log(`kapsama: ${o.kapsanan}/${o.toplam} madde senaryoyla, ${o.kapsamDisi} bilinçli kapsam dışı, ${o.acik} açık (%${yuzde(o)}) → ${out}`);
+  console.log(`kapsama: ${o.kapsanan}/${o.toplam} madde senaryoyla, ${o.kapsamDisi} bilinçli kapsam dışı (${o.hedefteTest} hedef repoda test edilmiş), ${o.acik} açık (%${yuzde(o)}) → ${out}`);
   for (const [k, s] of Object.entries(sonuc.kapsamlar)) console.log(`  ${k.padEnd(24)} ${s.kapsanan}/${s.toplam}  açık ${s.acik}`);
   if (sonuc.sahipsizEtiketler.length) console.warn(`uyarı: bilgi tabanında karşılığı olmayan ${sonuc.sahipsizEtiketler.length} @kb etiketi (KB değişmiş olabilir)`);
   if (sonuc.kapsamDisiFazla.length) console.warn(`uyarı: kapsam dışı listesinde KB'de olmayan ${sonuc.kapsamDisiFazla.length} kimlik`);

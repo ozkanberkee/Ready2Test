@@ -90,3 +90,24 @@ test('grupla: aynı kırık locator tek grupta, adaylar önce', () => {
   assert.equal(g[0].testler.length, 2);
   assert.equal(g[1].uygunluk, 'hayir');
 });
+
+test('Türkçe anahtar sözcükler tanınır; Given kurulumundaki her beklenti kırığı kurulum sayılır', async () => {
+  const { anahtarBul } = await import('../kirik-siniflandir.mjs');
+  assert.equal(anahtarBul('Diyelim ki bir sipariş vardır'), 'Given');
+  assert.equal(anahtarBul('Eğer ki sipariş iptal edilir'), 'When');
+  assert.equal(anahtarBul('O zaman sipariş "İptal" olur'), 'Then');
+  assert.equal(anahtarBul('Ve stok geri döner'), 'And');
+  assert.equal(siniflandir('Error: fatura oluşturma\n\nexpect(received).toBeTruthy()', 'Given'), 'kurulum');
+  assert.equal(siniflandir(M.degerFarkli, 'Then'), 'assertion');
+});
+
+test('bilinen hata: @bug etiketi önce, yoksa suite kapsamlı kaydın belirtisi', async () => {
+  const { bilinenEsle, bilinenleriOku } = await import('../kirik-siniflandir.mjs');
+  const bilinen = bilinenleriOku([
+    { anahtar: 'X-2', kapsam: 'suite', belirti: 'sipariş oluşturma: .*500' },
+    { anahtar: 'X-4', kapsam: 'senaryo' },
+  ]);
+  assert.equal(bilinenEsle({ mesaj: 'herhangi' }, ['domain:a', 'bug:X-4'], bilinen), 'X-4');
+  assert.equal(bilinenEsle({ mesaj: 'Error: sipariş oluşturma: {"error":"500"}' }, ['domain:a'], bilinen), 'X-2');
+  assert.equal(bilinenEsle({ mesaj: 'Error: başka' }, [], bilinen), null);
+});
