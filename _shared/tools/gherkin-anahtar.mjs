@@ -1,4 +1,5 @@
-// Gherkin anahtar sözcükleri (İngilizce + Türkçe), @cucumber/gherkin gherkin-languages.json'dan alındı.
+// Gherkin anahtar sözcükleri (İngilizce + Türkçe), @cucumber/gherkin 39.1.0 gherkin-languages.json dosyasından
+// alındı (MIT, Copyright (c) 2017 Cucumber Ltd and contributors — bkz. THIRD_PARTY_NOTICES.md).
 // Başka dil eklemek için listeleri genişlet. scenario_language: tr hub'ları bu sözcükleri kullanır.
 export const ANAHTAR_SOZCUK = {
   "given": [

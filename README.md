@@ -30,8 +30,10 @@ araçların birlikte kullanıldığı test standardına atıftır.
 ## Kurulum
 
 Plugin olarak: `claude plugin marketplace add ozkanberkee/Ready2Test` ve `claude plugin install ready2test@ready2test`.
+Gereksinimler: Claude Code, Node.js 20+ (araçlar bağımlılıksızdır; hub'lar kendi `package.json`'ıyla kurulur),
+Python 3 + PyYAML + jsonschema (yalnızca `projects.yaml` doğrulaması için, isteğe bağlı).
 Geliştirme için: `./install.sh` (skill'leri `~/.claude/skills` altına bağlar). İkisinden birini kullanın.
-`project-onboarding`, kurulu ise [Graphify](https://github.com/Graphify-Labs/graphify) skill'inden yararlanır; o ayrı bir
+`project-onboarding`, kurulu ise [Graphify](https://pypi.org/project/graphifyy/) skill'inden yararlanır; o ayrı bir
 açık kaynak projedir ve bu depoya dahil değildir.
 
 ## Katkıda bulunanlar
@@ -58,3 +60,7 @@ npm start         # http://localhost:3300
 
 Özellik dalı için: uygulamayı bir git deposu olarak başlatıp `git am ../branches/QA-101-siparis-iptal/*.patch`
 ile ayrı bir dala uygulayın.
+
+## Lisans
+
+MIT — bkz. [LICENSE](LICENSE). Üçüncü taraf parçalar ve lisansları: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
