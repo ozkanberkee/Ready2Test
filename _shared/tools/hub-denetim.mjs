@@ -15,6 +15,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GHERKIN } from './gherkin-anahtar.mjs';
+import { YAPISAL_BUTCE, locatorProfili } from './locator-profili.mjs';
 
 const arg = process.argv.slice(2);
 const hub = arg[0] && !arg[0].startsWith('--') ? resolve(arg[0]) : null;
@@ -246,6 +247,23 @@ for (const p of projeler) {
       }
     }
     if (!/"schemas:kontrol"/.test(paket)) bulgu('bilgi', 'scaffold-bootstrap: API iskeleti', 'package.json\'da schemas:kontrol yok; CI sapmayı yakalamaz', p.test_dir, 'Script\'i ekle, CI\'da testten önce koştur');
+  }
+
+  // --- locator profili (test-standards §5.2): stil sınıfı yasak, yapısal seçici gerekçeli ve bütçeli
+  const profil = locatorProfili(kodMetinleri.filter(([k]) => /[\\/](lib|steps)[\\/]/.test(k)).map(([k, m]) => [rel(k), m]));
+  if (profil.toplam) {
+    for (const yer of profil.stil) {
+      bulgu('uyari', 'test-standards §5.2', 'Locator görünüm (stil) sınıfına bağlı', yer, 'Role/label/metin ya da anlamlı bir öznitelik kullan; yoksa @blocked:stabil-locator-yok');
+    }
+    const y = profil.sayim.yapisal;
+    const oran = Math.round((y / profil.toplam) * 100);
+    const ozet = Object.entries(profil.sayim).map(([k, v]) => `${k} ${v}`).join(', ');
+    bulgu(oran > YAPISAL_BUTCE ? 'uyari' : 'bilgi', 'test-standards §5.2', `Locator profili: ${ozet} (yapısal %${oran}, bütçe %${YAPISAL_BUTCE})`, p.test_dir,
+      oran > YAPISAL_BUTCE ? 'Yapısal seçicileri role/label/metne çevir; kalanlara "// yapısal: <neden>" yaz' : undefined);
+    if (profil.gerekcesizYapisal.length) {
+      bulgu('bilgi', 'test-standards §5.2', `Gerekçesiz yapısal seçici (${profil.gerekcesizYapisal.length})`, profil.gerekcesizYapisal.slice(0, 5).join(', '),
+        'Satırın üstüne ya da sonuna "// yapısal: <neden>" yaz');
+    }
   }
 
   // --- step tanımları: kopya ve kullanılmayan

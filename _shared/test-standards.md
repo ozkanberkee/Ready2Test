@@ -729,6 +729,20 @@ bulunamıyorsa verilir. Legacy (Twig/jQuery) markup'ta `getByRole` mümkün değ
 - XPath
 - Üretilmiş/hash'li class isimleri: `.css-1x2y3z`, `.MuiButton-root-284`
 - `nth-child` bazlı konum seçicileri (liste elemanları için `filter({ hasText })` kullanılır)
+- **Görünüm (stil) sınıfları:** `.text-red-600`, `.bg-white`, `.flex`, `.p-4`, `.btn-primary` gibi Tailwind/Bootstrap
+  yardımcı sınıfları. Tasarım değişince anlam değişmeden kaybolurlar. ESLint şablonu page object ve bileşenlerde
+  engeller. Alan hatası gibi öğeler için önce `getByRole('alert')`, `aria-describedby` / `aria-invalid` ilişkisi ya da
+  hata metni kullanılır.
+
+**Yapısal seçici (son çare, gerekçeli ve bütçeli):** yalnızca etiket adıyla başlayıp metin ya da çocukla daraltılan
+seçiciler (`locator('div').filter({ has: … }).last()`, `locator('span').filter({ hasText })`). Rol, etiket, metin ve
+anlamlı öznitelik denenmeden kullanılmaz. Kullanılırsa satırına `// yapısal: <neden>` yazılır (ör. "ekranda başlık
+rolü yok, durum etiketi başlıkla aynı kapta"). Hub denetimi locator profilini çıkarır. Yapısal seçicilerin tüm
+locator'lara oranı %25'i geçerse uyarı verir: bu, ekranın test edilebilirlik sorunudur ve dev ekibine `data-testid`
+/ erişilebilir isim talebi olarak raporlanır.
+
+**Bir step tek katmanda çalışır.** Aynı Gherkin cümlesi parametreye göre bir arayüzden, bir doğrudan HTTP ile
+çalışmaz. Arayüzde seçilemeyen geçersiz değer (ör. listede olmayan durum) ayrı bir `@layer:api` cümlesiyle yazılır.
 
 **Stabil locator bulunamadığında:** senaryo kırılgan bir seçici ile yazılmaz. Plan taslağında `@blocked` tag'i ve şu not ile sunulur: *"Bu senaryo için stabil locator yok — dev ekibinden `data-testid` eklenmesi gerekiyor."*
 
@@ -745,6 +759,9 @@ await expect(page.getByRole('alert')).toHaveText('Sipariş oluşturuldu');
 
 - `waitForTimeout` her koşulda yasaktır. ESLint (`eslint-plugin-playwright`) ile engellenir.
 - Assertion'lar `expect(locator)` formunda yazılır; anlık okuma + `expect(boolean)` kombinasyonu retry yapmaz, kullanılmaz.
+- **Red, "başarı yok" ile doğrulanmaz.** Bir işlemin reddedildiği; hata mesajı, hatalı alan ya da hata gövdesi
+  (şemasıyla) doğrulanarak gösterilir. Ayrıca durumun değişmediği kontrol edilir. Yalnızca başarı mesajının
+  yokluğuna bakmak; sayfa hiç yüklenmediğinde, oturum düştüğünde ya da başka bir hata olduğunda da geçer.
 - **Arka planda istek atan eylemler (ajax toplu işlem, satır içi kaydetme, modal onayı) yanıtı beklenmeden doğrulanmaz.**
   Bekleme eylemden *önce* kurulur (`const yanit = page.waitForResponse(<uç eşleşmesi>); await tikla(); await yanit;`)
   ya da uygulamanın tamamlanma sinyali (flash mesajı, satırın yenilenmesi) beklenir. Bu, özellikle "değişmedi"

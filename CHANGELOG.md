@@ -13,6 +13,25 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
 
+## 0.18.0 — 2026-12-02
+
+Bagisto pilot hub'ının kod incelemesinden (test kalitesi değerlendirmesi, `docs/vaka-calismasi.md`).
+
+- test-standards §5.2: görünüm (stil) sınıfları (`.text-red-600`, `.flex`, `.btn-primary` …) locator'da yasak; yapısal
+  seçici (`locator('div').filter(…).last()`) son çare, `// yapısal: <neden>` gerekçesiyle ve %25 bütçeyle; bütçe aşımı
+  ekranın test edilebilirlik sorunu olarak dev ekibine raporlanır. Bir step tek katmanda çalışır (parametreye göre
+  arayüz/HTTP arasında geçmez).
+- test-standards §5.3: red "başarı mesajı yok" ile doğrulanmaz; hata mesajı/alanı/gövdesi ve değişmeyen durum doğrulanır.
+- ESLint şablonu: page object, bileşen ve step dosyalarında stil sınıfına bağlı locator hata.
+- Yeni `_shared/tools/locator-profili.mjs`; hub-denetim locator profilini (role, etiket, metin, testid, öznitelik,
+  sınıf, stil, yapısal) raporlar, stil sınıfı yerlerini ve gerekçesiz yapısal seçicileri listeler, yapısal pay bütçeyi
+  aşarsa uyarır. Pilot hub'ında yapısal pay %28, deneme uygulaması hub'ında %1.
+
+**Hub'a etkisi**
+- ESLint config'i şablonla güncelle; stil sınıfına bağlı locator'ları değiştir.
+- Hub denetimindeki gerekçesiz yapısal seçicilere `// yapısal: <neden>` yaz ya da role/etiket/metne çevir.
+- "Doğrulama hatası" türü Then adımlarında hata mesajı ya da gövdesi doğrulanıyor mu kontrol et.
+
 ## 0.17.0 — 2026-12-02
 
 - **OpenAPI → zod** (20): yeni `_shared/tools/openapi-zod.mjs` (bağımlılıksız; YAML için hub'da `yaml`). OpenAPI 3.0/3.1

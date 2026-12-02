@@ -1,7 +1,7 @@
 {
   "name": "ready2test",
   "displayName": "Ready2Test",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "Bilgi tabanından BDD test üretimi ve ölçümü: project-onboarding, project-test, feature-test, hub-audit, test-heal, test panosu (playwright-bdd).",
   "author": {
     "name": "berke.ozkan"

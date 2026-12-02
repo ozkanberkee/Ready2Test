@@ -88,3 +88,24 @@ test('openapi: üretilmiş dosya yoksa ve spesifikasyon değiştiyse uyarır', a
   wf(join(hub, 'spec.json'), '{"openapi":"3.0.1","paths":{}}');
   assert.match(calistir(), /spesifikasyonun başka bir hâlinden/);
 });
+
+test('locator profili: stil sınıfı, yapısal seçici ve gerekçesi ayrılır', async () => {
+  const { seciciSinifi, locatorProfili } = await import('../locator-profili.mjs');
+  assert.equal(seciciSinifi('p.text-red-600'), 'stil');
+  assert.equal(seciciSinifi('div.flex'), 'stil');
+  assert.equal(seciciSinifi('div'), 'yapisal');
+  assert.equal(seciciSinifi('span:visible'), 'yapisal');
+  assert.equal(seciciSinifi('input[name="shipment[source]"]'), 'oznitelik');
+  assert.equal(seciciSinifi('#cp-selection-actions'), 'oznitelik');
+  assert.equal(seciciSinifi('div.row:not(.datagrid-head)'), 'sinif');
+  const p = locatorProfili([['a.ts', [
+    "page.getByRole('button', { name: 'Kaydet' });",
+    "page.locator('div').filter({ hasText: 'x' }); // yapısal: başlık rolü yok",
+    "page.locator('span').last();",
+    "page.locator('p.text-red-600');",
+  ].join('\n')]]);
+  assert.equal(p.sayim.role, 1);
+  assert.equal(p.sayim.yapisal, 2);
+  assert.deepEqual(p.gerekcesizYapisal, ['a.ts:3']);
+  assert.deepEqual(p.stil, ['a.ts:4']);
+});

@@ -106,6 +106,27 @@ Bulunan uygulama hatası adayları (Bagisto ekibine henüz bildirilmedi):
 | 4 | Bir sipariş durumunda başlıkta ham çeviri anahtarı | Şablon `pending_payment`, dil dosyası `pending-payment` |
 | 5–8 | Ödenmiş fatura "Pending"e çekilebiliyor; kısmen sevk edilmiş sipariş "Completed" oluyor; kapalı ayara rağmen yeniden sipariş; fatura maili tüm faturaları "gönderildi" işaretliyor | Onboarding'in **koddan** işaretlediği çelişkiler; canlı ortamda doğrulandı |
 
+**Testlerin kalitesi (koda bakarak, eleştirel):** Ne test edildiği güçlü: senaryolar iş dilinde ve kural kimliğiyle
+bağlı, olumsuz durumlar (yasak geçişler, geçersiz miktarlar, yetkisiz kullanıcı) ayrı ayrı yazılmış, her senaryo kendi
+verisini kuruyor, beklentiler gevşetilmemiş. Nasıl test edildiği orta seviyede:
+
+- **Locator'lar kırılgan.** Page object, bileşen ve step dosyalarındaki 50 locator'ın 24'ü role/metin tabanlı, 7'si anlamlı öznitelik; 14'ü
+  yapısal (`locator('div').filter(…).last()`), 1'i bir Tailwind stil sınıfı (`p.text-red-600`). Yapısal pay %28.
+  Bagisto'da `data-testid` olmaması bunun bir kısmını zorunlu kılıyor, ama bir kısmı rol ve etiketle yazılabilirdi.
+- **Kurulum uygulamanın iç form uçlarına bağlı.** Bagisto çekirdeğinde API olmadığı için sipariş/fatura kurulumu HTML
+  formlarına istek atıyor (CSRF jetonu sayfadan, flash mesajı HTML'den okunuyor). Çalışıyor ama uygulamanın iç
+  detayına sıkı bağlı.
+- **Bazı doğrulamalar zayıf.** Bir red adımı form uçlarında yalnızca "başarı mesajı yok"a bakıyordu; bir step ise
+  parametreye göre bazen arayüzden, bazen doğrudan HTTP ile çalışıyordu.
+- **Kapsam rakamı iyimser.** 34 madde "hedef repoda test edilmiş" diye kapsam dışı sayıldı; oysa Bagisto'nun kendi
+  testleri sahte mail/kuyrukla süreç içinde çalışıyor ve log/mail hatasını yakalamıyor.
+- **Maliyet.** Suite'i yazan ajan yaklaşık 100 dakika ve ~500 bin token harcadı; 61 otomatik test bir koşuda ~5 dakika
+  sürüyor; silinemeyen kayıtlar ortamda birikiyor.
+
+Bu değerlendirme 0.18.0'da kurala ve araca dönüştü: stil sınıfı ESLint'te hata; yapısal seçici yalnızca
+`// yapısal: <neden>` gerekçesiyle ve %25 bütçeyle (hub denetimi locator profilini çıkarıyor — deneme uygulamasının
+hub'ında yapısal pay %1, Bagisto'da %28); red "başarı yok" ile doğrulanamaz; bir step tek katmanda çalışır.
+
 Onboarding'in işaretlediği bir çelişki canlıda **üretilemedi**; bu, bilgi tabanının da yanılabildiğini ve canlı
 doğrulamanın neden gerekli olduğunu gösteriyor (geri bildirim kuralı olarak eklendi).
 
@@ -136,6 +157,8 @@ Onarım assertion, beklenen değer, timeout ve retry'a dokunamaz; yalnızca page
 - Pilot tek bir domain'de ve yerel bir Docker ortamında yapıldı; paylaşılan bir kurum test ortamında henüz denenmedi.
 - OpenAPI → zod üreticisi gerçek bir kurum API'sinde henüz kullanılmadı.
 - Bagisto bulguları bakımcılar tarafından doğrulanmadı; "aday" olarak okunmalı.
+- Üretilen UI testlerinin bakım maliyeti (kırılgan locator'lar, iç form uçlarına bağlı kurulum) henüz bir sürüm
+  yükseltmesiyle ölçülmedi; test onarımı bu maliyeti azaltır ama ortadan kaldırmaz.
 
 ## Öğrendiklerim
 

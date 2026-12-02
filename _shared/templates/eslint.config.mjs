@@ -38,6 +38,19 @@ const stepRules = [
   },
 ];
 
+/** Page object / bileşenlerde: locator görünüm (stil) sınıfına bağlanmaz (test-standards §5.2). */
+const STIL = String.raw`/\.(text|bg|border|p[xytrbl]?|m[xytrbl]?|w|h|gap|rounded|shadow|font|leading|justify|items)-[a-z0-9]|\.(flex|grid|hidden|block|btn)([^\w-]|$)/`;
+const locatorRules = [
+  {
+    selector: `CallExpression[callee.property.name='locator'] > Literal[value=${STIL}]`,
+    message: 'Locator görünüm (stil) sınıfına bağlanmaz — role/label/metin ya da anlamlı öznitelik kullan (test-standards §5.2).',
+  },
+  {
+    selector: `CallExpression[callee.property.name='locator'] > TemplateLiteral > TemplateElement[value.raw=${STIL}]`,
+    message: 'Locator görünüm (stil) sınıfına bağlanmaz — role/label/metin ya da anlamlı öznitelik kullan (test-standards §5.2).',
+  },
+];
+
 export default tseslint.config(
   { ignores: ['node_modules/', '.features-gen/', 'playwright-report/', 'test-results/', 'reports/'] },
   ...tseslint.configs.recommended,
@@ -55,6 +68,10 @@ export default tseslint.config(
   },
   {
     files: ['steps/**/*.ts'],
-    rules: { 'no-restricted-syntax': ['error', ...stepRules] },
+    rules: { 'no-restricted-syntax': ['error', ...stepRules, ...locatorRules] },
+  },
+  {
+    files: ['lib/pages/**/*.ts', 'lib/components/**/*.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...locatorRules] },
   },
 );
