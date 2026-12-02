@@ -10,6 +10,7 @@
  * için tools/projects-dogrula.py kullanılır.
  */
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -225,6 +226,26 @@ for (const p of projeler) {
         if (!k.belirti) bulgu('uyari', 'test-standards §10.1', `${k.anahtar}: suite kapsamlı kayıtta belirti yok; kırıklar eşlenemez`, rel(kayitYolu));
       }
     }
+  }
+
+  // --- OpenAPI'den üretilen şemalar (test-standards §4.8): var mı, spesifikasyonun güncel hâlinden mi üretilmiş?
+  if (p.openapi) {
+    const specYol = p.openapi.startsWith('hub:') ? join(hub, p.openapi.slice(4)) : join(p.local_path ?? '', p.openapi);
+    const gen = join(td, 'lib', 'schemas', 'openapi.gen.ts');
+    if (!existsSync(specYol)) {
+      bulgu('hata', 'test-standards §4.8', `openapi spesifikasyonu bulunamadı: ${p.openapi}`, 'projects.yaml', 'Yolu düzelt (local_path\'e göre ya da hub: önekiyle)');
+    } else if (!existsSync(gen)) {
+      bulgu('uyari', 'test-standards §4.8', 'openapi tanımlı ama lib/schemas/openapi.gen.ts yok; yanıt şemaları elle mi yazılıyor?', p.test_dir, 'npm run schemas');
+    } else {
+      // Üretici ham spesifikasyon metninin sha256 özetini başlığa yazar (JSON ve YAML için aynı).
+      const ozet = createHash('sha256').update(oku(specYol)).digest('hex').slice(0, 16);
+      const dosyadaki = oku(gen).match(/sha256\): (\w+)/)?.[1];
+      if (dosyadaki !== ozet) {
+        bulgu('uyari', 'test-standards §4.8', `openapi.gen.ts spesifikasyonun başka bir hâlinden üretilmiş (dosyada ${dosyadaki ?? 'özet yok'}, güncel ${ozet})`, rel(gen),
+          'npm run schemas; diff\'i plan taslağına "şema değişikliği" olarak koy');
+      }
+    }
+    if (!/"schemas:kontrol"/.test(paket)) bulgu('bilgi', 'scaffold-bootstrap: API iskeleti', 'package.json\'da schemas:kontrol yok; CI sapmayı yakalamaz', p.test_dir, 'Script\'i ekle, CI\'da testten önce koştur');
   }
 
   // --- step tanımları: kopya ve kullanılmayan

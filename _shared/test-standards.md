@@ -506,6 +506,31 @@ için şema doğrulaması yapılır (§4.2'nin uygulama biçimi).
 - Hata yanıtları için ortak bir hata şeması (`ErrorEnvelopeSchema`) `api/errors.md`'den yazılır ve her red-case'de kullanılır.
 - Proje başka bir doğrulayıcı (ör. Ajv + JSON Schema) kullanıyorsa aynı kurallar onunla uygulanır; aynı hub'da iki doğrulayıcı kullanılmamalı.
 
+**Proje bir OpenAPI 3.x spesifikasyonu yayınlıyorsa** (`projects.yaml` → `openapi`) yanıt şemaları elle yazılmaz,
+spesifikasyondan üretilir:
+
+```bash
+node <skills>/_shared/tools/openapi-zod.mjs <local_path>/<openapi> --out lib/schemas/openapi.gen.ts            # üret
+node <skills>/_shared/tools/openapi-zod.mjs <local_path>/<openapi> --out lib/schemas/openapi.gen.ts --kontrol  # sapma
+```
+
+1. `openapi.gen.ts` elle düzenlenmez; her bileşen için `<Ad>Schema` + `type <Ad>`, ayrıca `yanitSemasi("GET /orders/{id}",
+   durum)` üretir. Servis katmanı yanıtı bununla doğrular; ek iş kuralı (ör. `status` yalnızca `Created` olabilir)
+   senaryonun Then adımında ayrı yazılır, üretilen şemaya eklenmez.
+2. **Belgelenmemiş yanıt bir bulgudur:** 2xx bir yanıtın durum kodu için şema yoksa (spesifikasyon o kodu ya da JSON
+   gövdeyi tanımlamıyor) doğrulama sessizce atlanmaz; senaryo kırmızıdır ve "spesifikasyonda yok" diye raporlanır.
+   4xx/5xx için şema yoksa ortak hata şeması (`ErrorEnvelopeSchema`) kullanılır.
+3. **Esnek / sıkı:** varsayılan, OpenAPI'nin kendi varsayılanı gibi belgelenmemiş alana izin verir. `--siki` ile
+   üretmek belgelenmemiş alanı da hata sayar; spesifikasyon sözleşme olarak kullanılıyorsa (dış tüketicili API) seçilir,
+   karar plan taslağında yazılır.
+4. **Sapma:** `--kontrol` spesifikasyon ile üretilmiş dosya ayrıştıysa çıkış 1 verir; CI'da test işinden önce koşar.
+   Spesifikasyon değişince dosya yeniden üretilir ve diff'i plan taslağına "şema değişikliği" olarak girer — bir alanın
+   zorunluluğunu kaldıran ya da türünü değiştiren fark ilgili senaryoların GÜNCELLE adayıdır.
+5. Bilgi tabanı (`endpoints.md`, `states.md`) ile spesifikasyon çelişirse (ör. KB'de dört durum, spesifikasyonda üç)
+   beklenti tahmin edilmez: §1 kural 5'teki gibi çelişki olarak plana yazılır.
+6. Spesifikasyon yalnızca çalışan uygulamadan servis ediliyorsa (ör. `/api/docs.json`) hub'a indirilmiş kopyası
+   `lib/schemas/openapi.kaynak.json` olarak commit edilir ve indirildiği commit/sürüm başlığa not edilir.
+
 ```ts
 // lib/schemas/order.schema.ts
 export const OrderSchema = z.object({

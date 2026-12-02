@@ -64,6 +64,7 @@
           "type": "string",
           "minLength": 1
         },
+        "openapi": { "description": "OpenAPI 3.x spesifikasyonunun local_path'e göre yolu ya da hub: önekli hub yolu (test-standards §4.8)", "type": "string", "not": { "pattern": "^https?://" } },
         "test_db_env": { "description": "test-standards §7.1", "$ref": "#/$defs/envAdi" },
         "test_db_exec_env": { "description": "DB yalnızca konteyner içinden erişilebiliyorsa sorgu komutunu tutan env adı; varsayılan salt okunur (test-standards §7.1)", "$ref": "#/$defs/envAdi" },
         "a11y": {

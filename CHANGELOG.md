@@ -13,6 +13,28 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
 
+## 0.17.0 — 2026-12-02
+
+- **OpenAPI → zod** (20): yeni `_shared/tools/openapi-zod.mjs` (bağımlılıksız; YAML için hub'da `yaml`). OpenAPI 3.0/3.1
+  `components.schemas` → `<Ad>Schema` + `type <Ad>`; `yanitSemasi("GET /yol", durum)` ile yanıt şeması (tam kod → `2XX`
+  → `default`). Desteklenenler: `$ref` (döngüsel olanlar `z.lazy`), `allOf` / `oneOf` / `anyOf`, `const`, `enum`
+  (null dahil), 3.0 `nullable` ve 3.1 tip dizileri, sayı/metin/dizi sınırları, 3.0 boolean ve 3.1 sayısal
+  `exclusiveMinimum`, güvenilir biçimler (date-time, date, email, uuid, uri), `additionalProperties` (false → sıkı,
+  şema → `catchall`/`record`), `writeOnly` alanlar yanıtta isteğe bağlı, `components.responses` ve `+json` içerik türleri.
+  `--siki` belgelenmemiş alanı reddeder; `--kontrol` sapmayı CI'da yakalar (çıkış 1). Doğrulama: Swagger Petstore
+  spesifikasyonundan üretilen şemalar canlı Petstore yanıtlarını geçerli buldu; kenar durum fikstürü (16 durum: geçerli
+  veri geçer, her bozulma reddedilir) zod 3.25 ve zod 4.6 ile aynı sonucu verdi; `tsc --strict` temiz.
+- test-standards §4.8: spesifikasyon varsa yanıt şeması elle yazılmaz; belgelenmemiş 2xx yanıt bulgudur; esnek/sıkı
+  kararı plana yazılır; KB–spesifikasyon farkı çelişkidir; yalnızca uygulamadan servis edilen spesifikasyonun hub kopyası.
+- `projects.yaml` → `openapi` (şema dahil); scaffold API iskeletinde `schemas` / `schemas:kontrol` script'leri.
+- hub-denetim: `openapi` tanımlıyken üretilmiş dosya yok ya da spesifikasyonun başka bir hâlinden üretilmişse uyarır.
+- project-onboarding: spesifikasyonun yeri ve kaynağı `api/index.md`'ye; Output alanı şemayı kopyalamaz, işaret eder.
+- feature-test: dal spesifikasyonu değiştiriyorsa dal hâlinden üretip farkı "şema değişikliği" olarak plana koyar.
+
+**Hub'a etkisi**
+- API projesinde OpenAPI spesifikasyonu varsa: `projects.yaml`'a `openapi` ekle, `lib/schemas/openapi.gen.ts` üret ve elle
+  yazılmış yanıt şemalarını üretilenlerle değiştir (farklar çelişki adayıdır), `schemas:kontrol`'ü CI'a ekle.
+
 ## 0.16.0 — 2026-12-02
 
 Bagisto 2.5.0 açık kaynak pilotunun bulguları (satış domain'i, 71 senaryo; uygulamada 8 hata bulundu, onboarding'in

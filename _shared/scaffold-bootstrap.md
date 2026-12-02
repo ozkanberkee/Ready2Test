@@ -23,6 +23,7 @@ Opsiyonel (UI-ağırlıklı projeler için, bkz. `test-standards.md`):
 | `ui_panel: <ad>` | Projenin `knowledge/ui/<ad>/` klasörü (ör. `admin`) — bir repo birden çok panel barındırıyorsa | §1 UI, §5.1 |
 | `async_trigger` | Job/consumer tetikleme komut şablonu, örn. `docker compose exec app {command}` ya da `kubectl exec -n <ns> deploy/<app> -- {command}`; `{command}` projenin iş/kuyruk komutudur (ör. Laravel `php artisan queue:work --once`, Symfony `php bin/console messenger:consume <kuyruk> --limit=1`, Rails `bin/rails solid_queue:start`, Celery `celery -A <app> call <task>`, Node `npm run job -- <ad>`). Değer yerine env var adı da olabilir | §6.1 |
 | `build_probe` | Test ortamının çalıştırdığı commit'i veren uç, ör. `{ path: /version, field: commit }` — feature-test ortamın dalı çalıştırdığını bununla doğrular | feature-test Adım 7.5 |
+| `openapi` | Hedef repodaki OpenAPI 3.x spesifikasyonunun `local_path`'e göre yolu (ör. `docs/openapi.yaml`); yanıt şemaları buradan üretilir. Spesifikasyon yalnızca uygulamadan servis ediliyorsa hub'daki kopyanın yolu (`hub:` önekiyle, ör. `hub:tests/x/lib/schemas/openapi.kaynak.json`) | §4.8 |
 | `test_db_env` | Test DB bağlantı string'ini tutan env var adı (ör. `TEST_DATABASE_URL`) — değer asla yaml'a yazılmaz | §7.1 |
 | `test_db_exec_env` | DB yalnızca konteyner içinden erişilebiliyorsa sorgu komutunu tutan env var adı (ör. `TEST_DB_EXEC` = `docker exec <konteyner> mysql -N <db> -e`); varsayılan salt okunur | §7.1 |
 | `test_env_exclusive: true` | Test ortamı yalnızca bu hub'a ait; koşu başında tek seferlik ortam sıfırlamasına izin verir. Yalnızca kullanıcı açıkça söylerse yazılır | §7 kural 8 |
@@ -92,6 +93,10 @@ Test senaryoları **Gherkin (Given/When/Then)** olarak yazılır ve `playwright-
    - **API iskeleti** — kapsamda API senaryosu varsa (`test-standards.md` §4.4–§4.14), ilk API senaryosuyla birlikte:
      - Dev dependency: `zod`, `@faker-js/faker`, `nanoid` (proje başka bir şema doğrulayıcı kullanıyorsa onun yerine o).
      - `lib/clients/base.client.ts` (`BaseClient`), `lib/services/`, `lib/models/`, `lib/schemas/`, `lib/builders/`, `lib/flows/`.
+     - `openapi` tanımlıysa: `lib/schemas/openapi.gen.ts` `tools/openapi-zod.mjs` ile üretilir (elle şema yazılmaz);
+       `package.json`'a `"schemas": "node <skills>/_shared/tools/openapi-zod.mjs <spec> --out lib/schemas/openapi.gen.ts"`
+       ve `"schemas:kontrol": "… --kontrol"`; spesifikasyon YAML ise dev dependency `yaml`. CI'da test işinden önce
+       `npm run schemas:kontrol` koşar. `BaseClient` yanıtı `yanitSemasi(islem, durum)` ile doğrular (§4.8 kural 2).
      - `lib/support/curl.ts` — `recordCurl(ctx, headers)`: fixture'daki her `APIRequestContext`'i sarar, atılan her isteği `curl` adlı test eki olarak kaydeder; token/şifre değerlerini yer tutucuya çevirir. Panoda her API senaryosunun altındaki "İstek (curl)" bloğu bu eklerden üretilir (`test-board.md`).
      - `lib/support/env.ts` — `TEST_ENV` ile `.env.<ortam>` okur, yoksa `.env`'e düşer; zorunlu değişken eksikse ve prod hedefliyse durur.
      - `lib/support/api-auth.ts` + `lib/fixtures.ts`'te worker-scoped `api` context'i (token bir kez alınır, `extraHTTPHeaders`); cookie oturumlu panellerde mevcut `storageState` kullanılır.

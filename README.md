@@ -23,7 +23,7 @@ araçların birlikte kullanıldığı test standardına atıftır.
 | `evals/` | Değerlendirme protokolü: koşu ve değerlendirme oturumlarının ayrılması, ipucu sızdırmayan aktarım, puanlama. |
 | `hub-audit/` | Skill: bir test hub'ını standartlara göre denetler, öncelikli bulgu raporu üretir (salt okunur). |
 | `test-heal/` | Skill: UI değişikliğiyle kırılan testlerden yalnızca testin kendi hatası olanları kanıt ve onayla onarır; assertion'a dokunmaz, "sessiz yeşilleri" bulur. |
-| `_shared/tools/` | `hub-denetim.mjs` (statik hub denetimi), `kirik-siniflandir.mjs` (Playwright sonuçlarındaki kırıkları sınıflar ve gruplar), `izlenebilirlik.mjs` (bilgi tabanı maddesi → senaryo matrisi), `projects-dogrula.py` + `schemas/` (registry doğrulama). |
+| `_shared/tools/` | `hub-denetim.mjs` (statik hub denetimi), `kirik-siniflandir.mjs` (Playwright sonuçlarındaki kırıkları sınıflar ve gruplar), `izlenebilirlik.mjs` (bilgi tabanı maddesi → senaryo matrisi), `projects-dogrula.py` + `schemas/` (registry doğrulama), `openapi-zod.mjs` (OpenAPI 3.x → zod yanıt şemaları + sapma denetimi), `gherkin-anahtar.mjs` (TR+EN Gherkin anahtar sözcükleri), `surum.mjs` (kurulu sürüm). |
 | `_shared/test-board/` | Test panosu: senaryo kataloğu, koşu sonuçları, koşu karşılaştırması, kararsız test işareti, kapsama paneli. |
 | `_shared/templates/` | Hub şablonları: ortam ön kontrolü, kalan veri temizleyici (sweep), ESLint step kuralları, GitLab CI ve GitHub Actions. |
 

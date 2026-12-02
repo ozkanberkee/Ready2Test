@@ -132,6 +132,10 @@ projelerde API etkisidir). Dosya yoksa profili kodu tarayarak geçici
 **Yeni format (`knowledge/`) kullanılıyorsa:**
 1. `knowledge/index.md`'den domain listesini oku.
 2. Değişen dosya yollarını (`git diff --stat` çıktısı) her domain'in `knowledge/domains/<domain>/entities.md` ve `endpoints.md` dosyalarındaki dosya/modül referanslarıyla eşleştir.
+   Dal `projects.yaml` → `openapi` dosyasını değiştiriyorsa spesifikasyonun dal hâli `git show origin/<branch>:<openapi>`
+   ile geçici bir dosyaya alınır ve `openapi-zod.mjs` ile **dal koşusu için** üretilir; ana hâlinden üretilenle farkı
+   (eklenen/kaldırılan alan, zorunluluk, tür, durum kodu) plana "şema değişikliği" olarak yazılır ve etkilenen işlemler
+   senaryo adayıdır (test-standards §4.8 kural 4). Hub'daki `openapi.gen.ts` dal birleşene kadar ana hâlde kalır.
 3. Eşleşen her endpoint/entity için `overview.md`'deki Dependencies/External Integrations ve `endpoints.md`'deki Calls/Produces Events bilgisini çıkar.
 4. Etkilenen domainlerin knowledge dosyalarından senaryo adaylarını çıkar — hangi dosyadan ne çıkarılacağı için bkz. `../_shared/test-standards.md` §1.
 5. **UI eşlemesi (`knowledge/ui/` varsa):** değişen şablon (`*.twig`, `*.blade.php`, `*.html` vb.), panel JS'i

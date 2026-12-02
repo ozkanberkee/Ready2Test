@@ -175,6 +175,11 @@ Constraints / Persistence / Indexes (önemliyse).
 **endpoints.md** — her endpoint için bir bölüm: Method / Route / Purpose / Authentication / Permission
 / Input / Output / Business Rules / Calls / Produces Events / Consumes Events. Authentication detayını
 tekrar yazma — `api/authentication.md`'e referans ver (bkz. Token Optimization).
+Repoda bir OpenAPI 3.x spesifikasyonu varsa (`openapi.yaml|json`, `swagger/`, kod içi üretici — ör. l5-swagger,
+springdoc, NestJS `SwaggerModule`) yolu ve kaynağı `api/index.md`'ye yazılır: "elle yazılmış" mı, koddan mı üretiliyor,
+üretiliyorsa komutu. Output alanı şemayı kopyalamaz, `Output: bkz. OpenAPI #/components/schemas/Order` diye işaret eder.
+Spesifikasyon ile kodun döndürdüğü arasındaki fark (ör. spesifikasyonda zorunlu alan, kodda bazen boş) "Kesinlik"
+kural 4'e göre çelişki olarak yazılır.
 
 **workflows.md** — sadece business workflow'ları. Her workflow: Trigger / Flow / External Calls /
 Database Changes / Events / Failure Conditions.

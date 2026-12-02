@@ -71,3 +71,20 @@ test('bilinen-hatalar.json: kayıtta olmayan @bug anahtarı ve belirtisiz suite 
   assert.match(hub, /@bug:X-9 bilinen-hatalar\.json'da yok/);
   assert.match(hub, /X-1: suite kapsamlı kayıtta belirti yok/);
 });
+
+test('openapi: üretilmiş dosya yoksa ve spesifikasyon değiştiyse uyarır', async () => {
+  const { mkdtempSync: md, mkdirSync: mk, writeFileSync: wf, readFileSync: rf } = await import('node:fs');
+  const { execFileSync: ex } = await import('node:child_process');
+  const hub = md(join(tmpdir(), 'hub-oa-'));
+  const td = join(hub, 'tests', 'x');
+  mk(join(td, 'features'), { recursive: true }); mk(join(td, 'steps'), { recursive: true }); mk(join(td, 'lib', 'schemas'), { recursive: true });
+  wf(join(hub, 'spec.json'), '{"openapi":"3.0.0","paths":{}}');
+  wf(join(hub, 'projects.yaml'), ['projects:', '  - name: x', '    type: api', `    local_path: ${hub.replace(/\\/g, '/')}`, '    test_runner: playwright-bdd',
+    '    test_dir: tests/x', '    default_branch: main', '    test_env_url: http://localhost:1', '    scenario_language: tr', '    openapi: spec.json'].join('\n'));
+  const calistir = () => { const out = join(hub, 'r.json'); try { ex(process.execPath, [ARAC, hub, '--json', out], { stdio: 'pipe' }); } catch {} return rf(out, 'utf8'); };
+  assert.match(calistir(), /openapi.gen.ts yok/);
+  ex(process.execPath, [join(dirname(ARAC), 'openapi-zod.mjs'), join(hub, 'spec.json'), '--out', join(td, 'lib', 'schemas', 'openapi.gen.ts')], { stdio: 'pipe' });
+  assert.doesNotMatch(calistir(), /openapi\.gen\.ts (yok|spesifikasyonun başka)/);
+  wf(join(hub, 'spec.json'), '{"openapi":"3.0.1","paths":{}}');
+  assert.match(calistir(), /spesifikasyonun başka bir hâlinden/);
+});
