@@ -61,6 +61,11 @@ npm start         # http://localhost:3300
 Özellik dalı için: uygulamayı bir git deposu olarak başlatıp `git am ../branches/QA-101-siparis-iptal/*.patch`
 ile ayrı bir dala uygulayın.
 
+## Vaka çalışması
+
+Araç nasıl ölçüldü, ölçüm onu nasıl değiştirdi ve açık kaynak bir projede (Bagisto) ne buldu:
+[docs/vaka-calismasi.md](docs/vaka-calismasi.md).
+
 ## Lisans
 
 MIT — bkz. [LICENSE](LICENSE). Üçüncü taraf parçalar ve lisansları: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
