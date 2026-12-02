@@ -1,5 +1,5 @@
 /**
- * ŞABLON — Ready2Test/_shared/templates/sweep.ts → <hub>/<test_dir>/lib/support/sweep.ts
+ * ŞABLON — nobetci/_shared/templates/sweep.ts → <hub>/<test_dir>/lib/support/sweep.ts
  * Kalan test verisi temizleyici (test-standards §7 kural 9). `npm run sweep` → yalnızca listeler (kuru çalıştırma);
  * `npm run sweep -- --uygula` → siler.
  *

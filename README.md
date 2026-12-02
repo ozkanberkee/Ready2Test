@@ -1,4 +1,6 @@
-# Ready2Test
+# Nöbetçi
+
+**Testleriniz sizin yerinize nöbette.**
 
 > Çalışma sürüyor. Bu README geçici; ayrıntılı tanıtım ve vaka çalışması eklenecek.
 
@@ -29,7 +31,7 @@ araçların birlikte kullanıldığı test standardına atıftır.
 
 ## Kurulum
 
-Plugin olarak: `claude plugin marketplace add ozkanberkee/Ready2Test` ve `claude plugin install ready2test@ready2test`.
+Plugin olarak: `claude plugin marketplace add ozkanberkee/nobetci` ve `claude plugin install nobetci@nobetci`.
 Gereksinimler: Claude Code, Node.js 20+ (araçlar bağımlılıksızdır; hub'lar kendi `package.json`'ıyla kurulur),
 Python 3 + PyYAML + jsonschema (yalnızca `projects.yaml` doğrulaması için, isteğe bağlı).
 Geliştirme için: `./install.sh` (skill'leri `~/.claude/skills` altına bağlar). İkisinden birini kullanın.

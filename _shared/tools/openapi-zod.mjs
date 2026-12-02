@@ -193,7 +193,7 @@ export function uret(spec, { siki = false, kaynak = 'openapi', ozet = '' } = {})
   const { sira, dongusel } = sirala(bilesenler);
   const bag = { lazy: dongusel, siki };
   const satirlar = [
-    '// OTOMATİK ÜRETİLDİ — elle düzenleme. Ready2Test _shared/tools/openapi-zod.mjs',
+    '// OTOMATİK ÜRETİLDİ — elle düzenleme. Nöbetçi _shared/tools/openapi-zod.mjs',
     `// Kaynak: ${kaynak} · OpenAPI ${surum} · ${spec.info?.title ?? ''} ${spec.info?.version ?? ''}`.trimEnd(),
     `// Spesifikasyon özeti (sha256): ${ozet}`,
     `// Mod: ${siki ? 'sıkı (belgelenmemiş alan reddedilir)' : 'esnek (belgelenmemiş alana izin verilir)'}`,

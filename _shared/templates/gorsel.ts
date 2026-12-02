@@ -1,5 +1,5 @@
 /**
- * ŞABLON — Ready2Test/_shared/templates/gorsel.ts → <hub>/<test_dir>/lib/support/gorsel.ts
+ * ŞABLON — nobetci/_shared/templates/gorsel.ts → <hub>/<test_dir>/lib/support/gorsel.ts
  * Görsel regresyon (test-standards §15). `projects.yaml` → `gorsel` açıksa scaffold kurar.
  *
  * Kullanım (step katmanında):

@@ -9,7 +9,7 @@
 Zorunlu: `name`, `type` (`web`/`api`), `local_path`, `test_runner`, `test_dir`, `default_branch`, `test_env_url`, `scenario_language`.
 
 Resmi tanım: `schemas/projects.schema.json`. Skill `projects.yaml` oluştururken ilk satıra
-`# yaml-language-server: $schema=<Ready2Test yolu>/_shared/schemas/projects.schema.json` yazar (VS Code / IntelliJ
+`# yaml-language-server: $schema=<nobetci yolu>/_shared/schemas/projects.schema.json` yazar (VS Code / IntelliJ
 eksik ya da yanlış alanı anında gösterir). Her okumada dosya doğrulanır: `python <skills>/_shared/tools/projects-dogrula.py
 <hub>/projects.yaml` (PyYAML + jsonschema gerekir; yoksa aynı kurallar elle kontrol edilir). Geçersizse skill durur ve
 hataları gösterir — tahminle düzeltmez. Özellikle: `*_env` alanlarına değer değil env değişkeni ADI yazılır,
@@ -105,7 +105,7 @@ Test senaryoları **Gherkin (Given/When/Then)** olarak yazılır ve `playwright-
 
 ## Sürüm yükseltme
 
-Skill'in sürümü Ready2Test kökündeki `VERSION` dosyasındadır (kurulu sürüm: `node <skills>/_shared/tools/surum.mjs` —
+Skill'in sürümü Nöbetçi kökündeki `VERSION` dosyasındadır (kurulu sürüm: `node <skills>/_shared/tools/surum.mjs` —
 junction kurulumunda `<skills>/VERSION` yoktur). Hub kurulurken `projects.yaml`'a
 `ai_qa_skills_version: <VERSION>` yazılır. Mevcut bir hub'da çalışırken:
 

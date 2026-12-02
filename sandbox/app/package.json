@@ -7,7 +7,7 @@
     "seed": "node scripts/seed.js",
     "worker": "node scripts/worker.js"
   },
-  "description": "Ready2Test deneme uygulaması (sandbox)",
+  "description": "Nöbetçi deneme uygulaması (sandbox)",
   "dependencies": {
     "better-sqlite3": "^12.11.1",
     "ejs": "^7.0.2",

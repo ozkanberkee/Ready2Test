@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Hub denetimi — bir test hub'ını Ready2Test standartlarına göre statik olarak tarar (hiçbir şeyi değiştirmez,
+ * Hub denetimi — bir test hub'ını Nöbetçi standartlarına göre statik olarak tarar (hiçbir şeyi değiştirmez,
  * test koşmaz, ağa çıkmaz). hub-audit skill'i bunu çalıştırır, yargı gerektiren kontrolleri kendisi ekler.
  *
  *   node hub-denetim.mjs <hub> [--json rapor.json] [--karantina-gun 14]
@@ -66,7 +66,7 @@ const skillSurum = existsSync(join(SKILLS, 'VERSION')) ? oku(join(SKILLS, 'VERSI
 
 if (!oku(join(hub, 'projects.yaml')).includes('yaml-language-server: $schema=')) {
   bulgu('bilgi', 'scaffold-bootstrap: projects.yaml şeması', 'projects.yaml şema başlığı yok; editör alanları doğrulamıyor', 'projects.yaml',
-    'İlk satıra: # yaml-language-server: $schema=<Ready2Test>/_shared/schemas/projects.schema.json');
+    'İlk satıra: # yaml-language-server: $schema=<nobetci>/_shared/schemas/projects.schema.json');
 }
 const kar = (a, b) => a.split('.').map(Number).reduce((r, x, i) => r || x - (b.split('.').map(Number)[i] ?? 0), 0);
 if (!hubSurum) {

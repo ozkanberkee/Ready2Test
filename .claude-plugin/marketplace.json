@@ -1,12 +1,12 @@
 {
-  "name": "ready2test",
-  "description": "Ready2Test plugin'i (tek plugin, depo kökü)",
+  "name": "nobetci",
+  "description": "Nöbetçi plugin'i (tek plugin, depo kökü)",
   "owner": {
     "name": "berke.ozkan"
   },
   "plugins": [
     {
-      "name": "ready2test",
+      "name": "nobetci",
       "source": "./",
       "description": "Bilgi tabanından BDD test üretimi ve test hub'ı yönetimi"
     }

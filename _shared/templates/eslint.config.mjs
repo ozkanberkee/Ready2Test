@@ -1,4 +1,4 @@
-// ŞABLON — Ready2Test/_shared/templates/eslint.config.mjs → <hub>/<test_dir>/eslint.config.mjs
+// ŞABLON — nobetci/_shared/templates/eslint.config.mjs → <hub>/<test_dir>/eslint.config.mjs
 // test-standards §12 (kod kalitesi) + §4.13 / §5.4 (ince step'ler) kurallarını derleme zamanında zorlar.
 // Dev dependency: eslint, typescript-eslint, eslint-plugin-playwright.
 import tseslint from 'typescript-eslint';

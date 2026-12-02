@@ -1,6 +1,6 @@
 # Değişiklik günlüğü
 
-> 0.11.1 ve öncesi `ai-qa-skills` adlı gizli depoda geliştirildi; Ready2Test o deponun devamıdır (graphify kopyası hariç).
+> 0.11.1 ve öncesi `ai-qa-skills` adlı gizli depoda geliştirildi; Nöbetçi o deponun devamıdır (graphify kopyası hariç).
 
 Sürüm numarası `VERSION` dosyasındadır; her sürüm bir git etiketiyle (`v0.7.0`) işaretlidir.
 Hub'lar kendilerini kuran ya da en son güncelleyen sürümü `projects.yaml` → `ai_qa_skills_version` alanında tutar.
@@ -12,6 +12,18 @@ Her sürümdeki **Hub'a etkisi** bölümü, o sürümden önce kurulmuş bir hub
 Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişiklik minör sürümü artırır (0.x → 0.x+1);
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
+
+## 0.19.0 — 2026-12-02
+
+Projenin adı **Ready2Test** iken **Nöbetçi** oldu (teknik ad `nobetci`).
+
+- Plugin ve marketplace adı `ready2test` yerine `nobetci`. Kurulum: `claude plugin marketplace add ozkanberkee/nobetci`
+  ve `claude plugin install nobetci@nobetci`. Eski adla kurulmuş plugin kaldırılıp yeni adla kurulmalı.
+- GitHub deposu `ozkanberkee/nobetci`; `projects.schema.json` → `$id` yeni adresi gösterir.
+- Şablonlardaki ve araçlardaki köken yolları `nobetci/_shared/…` oldu.
+
+**Hub'a etkisi:** `projects.yaml` ilk satırındaki `$schema` yolu depo klasörünü gösteriyorsa ve klasör yeniden
+adlandırıldıysa yol güncellenir. Başka değişiklik gerekmez.
 
 ## 0.18.0 — 2026-12-02
 

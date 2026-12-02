@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/ozkanberkee/Ready2Test/_shared/schemas/projects.schema.json",
+  "$id": "https://github.com/ozkanberkee/nobetci/_shared/schemas/projects.schema.json",
   "title": "Test hub registry (projects.yaml)",
   "description": "project-test ve feature-test'in okuduğu hub kaydı. Alanların anlamı: _shared/scaffold-bootstrap.md → projects.yaml şeması.",
   "type": "object",
@@ -8,7 +8,7 @@
   "additionalProperties": false,
   "properties": {
     "ai_qa_skills_version": {
-      "description": "Hub'ı son kuran/güncelleyen Ready2Test sürümü (CHANGELOG.md). Yeni kurallar için hangi değişikliklerin uygulanacağını bu belirler.",
+      "description": "Hub'ı son kuran/güncelleyen Nöbetçi sürümü (CHANGELOG.md). Yeni kurallar için hangi değişikliklerin uygulanacağını bu belirler.",
       "type": "string",
       "pattern": "^\\d+\\.\\d+\\.\\d+$"
     },

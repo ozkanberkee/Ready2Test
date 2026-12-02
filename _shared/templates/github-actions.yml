@@ -1,4 +1,4 @@
-# ŞABLON — Ready2Test/_shared/templates/github-actions.yml → <hub>/.github/workflows/qa-hub.yml
+# ŞABLON — nobetci/_shared/templates/github-actions.yml → <hub>/.github/workflows/qa-hub.yml
 # Playwright + playwright-bdd hub'ını GitHub Actions'ta koşturur (gitlab-ci.yml'in karşılığı).
 # Değiştirilecek yerler: <PLAYWRIGHT_VERSION>, runs-on, cron, `env:` eşlemesi (# <ENV_MAP> bloğu).
 #

@@ -1,5 +1,5 @@
 /**
- * ŞABLON — Ready2Test/_shared/templates/a11y.ts → <hub>/<test_dir>/lib/support/a11y.ts
+ * ŞABLON — nobetci/_shared/templates/a11y.ts → <hub>/<test_dir>/lib/support/a11y.ts
  * Erişilebilirlik denetimi (test-standards §14). `projects.yaml` → `a11y` açıksa scaffold kurar.
  * Bağımlılık: `@axe-core/playwright` (dev dependency).
  *

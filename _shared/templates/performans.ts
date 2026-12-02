@@ -1,5 +1,5 @@
 /**
- * ŞABLON — Ready2Test/_shared/templates/performans.ts → <hub>/<test_dir>/lib/support/performans.ts
+ * ŞABLON — nobetci/_shared/templates/performans.ts → <hub>/<test_dir>/lib/support/performans.ts
  * Performans eşikleri (test-standards §16). `projects.yaml` → `performans` tanımlıysa scaffold kurar.
  *
  * Kurallar:

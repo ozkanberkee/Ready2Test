@@ -1,6 +1,6 @@
-# Vaka çalışması: Ready2Test
+# Vaka çalışması: Nöbetçi
 
-Ready2Test, bir yazılım projesinin kodundan bilgi tabanı çıkaran ve bu bilgi tabanından çalıştırılabilir BDD testleri
+Nöbetçi, bir yazılım projesinin kodundan bilgi tabanı çıkaran ve bu bilgi tabanından çalıştırılabilir BDD testleri
 (Gherkin + playwright-bdd) üreten Claude Code skill'leri ve araçlarıdır. Bu yazı aracın ne yaptığını değil, **ne kadar
 işe yaradığını nasıl ölçtüğümü** ve ölçümün aracı nasıl değiştirdiğini anlatıyor.
 
@@ -24,7 +24,7 @@ hızlandırabilir, ama iki tehlikesi var:
    güvenini en hızlı bitiren şey yanlış alarmdır.
 2. **Yeşile boyama.** Kırmızı bir testi "düzeltmenin" en kolay yolu beklentiyi gevşetmektir. Bu, hatayı gizler.
 
-Ready2Test'in tasarımı bu ikisine karşı kurulu: beklenti yalnızca bilgi tabanında açıkça yazan davranıştan türetilir,
+Nöbetçi'nin tasarımı bu ikisine karşı kurulu: beklenti yalnızca bilgi tabanında açıkça yazan davranıştan türetilir,
 her plan insan onayından geçer ve assertion gevşetmek kesin olarak yasaktır.
 
 ## Yaklaşım

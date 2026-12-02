@@ -5,7 +5,7 @@ import dotenv from 'dotenv';
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 /**
- * ŞABLON — Ready2Test/_shared/templates/preflight.ui.ts → <hub>/tests/lib/support/preflight.ts
+ * ŞABLON — nobetci/_shared/templates/preflight.ui.ts → <hub>/tests/lib/support/preflight.ts
  * Ortam ön kontrolü (Playwright globalSetup) — koşu başlamadan ortamın hazır olduğunu doğrular.
  * Hazır değilse testler hiç koşmaz; tek bir "Ortam hazır değil" mesajı ve düzeltme önerisi çıkar
  * (VPN kopması, yanlış URL, eksik değişken onlarca kırmızı test olarak görünmesin).
