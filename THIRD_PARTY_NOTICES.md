@@ -2,7 +2,7 @@
 
 ## @cucumber/gherkin — Gherkin anahtar sözcükleri
 
-`_shared/tools/gherkin-anahtar.mjs` içindeki İngilizce ve Türkçe anahtar sözcük listeleri
+`_shared/tools/gherkin-keys.mjs` içindeki İngilizce ve Türkçe anahtar sözcük listeleri
 `@cucumber/gherkin` 39.1.0 paketinin `gherkin-languages.json` dosyasından alınmıştır (https://github.com/cucumber/gherkin).
 
 ```

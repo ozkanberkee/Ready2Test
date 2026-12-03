@@ -11,7 +11,45 @@ Her sürümdeki **Hub'a etkisi** bölümü, o sürümden önce kurulmuş bir hub
 
 Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişiklik minör sürümü artırır (0.x → 0.x+1);
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
-`.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
+`.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/version.test.mjs` denetler).
+
+## 0.27.0 — 2026-12-03
+
+Kod dili İngilizce: Nöbetçi'nin kendi kodu ve ürettiği testler. Eski → yeni ad eşlemesi `docs/naming.md`'de.
+
+- Skill `orkestrator` → `orchestrator` (`/nobetci:orchestrator`; `--event`, `--headless`, `branch:`, `(project: …)`).
+  Eski `--olay` / `--basiz` biçimi bir sürüm boyunca kabul edilir.
+- Araçlar, şemalar, şablonlar ve klasörler İngilizce adlarla: `run-state`, `classify-failures`, `hub-check`,
+  `traceability`, `gherkin-keys`, `locator-profile`, `cost`, `version`, `validate-projects.py`, `evals/score.mjs`,
+  `_shared/orchestration/{policy,contract}.md`, `prices.json`, `task/result.schema.json`, `visual.ts`,
+  `performance.ts`, `orchestrator-*` CI şablonları, `kb-freshness.md`.
+- Koşu kaydı İngilizce: `runs/<run>/` (`state.json`, `decisions.jsonl`, `approvals.jsonl`, `tasks/`, `results/`,
+  `pending.md`, `report.md`), durumlar, aşamalar, geri bildirim türleri, kırık sınıfları, kural kimlikleri `R1`–`R18`,
+  run-state komutları ve bayrakları.
+- `projects.yaml`: `orchestration`, `visual`, `performance.page_ms`; `scenario_language` yeni hub'larda `en`.
+- Test standardı: Gherkin, step, page object, metot/dosya adları, etiketler ve mesajlar İngilizce; uygulamanın kendi
+  metni olduğu gibi kalır. Yapısal seçici gerekçesi `// structural: <reason>`.
+- Pano: kod ve veri anahtarları İngilizce (`knownBugs`, `coverage.json`), varsayılan `--lang en`; arayüz metni
+  sözlükte kalır.
+- Yeni `_shared/tools/migrate-hub.mjs <hub> [--dry-run]`: 0.27.0 öncesi hub'ı taşır (koşu klasörleri, dosya adları,
+  JSON anahtarları ve değerleri, `projects.yaml`, bilinen hatalar, a11y istisnaları, `kb-out-of-scope.json`, feature
+  etiketleri). Onay kayıtları geçerli kalır. İkinci çalıştırma hiçbir şey değiştirmez. Elle yapılacakları listeler.
+- Eski bayrak ve anahtarlar (`--siki`, `--kontrol`, `--bilinen`, `--kapsam-disi`, `kaynakCommit`, `yasak:`,
+  `hedefte-test:`, `// yapısal:`) bir minör sürüm boyunca okunur; çıktı her zaman İngilizcedir.
+
+### Hub'a etkisi
+
+1. `node <skills>/_shared/tools/migrate-hub.mjs <hub> --dry-run`, sonra bayraksız çalıştır; açık koşusu olan her dalda
+   (ör. `nobetci/<ticket>`) ayrıca.
+2. CI dosyasını yeni şablonla değiştir (`orchestrator-gitlab-ci.yml` / `orchestrator-github-actions.yml`); CI
+   değişkenleri `NOBETCI_EVENT`, `NOBETCI_BRANCH`, `NOBETCI_PROJECT`, `TARGET_REPO`, `TARGET_DIR`,
+   `TARGET_REPO_USER`, `TARGET_REPO_TOKEN`. Tetik çağrıları da yeni adlarla.
+3. Destek dosyaları: `gorsel.ts` → `visual.ts`, `performans.ts` → `performance.ts`, `a11y.ts`, `sweep.ts`,
+   `preflight.ui.ts`, `eslint.config.mjs` şablondan yeniden kopyalanır; `package.json` scriptleri `test:visual`,
+   `test:performance`, `schemas:check`; ortam değişkenleri `VISUAL_MAX_DIFF_PIXELS`, `PERF_REPEAT`, `A11Y_THRESHOLD`.
+4. Türkçe yazılmış suite İngilizceye tek seferde çevrilir (feature, step, page object, dosya adları) ve
+   `scenario_language: en` yapılır; ya da hub `tr` olarak tek dilli kalır. Karışık dilli hub oluşturulmaz.
+5. `ai_qa_skills_version: 0.27.0`.
 
 ## 0.26.0 — 2026-12-03
 

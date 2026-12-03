@@ -136,9 +136,9 @@ DOM'da hangi attribute'lar var (L) bakılır. Sonuç test-profile.md'ye "davran�
 
 **Kurallar:**
 
-1. **Bir dosya varsa, içindeki her madde ya bir senaryoya bağlanır ya da plana "kapsanmadı + gerekçe" olarak yazılır.** Sessizce atlanmaz. Bağlantı senaryonun `@kb:<kimlik>` etiketidir (§9); kullanıcının onayladığı "kapsanmadı + gerekçe" maddeleri `<test_dir>/kb-kapsam-disi.json`'a (`{"<kimlik>": "<gerekçe>"}`) yazılır. Böylece `tools/izlenebilirlik.mjs` her maddenin durumunu (kapsandı / kapsam dışı / açık) ölçebilir.
+1. **Bir dosya varsa, içindeki her madde ya bir senaryoya bağlanır ya da plana "kapsanmadı + gerekçe" olarak yazılır.** Sessizce atlanmaz. Bağlantı senaryonun `@kb:<kimlik>` etiketidir (§9); kullanıcının onayladığı "kapsanmadı + gerekçe" maddeleri `<test_dir>/kb-out-of-scope.json`'a (`{"<kimlik>": "<gerekçe>"}`) yazılır. Böylece `tools/traceability.mjs` her maddenin durumunu (kapsandı / kapsam dışı / açık) ölçebilir.
    Madde hedef repodaki kendi testleriyle zaten kapsanıyorsa (project-test Adım 5, "değişiklik gerekmez") gerekçe
-   `hedefte-test: <test dosyası>` önekiyle yazılır; araç bu maddeleri "hedefte test edildi" olarak ayrı sayar.
+   `tested-in-target: <test dosyası>` önekiyle yazılır; araç bu maddeleri "hedefte test edildi" olarak ayrı sayar.
 2. `rules.md`, `states.md` (Illegal Transitions) ve `workflows.md` (Failure Conditions) **negatif senaryo zorunluluğu** doğurur. Bu üçünden biri varken planda hiç red-case yoksa plan eksiktir.
 3. **Knowledge base stale görünüyorsa** (referans edilen endpoint kodda yok, dosya güncel değil) senaryo uydurulmaz — plan taslağına not düşülür. Knowledge base'e yazma yapılmaz; düzeltme ayrı bir `project-onboarding` refresh işidir.
 4. Knowledge base'te karşılığı olmayan bir davranış için senaryo üretilmez. Test, knowledge base'in kapsamını genişletmez.
@@ -292,6 +292,13 @@ Scenario Outline: Yasak durum geçişi reddedilir
 
 - **`Background` yalnızca gerçekten her senaryoda ortak olan ön koşul için** kullanılır.
 - **Dil tutarlılığı:** senaryo dili `projects.yaml`'daki `scenario_language` alanından okunur ve o proje için sabittir.
+  Yeni hub'larda `en`'dir.
+- **Kod dili İngilizce (0.27.0'dan itibaren).** Gherkin (`Feature`/`Scenario`/step metinleri), step tanımları,
+  page object ve fixture adları, metot ve değişken adları, assertion/hata mesajları, kod yorumları, dosya ve klasör
+  adları ile etiketler (`@visual`, `@performance`, `@kb:…`) İngilizce yazılır. Uygulamanın kendi metni (buton etiketi,
+  hata mesajı, seed verisi) olduğu gibi kalır: `getByRole('button', { name: 'Siparişi Ver' })` doğrudur. Plan
+  dosyaları, raporlar, onay soruları ve sohbet kullanıcının dilinde kalır. 0.27.0 öncesi yazılmış `scenario_language: tr`
+  hub'lar tek dilli kalır; karışık dilli bir hub oluşturulmaz — İngilizceye geçiş tüm suite için tek seferde yapılır.
 - **Kimlik bilgisi senaryoya yazılmaz.** Şifre, token, API anahtarı ve gerçek kullanıcı hesabı (e-posta/kullanıcı adı)
   `.feature` dosyasına, `Examples` tablosuna ya da step koduna yazılmaz — feature dosyaları commit edilir ve hub bir
   remote'a gittiğinde sızar. Senaryo rolü ya da hesap anahtarını yazar (`"seller1"`, `"admin"`, `"kısıtlı kullanıcı"`);
@@ -511,19 +518,19 @@ spesifikasyondan üretilir:
 
 ```bash
 node <skills>/_shared/tools/openapi-zod.mjs <local_path>/<openapi> --out lib/schemas/openapi.gen.ts            # üret
-node <skills>/_shared/tools/openapi-zod.mjs <local_path>/<openapi> --out lib/schemas/openapi.gen.ts --kontrol  # sapma
+node <skills>/_shared/tools/openapi-zod.mjs <local_path>/<openapi> --out lib/schemas/openapi.gen.ts --check  # sapma
 ```
 
-1. `openapi.gen.ts` elle düzenlenmez; her bileşen için `<Ad>Schema` + `type <Ad>`, ayrıca `yanitSemasi("GET /orders/{id}",
+1. `openapi.gen.ts` elle düzenlenmez; her bileşen için `<Ad>Schema` + `type <Ad>`, ayrıca `responseSchema("GET /orders/{id}",
    durum)` üretir. Servis katmanı yanıtı bununla doğrular; ek iş kuralı (ör. `status` yalnızca `Created` olabilir)
    senaryonun Then adımında ayrı yazılır, üretilen şemaya eklenmez.
 2. **Belgelenmemiş yanıt bir bulgudur:** 2xx bir yanıtın durum kodu için şema yoksa (spesifikasyon o kodu ya da JSON
    gövdeyi tanımlamıyor) doğrulama sessizce atlanmaz; senaryo kırmızıdır ve "spesifikasyonda yok" diye raporlanır.
    4xx/5xx için şema yoksa ortak hata şeması (`ErrorEnvelopeSchema`) kullanılır.
-3. **Esnek / sıkı:** varsayılan, OpenAPI'nin kendi varsayılanı gibi belgelenmemiş alana izin verir. `--siki` ile
+3. **Esnek / sıkı:** varsayılan, OpenAPI'nin kendi varsayılanı gibi belgelenmemiş alana izin verir. `--strict` ile
    üretmek belgelenmemiş alanı da hata sayar; spesifikasyon sözleşme olarak kullanılıyorsa (dış tüketicili API) seçilir,
    karar plan taslağında yazılır.
-4. **Sapma:** `--kontrol` spesifikasyon ile üretilmiş dosya ayrıştıysa çıkış 1 verir; CI'da test işinden önce koşar.
+4. **Sapma:** `--check` spesifikasyon ile üretilmiş dosya ayrıştıysa çıkış 1 verir; CI'da test işinden önce koşar.
    Spesifikasyon değişince dosya yeniden üretilir ve diff'i plan taslağına "şema değişikliği" olarak girer — bir alanın
    zorunluluğunu kaldıran ya da türünü değiştiren fark ilgili senaryoların GÜNCELLE adayıdır.
 5. Bilgi tabanı (`endpoints.md`, `states.md`) ile spesifikasyon çelişirse (ör. KB'de dört durum, spesifikasyonda üç)
@@ -736,7 +743,7 @@ bulunamıyorsa verilir. Legacy (Twig/jQuery) markup'ta `getByRole` mümkün değ
 
 **Yapısal seçici (son çare, gerekçeli ve bütçeli):** yalnızca etiket adıyla başlayıp metin ya da çocukla daraltılan
 seçiciler (`locator('div').filter({ has: … }).last()`, `locator('span').filter({ hasText })`). Rol, etiket, metin ve
-anlamlı öznitelik denenmeden kullanılmaz. Kullanılırsa satırına `// yapısal: <neden>` yazılır (ör. "ekranda başlık
+anlamlı öznitelik denenmeden kullanılmaz. Kullanılırsa satırına `// structural: <reason>` yazılır (0.27.0 öncesi `// yapısal:` da kabul edilir) (ör. "ekranda başlık
 rolü yok, durum etiketi başlıkla aynı kapta"). Hub denetimi locator profilini çıkarır. Yapısal seçicilerin tüm
 locator'lara oranı %25'i geçerse uyarı verir: bu, ekranın test edilebilirlik sorunudur ve dev ekibine `data-testid`
 / erişilebilir isim talebi olarak raporlanır.
@@ -858,8 +865,8 @@ push, toplu işlem) ve test ortamında cron/consumer kapalı olabiliyorsa:
 5. **Yaratılan kayıtlar temizlenir** — fixture teardown'da veya `afterEach`'te, API üzerinden. Temizlenemiyorsa (silme endpoint'i yok vb.) bu, senaryoda yorum olarak ve plan taslağında not olarak belirtilir.
 6. **Definition of done:** üretilen suite **arka arkaya iki kez** çalıştırıldığında yeşil kalmalıdır. E adımında bu doğrulanmadan senaryo "tamam" sayılmaz.
    Kırmızıların tamamı kullanıcının onayladığı **bilinen uygulama hatalarına** bağlıysa (§10.1 — `@bug:<KEY>` etiketi
-   ya da `bilinen-hatalar.json`'daki suite kapsamlı kayıt) ölçüt "iki ardışık koşuda **eşleşmeyen kırmızı yok**" olur:
-   `node <skills>/_shared/tools/kirik-siniflandir.mjs reports/results.json --bilinen <test_dir>/bilinen-hatalar.json`
+   ya da `known-bugs.json`'daki suite kapsamlı kayıt) ölçüt "iki ardışık koşuda **eşleşmeyen kırmızı yok**" olur:
+   `node <skills>/_shared/tools/classify-failures.mjs reports/results.json --known <test_dir>/known-bugs.json`
    her iki koşuda `eşleşmeyen kırmızı 0` vermelidir. Bu bir gevşetme değildir: kırmızılar koşulur ve görünür kalır;
    yalnızca "açıklanmamış kırmızı" sıfırlanır.
 7. Paralel çalıştırmada senaryolar birbirinin verisine dokunmaz. Global sayaç, paylaşılan test kullanıcısı, sabit sipariş numarası gibi paylaşılan mutable state kullanılmaz.
@@ -882,7 +889,7 @@ push, toplu işlem) ve test ortamında cron/consumer kapalı olabiliyorsa:
 9. **Yarıda kalan koşuların artıkları önekle temizlenir.** Koşu kesilirse (CI zaman aşımı, Ctrl+C) teardown çalışmaz ve
    `test-<runId>-…` önekli kayıtlar ortamda kalır (alanın biçimi küçük harfe izin vermiyorsa — ör. `^[A-Z0-9-]+$` SKU —
    `TEST-<RUNID>-…`; sweep öneki büyük/küçük harf duyarsız eşler). Hub'da `npm run sweep` bulunur (`templates/sweep.ts`): varsayılan
-   olarak yalnızca listeler, `--uygula` ile siler. Yalnızca hub'ın öneki ile eşleşen ve belirli bir yaştan (varsayılan
+   olarak yalnızca listeler, `--apply` ile siler. Yalnızca hub'ın öneki ile eşleşen ve belirli bir yaştan (varsayılan
    120 dk) eski kayıtlara dokunur, silme sırası `entities.md` ilişkilerinin tersidir, prod'da çalışmaz. Bu yüzden
    **unique alanlarla birlikte en az bir insan-okunur alan da önekli üretilir** (başlık, SKU, e-posta, externalRef):
    önek taşımayan bir kayıt sweep için görünmezdir. CI'da test işinden sonra `when: always` ile kuru çalıştırma
@@ -989,9 +996,9 @@ Her senaryo aşağıdaki tag'leri taşır. Tag'ler hem test seçimi hem izlenebi
 | `@blocked` | Stabil locator yoksa (§5.2) | Koşturulmaz, dev ekibinden aksiyon bekler |
 | `@cross-panel` + `@panel:<ad>` | Paneller arası akışlarda | §13 |
 | `@ui:<panel>` | `knowledge/ui/<panel>/` kaynaklı senaryolarda | Hangi panelin ekranı olduğu |
-| `@kb:<kimlik>` | Senaryo bir bilgi tabanı maddesinden türetildiyse (§1) — evet; birden çok olabilir | İzlenebilirlik: `<kapsam>/<dosya>/<başlık-slug>`, ör. `@kb:products/rules/r2-red-gerekçesi`, `@kb:orders/states/yasak:shipped->cancelled`. Kimlikler `tools/izlenebilirlik.mjs` envanterinden alınır, elle uydurulmaz |
+| `@kb:<kimlik>` | Senaryo bir bilgi tabanı maddesinden türetildiyse (§1) — evet; birden çok olabilir | İzlenebilirlik: `<kapsam>/<dosya>/<başlık-slug>`, ör. `@kb:products/rules/r2-red-gerekçesi`, `@kb:orders/states/yasak:shipped->cancelled`. Kimlikler `tools/traceability.mjs` envanterinden alınır, elle uydurulmaz |
 | `@a11y` | `projects.yaml` → `a11y` açıksa, her ekran için | §14 — erişilebilirlik denetimi (axe) |
-| `@gorsel` / `@performans` | `projects.yaml` → `gorsel` / `performans` tanımlıysa | §15 / §16 — varsayılan koşuya girmez |
+| `@visual` / `@performance` | `projects.yaml` → `visual` / `performance` tanımlıysa | §15 / §16 — varsayılan koşuya girmez |
 | `@bug:<KEY>` | Senaryo açık bir bug kaydı yüzünden kırmızıysa (ör. `@bug:PROJ-123`) | Koşulur ve kırmızı kalır; panoda kayda link olarak görünür. Bug kapanınca kaldırılır. Dış izleyici yoksa anahtar yerel kayıttandır (§10.1) |
 | `@seri` | Senaryo global bir ayarı ya da paylaşılan tekil kaynağı değiştiriyorsa (yönetim ayarı, kanal yapılandırması) | Ayrı, `workers: 1`'li `seri` projesinde koşar (gerekçe config'te yorumla); `@async` ile aynı kurulum kuralı (§6.1) |
 
@@ -1032,7 +1039,7 @@ Bu ya **gerçek bir bug**'dır, ya **hatalı bir beklenti**dir, ya da **knowledg
 **A ile B arasındaki gri bölge:** Olumlu bir assertion öğeyi hiç bulamıyorsa (`element(s) not found`) bu ya
 değişen bir locator'dır (A) ya da hiç gösterilmeyen bir mesajdır (B). Kanıt olmadan A sayılmaz: öğe aynı anlamla
 sayfada duruyor ve hedef repoda kancayı değiştiren commit bulunuyorsa A'dır; değilse B. Öğe bulunup metni farklıysa
-her zaman B'dir — metin bir gereksinimdir. Sınıflama aracı: `tools/kirik-siniflandir.mjs`; önceden yeşil testlerin
+her zaman B'dir — metin bir gereksinimdir. Sınıflama aracı: `tools/classify-failures.mjs`; önceden yeşil testlerin
 onarımı: `test-heal` skill'i.
 
 **Sessiz yeşil:** Olumsuz doğrulama (`not.toBeVisible`, `toBeHidden`, `toHaveCount(0)`) eski bir locator'la
@@ -1044,11 +1051,11 @@ beklenmeden yapılırsa da aynı şey olur (§5.3).
 
 **Kurulum kırığı:** Senaryo `Given` adımında (kurulum) kırıldıysa test, doğruladığı davranışa hiç ulaşmamıştır.
 Bu B sınıfı bir sonuç değildir; senaryonun beklentisi hakkında bir şey söylemez. Sebep ya test kodudur (A), ya ortamdır
-(§7.2 kural 6), ya da kurulumun kullandığı akışta bir uygulama hatasıdır. Sınıflama aracı bunu `kurulum` olarak ayırır;
+(§7.2 kural 6), ya da kurulumun kullandığı akışta bir uygulama hatasıdır. Sınıflama aracı bunu `setup` olarak ayırır;
 raporda "beklenti tutmadı" kırmızılarından ayrı listelenir.
 
 **Bilinen uygulama hataları kaydı:** Kullanıcının bug olarak kabul ettiği her bulgu bir anahtar alır. Dış izleyici
-(Jira, GitHub Issues) varsa anahtar oradandır; yoksa hub'da `<test_dir>/bilinen-hatalar.json` tutulur ve anahtar
+(Jira, GitHub Issues) varsa anahtar oradandır; yoksa hub'da `<test_dir>/known-bugs.json` tutulur ve anahtar
 yereldir (`<PROJE>-BUG-<n>`, sırayla, yeniden kullanılmaz):
 
 ```json
@@ -1058,7 +1065,7 @@ yereldir (`<PROJE>-BUG-<n>`, sırayla, yeniden kullanılmaz):
 
 - `kapsam: "senaryo"`: hata belirli senaryoları kırar; o senaryolar `@bug:<anahtar>` alır.
 - `kapsam: "suite"`: hata senaryoya bağlı değildir. Ör. uygulamadaki bir yarış durumu paralel koşuda her seferinde
-  başka bir senaryonun kurulumunu kırar. `belirti` kırık mesajıyla eşleşen bir düzenli ifadedir; sınıflama aracı ve
+  başka bir senaryonun kurulumunu kırar. `symptom` kırık mesajıyla eşleşen bir düzenli ifadedir; sınıflama aracı ve
   pano kırığı bu kayda bağlar.
 - `kapsam: "ortam"`: ortam kusurunun ortaya çıkardığı uygulama davranışı; ön kontrol maddesine işaret eder.
 
@@ -1078,7 +1085,7 @@ eklenir; "kırmızıyı açıklamak" için kayıt uydurulmaz.
 - **`@async` senaryolarda flaky oranı doğal olarak yüksektir.** Burada ilk bakılacak yer polling timeout'u değil, doğrulama yöntemidir — §6'daki 1. seçeneğe (gözlemlenebilir yan etki) geçmek genelde kalıcı çözümdür.
 - Flaky'nin kök sebebi neredeyse her zaman üçünden biridir: uygulamada gerçek bir race condition, kötü bir locator/bekleme, ya da izole olmayan test verisi (§7). Üçü de retry ile örtülmez.
 - **Uygulamadaki yarış durumu kanıtlandıysa** (log'da tekil anahtar çakışması, deadlock; kod kilitsiz sayaç
-  kullanıyor) bu flaky değil bir uygulama hatasıdır: `bilinen-hatalar.json`'a `kapsam: "suite"` kaydı olarak girer
+  kullanıyor) bu flaky değil bir uygulama hatasıdır: `known-bugs.json`'a `kapsam: "suite"` kaydı olarak girer
   (§10.1), etkilediği senaryolar karantinaya alınmaz ve suite `workers: 1`'e düşürülmez — ikisi de hatayı gizler.
   Bitti tanımı "eşleşmeyen kırmızı yok"tur (§7 kural 6).
 
@@ -1120,7 +1127,7 @@ görür) ve `knowledge/ui/cross-panel-flows.md` bu akışı tanımlıyorsa:
 
 ## 14. Erişilebilirlik (`@a11y`, isteğe bağlı)
 
-`projects.yaml` → `a11y` tanımlıysa uygulanır (`true` ya da `{ etiketler: [...], esik: serious|critical }`).
+`projects.yaml` → `a11y` tanımlıysa uygulanır (`true` ya da `{ tags: [...], threshold: serious|critical }`).
 
 1. **Kapsam:** `knowledge/ui/` içindeki her ekran için bir senaryo (Outline satırı da olur): ekran açılır, ekranın varsayılan
    durumunda denetlenir. Kullanıcıya hata/onay gösteren kritik durumlar (açık modal, form hata mesajları) varsa ayrıca
@@ -1129,40 +1136,40 @@ görür) ve `knowledge/ui/cross-panel-flows.md` bu akışı tanımlıyorsa:
 3. **Kırmızı ölçütü:** yalnızca eşik (varsayılan `serious`) ve üstü etkili ihlaller testi kırar; daha düşük etkiler testin
    `a11y` ek dosyasında raporlanır. Assertion mesajı kural, etki ve öğeleri listeler.
 4. **Sınıflandırma:** `@a11y` kırmızısı §10 B sınıfıdır (ürün hatası). Gevşetme yasağı burada da geçerlidir: eşik
-   düşürülmez, kural kapatılmaz. Kabul edilen bir ihlal yalnızca `<test_dir>/a11y-istisnalar.json`'a **seçiciyle**,
+   düşürülmez, kural kapatılmaz. Kabul edilen bir ihlal yalnızca `<test_dir>/a11y-exceptions.json`'a **seçiciyle**,
    gerekçe, onaylayan ve tarih ile yazılır (kuralı tümden kapatan istisna kabul edilmez); istisna listesi pano ve
    hub-audit'te görünür.
 5. **Konum:** `@a11y` senaryoları UI katmanındadır ama iş kuralı test etmez; `ui_primary: false` projelerde de yazılır.
    Ayrı bir feature dosyasında (`erisilebilirlik-ui.feature`) toplanır ki ayrı koşulabilsin (`--grep @a11y`).
 
-## 15. Görsel regresyon (`@gorsel`, isteğe bağlı)
+## 15. Görsel regresyon (`@visual`, isteğe bağlı)
 
-`projects.yaml` → `gorsel: true` ise uygulanır.
+`projects.yaml` → `visual: true` ise uygulanır.
 
 1. **Kapsam:** düzeni kararlı ve iş açısından önemli ekranlar (giriş, ana listeler, kritik formlar). Değişken içerik
    (tarih, saat, kimlik, run-scoped test verisi, sayaçlar) maskelenir; maskelenemeyen ekran görsel teste alınmaz.
-2. **Araç:** `expect(page).toHaveScreenshot` — `lib/support/gorsel.ts` (`templates/gorsel.ts`). Varsayılan **sıkı**:
+2. **Araç:** `expect(page).toHaveScreenshot` — `lib/support/visual.ts` (`templates/visual.ts`). Varsayılan **sıkı**:
    piksel toleransı yoktur (yalnızca Playwright'ın piksel başına renk eşiği). Oran toleransı (`maxDiffPixelRatio`) tam
    sayfada binlerce pikseli affeder ve küçük kaymaları kaçırır (sandbox'ta 2 piksellik dolgu değişikliği %1 toleransın
    altında kaldı); tolerans gerekiyorsa gerekçesiyle piksel sayısı olarak verilir.
 3. **Referans görüntü:** ilk kez ya da bilinçli bir tasarım değişikliğinden sonra yalnızca **kullanıcı onayıyla**
-   üretilir/güncellenir (`npm run test:gorsel -- --update-snapshots`). Kırmızı görsel testi yeşile döndürmek için
+   üretilir/güncellenir (`npm run test:visual -- --update-snapshots`). Kırmızı görsel testi yeşile döndürmek için
    referans güncellemek assertion gevşetmektir (§10 MUTLAK YASAK); fark önce `playwright show-report`'taki karşılaştırma
    görüntüsüyle insan tarafından incelenir. Referanslar hub'a commit edilir; platforma bağlıdır (`snapshotPathTemplate`
    `{platform}` içerir) ve üretildikleri ortamda (CI imajı) karşılaştırılır.
-4. **Koşu:** varsayılan koşuya girmez (`gorsel` projesi, `npm run test:gorsel`); CI'da gece işi olarak koşulur.
+4. **Koşu:** varsayılan koşuya girmez (`visual` projesi, `npm run test:visual`); CI'da gece işi olarak koşulur.
 
-## 16. Performans eşikleri (`@performans`, isteğe bağlı)
+## 16. Performans eşikleri (`@performance`, isteğe bağlı)
 
-`projects.yaml` → `performans: { api_p95_ms, sayfa_ms }` tanımlıysa uygulanır.
+`projects.yaml` → `performance: { api_p95_ms, page_ms }` tanımlıysa uygulanır.
 
 1. **Eşikler uydurulmaz:** `projects.yaml`'dan (ürün/SLA kararı) gelir ve senaryo metninde görünür
    ("p95 süresi 500 ms altındadır"). Eşik yoksa senaryo yazılmaz.
-2. **Ölçüm:** `lib/support/performans.ts` (`templates/performans.ts`) — bir ısınma isteğinden sonra N (varsayılan 10)
+2. **Ölçüm:** `lib/support/performance.ts` (`templates/performance.ts`) — bir ısınma isteğinden sonra N (varsayılan 10)
    sıralı ölçüm; eşik **p95**'e uygulanır, medyan ve örnekler teste ek dosya olarak yazılır (trend). Sayfa yükleme
    Navigation Timing ile ölçülür; sayfa page object'in açma metoduyla açılır (step'te URL yok).
 3. **Ortam:** yalnızca okuma istekleri, test ortamında; yük testi değildir. Paralel yük altında ölçülmez:
-   `performans` projesi `workers: 1`, varsayılan koşuya girmez (`npm run test:performans`).
+   `performance` projesi `workers: 1`, varsayılan koşuya girmez (`npm run test:performance`).
 4. **Sınıflandırma:** eşik aşımı §10 B'dir ama önce tekrarlanır; tek koşuda aşıp ikincide geçen ölçüm flaky
    sayılır (§11) ve ortam yükü araştırılır. Eşik yükseltmek ürün kararıdır, testin kararı değildir.
 

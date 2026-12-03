@@ -1,97 +1,97 @@
 /**
- * ŞABLON — nobetci/_shared/templates/sweep.ts → <hub>/<test_dir>/lib/support/sweep.ts
- * Kalan test verisi temizleyici (test-standards §7 kural 9). `npm run sweep` → yalnızca listeler (kuru çalıştırma);
- * `npm run sweep -- --uygula` → siler.
+ * TEMPLATE — nobetci/_shared/templates/sweep.ts → <hub>/<test_dir>/lib/support/sweep.ts
+ * Leftover test data cleaner (test-standards §7 rule 9). `npm run sweep` → only lists (dry run);
+ * `npm run sweep -- --apply` → deletes.
  *
- * Neden: senaryolar kendi kayıtlarını teardown'da siler, ama koşu yarıda kesilirse (CI zaman aşımı, Ctrl+C, çöken
- * worker) teardown çalışmaz ve `test-<runId>-…` önekli kayıtlar ortamda kalır. Ortamın tamamını sıfırlamak yasak
- * olduğu için (kural 8) artıklar yalnızca bu hub'ın önekiyle ve yaş sınırıyla bulunup silinir.
+ * Why: scenarios delete their own records in teardown, but when a run is cut short (CI timeout, Ctrl+C, a crashed
+ * worker) teardown does not run and records with the `test-<runId>-…` prefix stay in the environment. Resetting the
+ * whole environment is forbidden (rule 8), so leftovers are found and deleted only by this hub's prefix and an age limit.
  *
- * Güvenlik:
- *  - Yalnızca HUB.onek ile eşleşen kayıtlar aday olur; başka hiçbir kayda dokunulmaz.
- *  - HUB.enAzYasDakika'dan genç kayıtlar atlanır (şu an koşan başka bir koşunun verisi olabilir).
- *    Oluşturma zamanı bilinmeyen kayıt yalnızca `--yassiz` verilirse aday olur.
- *  - Ortam adı ya da adresi "prod" içeriyorsa hiçbir şey yapılmaz.
- *  - Sonuç reports/sweep.json'a yazılır (kayıt kimlikleri ve etiketleri; secret yok).
+ * Safety:
+ *  - Only records matching HUB.prefix are candidates; no other record is touched.
+ *  - Records younger than HUB.minAgeMinutes are skipped (they may belong to a run in progress).
+ *    A record with an unknown creation time is a candidate only with `--no-age`.
+ *  - Nothing is done when the environment name or address contains "prod".
+ *  - The result is written to reports/sweep.json (record ids and labels; no secrets).
  *
- * Hub'a özel kısım yalnızca HUB.temizleyiciler'dir: her kayıt türü (sipariş, ürün, müşteri…) için hub'ın mevcut
- * servis / test-db yardımcılarıyla bir `bul` ve bir `sil` yazılır. Silme sırası entities.md ilişkilerinin TERSİdir
- * (önce sipariş, sonra ürün, en son müşteri) — liste bu sırayla yazılır.
+ * The only hub-specific part is HUB.cleaners: for every record type (order, product, customer…) a `find` and a
+ * `remove` written with the hub's existing service / test-db helpers. Deletion order is the REVERSE of the entities.md
+ * relations (order first, then product, customer last) — the list is written in that order.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 
-export type Kayit = {
-  /** Silme çağrısının kullanacağı kimlik (id, IBAN, …). */
-  kimlik: string;
-  /** Önekin arandığı insan-okunur alan (başlık, SKU, e-posta, externalRef …). */
-  etiket: string;
-  olusturma?: Date;
+export type LeftoverRecord = {
+  /** Id the delete call uses (id, IBAN, …). */
+  id: string;
+  /** Human-readable field searched for the prefix (title, SKU, e-mail, externalRef …). */
+  label: string;
+  created?: Date;
 };
 
-export type Temizleyici = {
-  ad: string;
-  bul(): Promise<Kayit[]>;
-  sil(kayit: Kayit): Promise<void>;
+export type Cleaner = {
+  name: string;
+  find(): Promise<LeftoverRecord[]>;
+  remove(record: LeftoverRecord): Promise<void>;
 };
 
 const HUB = {
-  /** test-standards §4.7: unique alanlar `test-${runId}-${nanoid(8)}` biçiminde üretilir. */
-  onek: /^test-/i, // büyük harf zorunlu alanlar (SKU) için TEST-… de eşleşir
-  enAzYasDakika: 120,
-  /** Silme sırasıyla: bağımlı kayıtlar önce. Örnek:
-   *  { ad: 'sipariş', bul: () => testDb.siparisler(), sil: (k) => testDb.siparisSil(k.kimlik) }, */
-  temizleyiciler: [] as Temizleyici[],
+  /** test-standards §4.7: unique fields are generated as `test-${runId}-${nanoid(8)}`. */
+  prefix: /^test-/i, // also matches TEST-… for fields that must be upper case (SKU)
+  minAgeMinutes: 120,
+  /** In deletion order: dependent records first. Example:
+   *  { name: 'order', find: () => testDb.orders(), remove: (r) => testDb.deleteOrder(r.id) }, */
+  cleaners: [] as Cleaner[],
 };
 
-function prodMu(): boolean {
-  const ad = process.env.TEST_ENV ?? 'test';
-  const adres = process.env.API_BASE_URL ?? process.env.TEST_ENV_BASE_URL ?? '';
-  return /prod/i.test(ad) || /prod/i.test(adres);
+function isProd(): boolean {
+  const name = process.env.TEST_ENV ?? 'test';
+  const url = process.env.API_BASE_URL ?? process.env.TEST_ENV_BASE_URL ?? '';
+  return /prod/i.test(name) || /prod/i.test(url);
 }
 
 export async function sweep(
-  arg: string[] = process.argv.slice(2),
-  temizleyiciler: Temizleyici[] = HUB.temizleyiciler,
+  args: string[] = process.argv.slice(2),
+  cleaners: Cleaner[] = HUB.cleaners,
 ): Promise<number> {
-  const uygula = arg.includes('--uygula');
-  const yassiz = arg.includes('--yassiz');
-  if (prodMu()) {
-    console.error('Ortam prod görünüyor — sweep çalıştırılmadı.');
+  const apply = args.includes('--apply');
+  const noAge = args.includes('--no-age');
+  if (isProd()) {
+    console.error('The environment looks like prod — sweep did not run.');
     return 2;
   }
-  const sinir = Date.now() - HUB.enAzYasDakika * 60_000;
-  const rapor: { at: string; uygula: boolean; turler: Record<string, { aday: number; silinen: number; hata: string[] }> } =
-    { at: new Date().toISOString(), uygula, turler: {} };
+  const cutoff = Date.now() - HUB.minAgeMinutes * 60_000;
+  const report: { at: string; apply: boolean; types: Record<string, { candidates: number; deleted: number; errors: string[] }> } =
+    { at: new Date().toISOString(), apply, types: {} };
 
-  for (const t of temizleyiciler) {
-    const adaylar = (await t.bul()).filter((k) =>
-      HUB.onek.test(k.etiket) && (k.olusturma ? k.olusturma.getTime() < sinir : yassiz));
-    const sonuc = { aday: adaylar.length, silinen: 0, hata: [] as string[] };
-    for (const k of adaylar) {
-      console.log(`${uygula ? 'sil' : 'aday'}  ${t.ad}  ${k.kimlik}  ${k.etiket}`);
-      if (!uygula) continue;
+  for (const c of cleaners) {
+    const candidates = (await c.find()).filter((r) =>
+      HUB.prefix.test(r.label) && (r.created ? r.created.getTime() < cutoff : noAge));
+    const result = { candidates: candidates.length, deleted: 0, errors: [] as string[] };
+    for (const r of candidates) {
+      console.log(`${apply ? 'delete' : 'candidate'}  ${c.name}  ${r.id}  ${r.label}`);
+      if (!apply) continue;
       try {
-        await t.sil(k);
-        sonuc.silinen++;
+        await c.remove(r);
+        result.deleted++;
       } catch (e) {
-        sonuc.hata.push(`${k.kimlik}: ${(e as Error).message.split('\n')[0]}`);
+        result.errors.push(`${r.id}: ${(e as Error).message.split('\n')[0]}`);
       }
     }
-    rapor.turler[t.ad] = sonuc;
+    report.types[c.name] = result;
   }
 
   const out = path.resolve(process.cwd(), 'reports');
   fs.mkdirSync(out, { recursive: true });
-  fs.writeFileSync(path.join(out, 'sweep.json'), JSON.stringify(rapor, null, 2));
-  const toplam = Object.values(rapor.turler).reduce((a, s) => a + s.aday, 0);
-  console.log(uygula
-    ? `\n${toplam} aday, ${Object.values(rapor.turler).reduce((a, s) => a + s.silinen, 0)} silindi (reports/sweep.json).`
-    : `\n${toplam} aday bulundu. Silmek için: npm run sweep -- --uygula`);
-  return Object.values(rapor.turler).some((s) => s.hata.length) ? 1 : 0;
+  fs.writeFileSync(path.join(out, 'sweep.json'), JSON.stringify(report, null, 2));
+  const total = Object.values(report.types).reduce((a, s) => a + s.candidates, 0);
+  console.log(apply
+    ? `\n${total} candidates, ${Object.values(report.types).reduce((a, s) => a + s.deleted, 0)} deleted (reports/sweep.json).`
+    : `\n${total} candidates found. To delete: npm run sweep -- --apply`);
+  return Object.values(report.types).some((s) => s.errors.length) ? 1 : 0;
 }
 
-// `npx tsx lib/support/sweep.ts` ya da package.json: "sweep": "tsx lib/support/sweep.ts"
+// `npx tsx lib/support/sweep.ts` or package.json: "sweep": "tsx lib/support/sweep.ts"
 if (process.argv[1] && path.resolve(process.argv[1]).endsWith(path.join('support', 'sweep.ts'))) {
-  sweep().then((kod) => process.exit(kod));
+  sweep().then((code) => process.exit(code));
 }

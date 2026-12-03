@@ -1,42 +1,43 @@
-# ŞABLON — nobetci/_shared/templates/github-actions.yml → <hub>/.github/workflows/qa-hub.yml
-# Playwright + playwright-bdd hub'ını GitHub Actions'ta koşturur (gitlab-ci.yml'in karşılığı).
-# Değiştirilecek yerler: <PLAYWRIGHT_VERSION>, runs-on, cron, `env:` eşlemesi (# <ENV_MAP> bloğu).
+# TEMPLATE — nobetci/_shared/templates/github-actions.yml → <hub>/.github/workflows/qa-hub.yml
+# Runs a Playwright + playwright-bdd hub on GitHub Actions (the counterpart of gitlab-ci.yml).
+# Replace: <PLAYWRIGHT_VERSION>, runs-on, cron, the `env:` mapping (the # <ENV_MAP> block).
 #
-# Akış:  doctor (ortam ön kontrolü)  →  test (tam ya da etiket filtreli)  →  sweep (yarıda kalan veriyi LİSTELER)
-#  - doctor başarısızsa test hiç başlamaz: "Ortam hazır değil" + reports/preflight.json (test-standards §7.2).
-#  - sweep her zaman kuru çalışır (§7 kural 9); silme insan kararıdır. Ortam hub'a özelse (test_env_exclusive)
-#    `npm run sweep -- --uygula` yapılabilir.
+# Flow:  doctor (environment pre-check)  →  test (full or tag-filtered)  →  sweep (LISTS data left by cut runs)
+#  - If doctor fails, test never starts: "Environment not ready" + reports/preflight.json (test-standards §7.2).
+#  - sweep always runs dry (§7 rule 9); deleting is a human decision. When the env belongs to the hub
+#    (test_env_exclusive) `npm run sweep -- --apply` may be used.
 #
-# Gizli değerler: Settings → Secrets and variables → Actions.
-#  - Şifre, token, DB adresi → Secrets (loglarda maskelenir).  Adres, rol adı gibi gizli olmayanlar → Variables.
-#  - Actions secret'ları kendiliğinden ortam değişkeni olmaz; aşağıdaki `env:` bloğunda TEK TEK eşlenir.
-#    Blok tests/.env.example'dan üretilir: her değişken için yalnızca ad yazılır, değer asla. `toJSON(secrets)` ile
-#    hepsini .env'e dökmek kullanılmaz (gereksiz secret'ları da açar).
-#  - Depoda .env yoktur; dotenv dosya bulamazsa sessizce geçer, değerler bu eşlemeden okunur.
-#  - Fork'tan açılan PR'larda secret'lar verilmez; PR koşusu yalnızca aynı depodaki dallarda anlamlıdır.
+# Secrets: Settings → Secrets and variables → Actions.
+#  - Passwords, tokens, DB addresses → Secrets (masked in logs).  Non-secret values like addresses, role names → Variables.
+#  - Actions secrets do not become environment variables by themselves; they are mapped ONE BY ONE in the `env:` block
+#    below. The block is generated from tests/.env.example: only the name of each variable, never a value. Dumping all
+#    of them into .env with `toJSON(secrets)` is not used (it exposes unneeded secrets too).
+#  - There is no .env in the repo; when dotenv finds no file it passes silently and values come from this mapping.
+#  - PRs from forks get no secrets; a PR run only makes sense for branches in the same repo.
 #
-# Test ortamı iç ağdaysa GitHub'ın barındırdığı runner ona erişemez: self-hosted runner (DevOps'tan) kullanılır.
+# If the test environment is on an internal network, GitHub-hosted runners cannot reach it: use a self-hosted runner
+# (ask DevOps).
 #
-# Ne zaman koşar:
-#  - Zamanlanmış (cron): tam regresyon.
-#  - Elle (Actions → qa-hub → Run workflow): test_grep girdisiyle istenen etiket (ör. @smoke).
-#  - PR'da tests/ değiştiyse: yalnızca @smoke (hızlı geri bildirim).
+# When it runs:
+#  - Scheduled (cron): full regression.
+#  - By hand (Actions → qa-hub → Run workflow): the tag given in the test_grep input (e.g. @smoke).
+#  - On a PR that changed tests/: only @smoke (fast feedback).
 
 name: qa-hub
 
 on:
   schedule:
-    - cron: "0 3 * * 1-5"   # UTC; hafta içi her gece
+    - cron: "0 3 * * 1-5"   # UTC; every weekday night
   workflow_dispatch:
     inputs:
       test_grep:
-        description: "Etiket filtresi (boş = tümü; ör. @smoke, @domain:orders)"
+        description: "Tag filter (empty = all; e.g. @smoke, @domain:orders)"
         required: false
         default: ""
   pull_request:
     paths: ["tests/**"]
 
-# Paylaşılan test ortamında aynı anda iki koşu birbirinin verisine basmasın.
+# Two runs on a shared test environment must not step on each other's data.
 concurrency:
   group: qa-hub-${{ github.ref }}
   cancel-in-progress: false
@@ -46,17 +47,17 @@ permissions:
 
 env:
   TEST_DIR: tests
-  # Boşsa tüm senaryolar (playwright.config grepInvert'i @manual/@quarantine/@blocked'ı zaten dışarıda bırakır).
+  # Empty means all scenarios (playwright.config grepInvert already leaves out @manual/@quarantine/@blocked).
   TEST_GREP: ${{ github.event_name == 'pull_request' && '@smoke' || inputs.test_grep || '' }}
-  # <ENV_MAP> — tests/.env.example'daki her değişken; örnek:
+  # <ENV_MAP> — every variable in tests/.env.example; example:
   # TEST_ENV_BASE_URL: ${{ vars.TEST_ENV_BASE_URL }}
   # API_ADMIN_USER: ${{ vars.API_ADMIN_USER }}
   # API_ADMIN_PASS: ${{ secrets.API_ADMIN_PASS }}
 
 jobs:
   doctor:
-    runs-on: ubuntu-latest   # iç ağ için: [self-hosted, <etiket>]
-    # Kurulu @playwright/test sürümüyle AYNI olmalı (tests/package-lock.json) — tarayıcılar imajda hazır gelir.
+    runs-on: ubuntu-latest   # for the internal network: [self-hosted, <label>]
+    # Must be the SAME as the installed @playwright/test version (tests/package-lock.json) — browsers come with the image.
     container: mcr.microsoft.com/playwright:v<PLAYWRIGHT_VERSION>-noble
     defaults:
       run:
@@ -80,7 +81,7 @@ jobs:
 
   test:
     needs: doctor
-    runs-on: ubuntu-latest   # doctor ile aynı runner türü
+    runs-on: ubuntu-latest   # same runner type as doctor
     container: mcr.microsoft.com/playwright:v<PLAYWRIGHT_VERSION>-noble
     defaults:
       run:
@@ -96,7 +97,7 @@ jobs:
           key: npm-${{ hashFiles('tests/package-lock.json') }}
       - run: npm ci --no-audit --no-fund
       - run: npx bddgen
-      - name: Testler
+      - name: Tests
         run: |
           if [ -n "$TEST_GREP" ]; then
             npx playwright test --grep "$TEST_GREP"
@@ -106,7 +107,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rapor-${{ github.run_id }}
+          name: report-${{ github.run_id }}
           path: |
             tests/reports/
             tests/playwright-report/
@@ -115,7 +116,7 @@ jobs:
           if-no-files-found: ignore
 
   sweep:
-    needs: [doctor, test]   # needs.* yalnızca doğrudan bağımlılıkları görür
+    needs: [doctor, test]   # needs.* only sees direct dependencies
     if: always() && needs.doctor.result == 'success'
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v<PLAYWRIGHT_VERSION>-noble
@@ -129,7 +130,7 @@ jobs:
           path: ~/.npm
           key: npm-${{ hashFiles('tests/package-lock.json') }}
       - run: npm ci --no-audit --no-fund
-      - run: npm run sweep   # yalnızca listeler; reports/sweep.json
+      - run: npm run sweep   # only lists; reports/sweep.json
       - if: always()
         uses: actions/upload-artifact@v4
         with:

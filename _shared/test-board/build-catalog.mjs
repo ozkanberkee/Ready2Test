@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * Test panosu kataloğu üretir (bkz. _shared/test-board.md).
+ * Builds the test board catalog (see _shared/test-board.md).
  *
- * playwright-bdd'nin ürettiği `.features-gen/**\/*.spec.js` dosyalarından her senaryoyu (Outline satırları dahil)
- * adımlarıyla birlikte çıkarır. Senaryo kimliği `<feature uri>:<pickleLine>` — Gherkin'deki satır numarasıdır,
- * Outline'da her Examples satırı ayrı kimlik alır.
+ * Extracts every scenario (Outline rows included) with its steps from the `.features-gen/**\/*.spec.js` files that
+ * playwright-bdd generates. Scenario id is `<feature uri>:<pickleLine>` — the line number in the Gherkin file;
+ * every Examples row of an Outline gets its own id.
  *
- * Kullanım:
+ * Usage:
  *   node build-catalog.mjs <hub>/tests [--ticket PROJ-123] [--out catalog.json]
- *   (önce hub'da `npx bddgen` çalışmış olmalı)
+ *   (run `npx bddgen` in the hub first)
  */
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -16,7 +16,7 @@ import { join, relative } from 'node:path';
 const args = process.argv.slice(2);
 const testsDir = args[0];
 if (!testsDir) {
-  console.error('Kullanım: node build-catalog.mjs <hub>/tests [--ticket ID] [--out catalog.json]');
+  console.error('Usage: node build-catalog.mjs <hub>/tests [--ticket ID] [--out catalog.json]');
   process.exit(1);
 }
 const opt = (name) => {
@@ -39,27 +39,27 @@ const titleRe = /test(?:\.describe)?\((['"`])((?:\\.|(?!\1).)*)\1/;
 
 const scenarios = [];
 for (const file of walk(genDir).sort()) {
-  // CRLF'yi tolere et (Windows'ta core.autocrlf ile dönüşmüş dosyalar): aksi halde blok eşleşmez ve dosya sessizce atlanır.
+  // Tolerate CRLF (files converted by core.autocrlf on Windows): otherwise the block does not match and the file is skipped silently.
   const src = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
   const lines = src.split('\n');
-  const uriHam = src.match(/\$uri:\s*\[\(\{\}, use\) => use\((['"])(.+?)\1\)/)?.[2];
-  // Kimlik platformdan bağımsız olmalı: Windows'ta playwright-bdd 'features\\x.feature' yazar. Önce JS kaçışını çöz,
-  // sonra ayıracı '/' yap; aksi halde Windows'ta ve Linux CI'da aynı senaryo farklı kimlik alır.
-  const uri = uriHam && unescape(uriHam).replace(/\\/g, '/');
+  const rawUri = src.match(/\$uri:\s*\[\(\{\}, use\) => use\((['"])(.+?)\1\)/)?.[2];
+  // The id must not depend on the platform: on Windows playwright-bdd writes 'features\\x.feature'. Undo the JS escape
+  // first, then make the separator '/'; otherwise the same scenario gets different ids on Windows and in Linux CI.
+  const uri = rawUri && unescape(rawUri).replace(/\\/g, '/');
   const dataBlock = src.match(/const bddFileData = \[ \/\/ bdd-data-start\n([\s\S]*?)\n\]; \/\/ bdd-data-end/);
   if (!uri || !dataBlock) {
-    console.warn(`uyarı: ${relative(genDir, file)} okunamadı (${!uri ? '$uri' : 'bdd-data'} bulunamadı) — playwright-bdd çıktı biçimi değişmiş olabilir`);
+    console.warn(`warning: could not read ${relative(genDir, file)} (${!uri ? '$uri' : 'bdd-data'} not found) — the playwright-bdd output format may have changed`);
     continue;
   }
   const data = JSON.parse(`[${dataBlock[1].trim().replace(/,\s*$/, '')}]`);
   const featureTitle = unescape(lines.find((l) => /^test\.describe\(/.test(l))?.match(titleRe)?.[2] ?? uri);
-  const specRel = relative(genDir, file).split('\\').join('/'); // ör. features/x.feature.spec.js
+  const specRel = relative(genDir, file).split('\\').join('/'); // e.g. features/x.feature.spec.js
 
   for (const d of data) {
     const line = lines[d.pwTestLine - 1] ?? '';
     const indent = line.search(/\S/);
-    let title = unescape(line.match(titleRe)?.[2] ?? `satır ${d.pwTestLine}`);
-    // Outline: en yakın, daha az girintili test.describe başlığı (feature describe'ı hariç)
+    let title = unescape(line.match(titleRe)?.[2] ?? `line ${d.pwTestLine}`);
+    // Outline: the nearest less-indented test.describe title (not the feature describe)
     for (let i = d.pwTestLine - 2; i >= 0; i--) {
       const l = lines[i];
       const ind = l.search(/\S/);
@@ -84,4 +84,4 @@ for (const file of walk(genDir).sort()) {
 
 writeFileSync(out, JSON.stringify({ generatedAt: new Date().toISOString(), ticket: ticket ?? null, scenarios }, null, 0));
 const manual = scenarios.filter((s) => s.manual).length;
-console.log(`${scenarios.length} senaryo (${manual} @manual) → ${out}`);
+console.log(`${scenarios.length} scenarios (${manual} @manual) → ${out}`);

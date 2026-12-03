@@ -1,8 +1,8 @@
 {
   "name": "nobetci",
   "displayName": "Nöbetçi",
-  "version": "0.26.0",
-  "description": "Bilgi tabanından BDD test üretimi ve ölçümü: project-onboarding, project-test, feature-test, hub-audit, test-heal, orkestrator (karar veren ajan), test panosu (playwright-bdd).",
+  "version": "0.27.0",
+  "description": "BDD test generation and measurement from a knowledge base: project-onboarding, project-test, feature-test, hub-audit, test-heal, orchestrator (decision-making agent), test board (playwright-bdd).",
   "author": {
     "name": "berke.ozkan"
   },

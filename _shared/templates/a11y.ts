@@ -1,76 +1,77 @@
 /**
- * ŞABLON — nobetci/_shared/templates/a11y.ts → <hub>/<test_dir>/lib/support/a11y.ts
- * Erişilebilirlik denetimi (test-standards §14). `projects.yaml` → `a11y` açıksa scaffold kurar.
- * Bağımlılık: `@axe-core/playwright` (dev dependency).
+ * TEMPLATE — nobetci/_shared/templates/a11y.ts → <hub>/<test_dir>/lib/support/a11y.ts
+ * Accessibility check (test-standards §14). Installed by the scaffold when `projects.yaml` → `a11y` is on.
+ * Dependency: `@axe-core/playwright` (dev dependency).
  *
- * Kullanım (step katmanında — page object assertion içermez, §5.4):
- *   const sonuc = await erisilebilirlikDenetle(page, testInfo, { kapsam: '#main' });
- *   expect(sonuc.engelleyen, ozetle(sonuc.engelleyen)).toEqual([]);
+ * Usage (in the step layer — page objects hold no assertions, §5.4):
+ *   const result = await checkAccessibility(page, testInfo, { scope: '#main' });
+ *   expect(result.blocking, summarise(result.blocking)).toEqual([]);
  *
- * Kurallar:
- *  - Yalnızca `esik` ve üstü etki (varsayılan: serious → serious + critical) testi kırar; daha düşük etkiler
- *    rapora eklenir (testInfo ek dosyası), kırmızı yapmaz.
- *  - İstisnalar yalnızca `<test_dir>/a11y-istisnalar.json` ile: { "<kural-id>": { "seçici": "<css>", "gerekçe": "…",
- *    "onaylayan": "<ad>", "tarih": "YYYY-MM-DD" } }. Seçicisi olmayan (kuralı tümden kapatan) istisna kabul edilmez.
- *  - Sayfanın etkileşimden sonraki durumu (açık modal, hata mesajı) ayrıca denetlenebilir; denetim her zaman
- *    senaryonun gösterdiği ekran durumunda yapılır.
+ * Rules:
+ *  - Only impacts at or above `threshold` (default: serious → serious + critical) fail the test; lower impacts are
+ *    added to the report (a testInfo attachment) and do not turn it red.
+ *  - Exceptions only through `<test_dir>/a11y-exceptions.json`: { "<rule-id>": { "selector": "<css>", "reason": "…",
+ *    "approved_by": "<name>", "date": "YYYY-MM-DD" } }. An exception without a selector (turning a rule off entirely) is
+ *    not accepted.
+ *  - The page state after an interaction (an open modal, an error message) can be checked separately; the check is
+ *    always made in the screen state the scenario shows.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page, TestInfo } from '@playwright/test';
 
-type Etki = 'minor' | 'moderate' | 'serious' | 'critical';
-const SIRA: Etki[] = ['minor', 'moderate', 'serious', 'critical'];
+type Impact = 'minor' | 'moderate' | 'serious' | 'critical';
+const ORDER: Impact[] = ['minor', 'moderate', 'serious', 'critical'];
 
-export type Ihlal = { kural: string; etki: Etki; aciklama: string; yardim: string; ogeler: string[] };
-export type A11ySonuc = { engelleyen: Ihlal[]; diger: Ihlal[]; istisnaUygulanan: string[] };
+export type Violation = { rule: string; impact: Impact; description: string; help: string; nodes: string[] };
+export type A11yResult = { blocking: Violation[]; other: Violation[]; exceptionsApplied: string[] };
 
-type Istisna = { seçici: string; gerekçe: string; onaylayan: string; tarih: string };
-const istisnaDosyasi = path.resolve(__dirname, '../../a11y-istisnalar.json');
+type Exception = { selector: string; reason: string; approved_by: string; date: string };
+const exceptionFile = path.resolve(__dirname, '../../a11y-exceptions.json');
 
-function istisnalar(): Record<string, Istisna> {
-  if (!fs.existsSync(istisnaDosyasi)) return {};
-  const ham = JSON.parse(fs.readFileSync(istisnaDosyasi, 'utf8')) as Record<string, Istisna>;
-  for (const [kural, ist] of Object.entries(ham)) {
-    if (!ist.seçici || !ist.gerekçe || !ist.onaylayan) {
-      throw new Error(`a11y-istisnalar.json: "${kural}" için seçici, gerekçe ve onaylayan zorunlu`);
+function exceptions(): Record<string, Exception> {
+  if (!fs.existsSync(exceptionFile)) return {};
+  const raw = JSON.parse(fs.readFileSync(exceptionFile, 'utf8')) as Record<string, Exception>;
+  for (const [rule, ex] of Object.entries(raw)) {
+    if (!ex.selector || !ex.reason || !ex.approved_by) {
+      throw new Error(`a11y-exceptions.json: "${rule}" needs selector, reason and approved_by`);
     }
   }
-  return ham;
+  return raw;
 }
 
-export async function erisilebilirlikDenetle(
+export async function checkAccessibility(
   page: Page,
   testInfo: TestInfo,
-  secenek: { kapsam?: string; etiketler?: string[]; esik?: Etki } = {},
-): Promise<A11ySonuc> {
-  const esik = secenek.esik ?? (process.env.A11Y_ESIK as Etki | undefined) ?? 'serious';
-  const ist = istisnalar();
-  let builder = new AxeBuilder({ page }).withTags(secenek.etiketler ?? ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
-  if (secenek.kapsam) builder = builder.include(secenek.kapsam);
-  for (const i of Object.values(ist)) builder = builder.exclude(i.seçici);
-  const sonuc = await builder.analyze();
+  options: { scope?: string; tags?: string[]; threshold?: Impact } = {},
+): Promise<A11yResult> {
+  const threshold = options.threshold ?? (process.env.A11Y_THRESHOLD as Impact | undefined) ?? 'serious';
+  const ex = exceptions();
+  let builder = new AxeBuilder({ page }).withTags(options.tags ?? ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
+  if (options.scope) builder = builder.include(options.scope);
+  for (const e of Object.values(ex)) builder = builder.exclude(e.selector);
+  const axe = await builder.analyze();
 
-  const ihlaller: Ihlal[] = sonuc.violations.map((v) => ({
-    kural: v.id,
-    etki: (v.impact ?? 'minor') as Etki,
-    aciklama: v.description,
-    yardim: v.helpUrl,
-    ogeler: v.nodes.map((n) => n.target.join(' ')).slice(0, 10),
+  const violations: Violation[] = axe.violations.map((v) => ({
+    rule: v.id,
+    impact: (v.impact ?? 'minor') as Impact,
+    description: v.description,
+    help: v.helpUrl,
+    nodes: v.nodes.map((n) => n.target.join(' ')).slice(0, 10),
   }));
-  const kirar = (i: Ihlal) => SIRA.indexOf(i.etki) >= SIRA.indexOf(esik);
-  const rapor: A11ySonuc = {
-    engelleyen: ihlaller.filter(kirar),
-    diger: ihlaller.filter((i) => !kirar(i)),
-    istisnaUygulanan: Object.keys(ist),
+  const blocks = (v: Violation) => ORDER.indexOf(v.impact) >= ORDER.indexOf(threshold);
+  const report: A11yResult = {
+    blocking: violations.filter(blocks),
+    other: violations.filter((v) => !blocks(v)),
+    exceptionsApplied: Object.keys(ex),
   };
-  await testInfo.attach('a11y', { body: JSON.stringify({ url: page.url(), esik, ...rapor }, null, 2), contentType: 'application/json' });
-  return rapor;
+  await testInfo.attach('a11y', { body: JSON.stringify({ url: page.url(), threshold, ...report }, null, 2), contentType: 'application/json' });
+  return report;
 }
 
-/** Assertion mesajı: kural, etki ve ilk öğeler — kırmızı testte neyin düzeltileceği okunur olsun. */
-export function ozetle(ihlaller: Ihlal[]): string {
-  if (!ihlaller.length) return 'erişilebilirlik ihlali yok';
-  return ihlaller.map((i) => `${i.etki} ${i.kural}: ${i.aciklama} → ${i.ogeler.slice(0, 3).join(', ')}`).join('\n');
+/** Assertion message: rule, impact and the first nodes — so a red test says what to fix. */
+export function summarise(violations: Violation[]): string {
+  if (!violations.length) return 'no accessibility violations';
+  return violations.map((v) => `${v.impact} ${v.rule}: ${v.description} → ${v.nodes.slice(0, 3).join(', ')}`).join('\n');
 }

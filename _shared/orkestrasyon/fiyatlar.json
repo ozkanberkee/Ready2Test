@@ -1,8 +1,0 @@
-{
-  "aciklama": "Anthropic API liste fiyatları, 1M token başına USD. maliyet-hesapla.mjs okur. Fiyat değişince tarih ile birlikte güncellenir. Abonelikle (CLAUDE_CODE_OAUTH_TOKEN) çalışırken bu tutarlar fatura değil, API karşılığıdır. Bedrock / Vertex fiyatları ayrıdır.",
-  "tarih": "2026-11-03",
-  "modeller": {
-    "claude-opus-5-5": { "girdi": 4, "cikti": 20, "onbellek_yazma_5dk": 5, "onbellek_yazma_1sa": 8, "onbellek_okuma": 0.2 },
-    "claude-sonnet-5-5": { "girdi": 2, "cikti": 10, "onbellek_yazma_5dk": 2.5, "onbellek_yazma_1sa": 4, "onbellek_okuma": 0.1 }
-  }
-}

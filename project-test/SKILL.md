@@ -21,16 +21,16 @@ Bu skill proje adına özel hiçbir mantık içermez — herhangi bir onboard ed
   - **Bir açıklama girilirse** → sadece o açıklamayla eşleşen domain(ler) kapsama alınır.
 - Registry: `<hub>/projects.yaml` (`<hub>` = `pwd`)
 
-**İşçi modu:** `orkestrator` bir görev dosyası verdiyse girdi o dosyanın `girdi` alanıdır (`proje`, `kapsam`) ve
-`../_shared/orkestrasyon/sozlesme.md` → "İşçi modu kuralları" ile `../_shared/test-plan-approval.md` → "İşçi modu"
-geçerlidir. Bu skill'e özgü eşlemeler: Adım 2'de kapsam belirsiz → `AskUserQuestion` yerine `kapsam-belirsiz` ve
-`sorular`'da domain listesi (ve "Tüm proje"); registry ya da bilgi tabanı eksik → `on-kosul-eksik`, `basarisiz`;
-Adım 1.6'da kapsamı etkileyen geride kalma → `kb-eski` (plan yine yazılır); stabil locator olmadığı için `@blocked`
-kalan her ekran → `locator-yok`.
+**İşçi modu:** `orchestrator` bir görev dosyası verdiyse girdi o dosyanın `input` alanıdır (`proje`, `scope`) ve
+`../_shared/orchestration/contract.md` → "İşçi modu kuralları" ile `../_shared/test-plan-approval.md` → "İşçi modu"
+geçerlidir. Bu skill'e özgü eşlemeler: Adım 2'de kapsam belirsiz → `AskUserQuestion` yerine `unclear-scope` ve
+`questions`'da domain listesi (ve "Tüm proje"); registry ya da bilgi tabanı eksik → `missing-precondition`, `failed`;
+Adım 1.6'da kapsamı etkileyen geride kalma → `kb-stale` (plan yine yazılır); stabil locator olmadığı için `@blocked`
+kalan her ekran → `locator-missing`.
 
 ## Ön koşullar
 
-- **Registry doğrulaması:** `<hub>/projects.yaml` varsa önce şemaya göre doğrula (`../_shared/scaffold-bootstrap.md` → `projects.yaml` şeması, `../_shared/tools/projects-dogrula.py`); geçersizse dur ve hataları göster.
+- **Registry doğrulaması:** `<hub>/projects.yaml` varsa önce şemaya göre doğrula (`../_shared/scaffold-bootstrap.md` → `projects.yaml` şeması, `../_shared/tools/validate-projects.py`); geçersizse dur ve hataları göster.
 - **Registry kontrolü:** `<hub>/projects.yaml` yoksa, bu dizin henüz hub olarak kurulmamış demektir. Kullanıcıya sor: "Bu dizini test hub'ı olarak mı kullanmak istiyorsun?" — evet ise boş bir `projects.yaml` iskeleti oluştur (şema ve opsiyonel UI alanları: `../_shared/scaffold-bootstrap.md` → `projects.yaml` şeması) ve ilk proje girdisini kullanıcıdan isteyerek doldur (en azından `local_path` gerekli). Proje adı verilip registry'de karşılığı bulunamazsa (registry zaten varsa) aynı şekilde yeni bir girdi eklemeyi teklif et — otomatik tahmin etme, `local_path` mutlaka kullanıcıdan alınır.
 - Hedef projenin knowledge base formatını tespit et:
   - **Yeni format**: `<local_path>/knowledge/index.md` var mı?
@@ -58,7 +58,7 @@ yoksa kodu tarayarak (manifest dosyaları, şablon/komponent klasörleri) profil
 
 ### 1.6 Bilgi tabanının güncelliğini kontrol et
 
-`../_shared/bilgi-tabani-guncelligi.md` → "Kontrol". Sonuç planın başına yazılır (güncel / N commit geride /
+`../_shared/kb-freshness.md` → "Kontrol". Sonuç planın başına yazılır (güncel / N commit geride /
 kapsamı etkileyen değişiklikler). Kapsam henüz belirlenmediyse kontrol Adım 2'den sonra domain eşlemesiyle tamamlanır.
 
 ### 2. Kapsamı belirle
@@ -85,13 +85,13 @@ Her kapsamdaki domain için:
    ekranın `<area>.md` bloğunu oku — Actions/Forms/Filters/Feedback/Async/Test data maddeleri §1 UI seviyesi
    tablosuna göre senaryo adayı olur. Projede `ui_primary: true` ise bu birincil kaynaktır (`test-standards.md`
    §2.1). Kapsamdaki ekranlara dokunan `ui/cross-panel-flows.md` akışlarını da aday olarak işaretle (§13).
-   `projects.yaml` → `a11y` açıksa kapsamdaki her ekran için bir `@a11y` senaryosu da adaydır (§14); `gorsel` açıksa
-   düzeni kararlı kritik ekranlar `@gorsel` (§15), `performans` tanımlıysa ana liste uçları ve sayfaları `@performans`
+   `projects.yaml` → `a11y` açıksa kapsamdaki her ekran için bir `@a11y` senaryosu da adaydır (§14); `visual` açıksa
+   düzeni kararlı kritik ekranlar `@visual` (§15), `performance` tanımlıysa ana liste uçları ve sayfaları `@performance`
    (§16, eşik yalnızca `projects.yaml`'dan) adaydır.
    Mevcut hub senaryolarından "liste görünür" tipinde olup aynı ekranın aksiyonlarını kapsamayanları
    **GÜNCELLE/YENİ** olarak işaretle — ekran yalnızca liste kontrolüyle "kapsandı" sayılmaz.
 4. Hub'daki mevcut `.feature` dosyalarını tara (`ls <hub>/<test_dir>/features/`) — bu domain'e ait hangi senaryoların zaten yazılı olduğunu belirle.
-   - İzlenebilirlik matrisini çıkar (`npx bddgen` sonrası katalog + `node ../_shared/tools/izlenebilirlik.mjs --kb <local_path>/knowledge --catalog <katalog> --kapsam-disi <test_dir>/kb-kapsam-disi.json`). **Açık** maddeler doğrudan YENİ adaylarıdır; sahipsiz `@kb` etiketleri (KB'de artık olmayan madde) GÜNCELLE adayıdır. Hub'da hiç `@kb` etiketi yoksa (eski hub) mevcut senaryoları maddelere eşleyip etiket eklemek tek bir GÜNCELLE maddesi olarak önerilir.
+   - İzlenebilirlik matrisini çıkar (`npx bddgen` sonrası katalog + `node ../_shared/tools/traceability.mjs --kb <local_path>/knowledge --catalog <katalog> --out-of-scope <test_dir>/kb-out-of-scope.json`). **Açık** maddeler doğrudan YENİ adaylarıdır; sahipsiz `@kb` etiketleri (KB'de artık olmayan madde) GÜNCELLE adayıdır. Hub'da hiç `@kb` etiketi yoksa (eski hub) mevcut senaryoları maddelere eşleyip etiket eklemek tek bir GÜNCELLE maddesi olarak önerilir.
    - Hub'daki `@domain:` etiketleri knowledge base'teki domain id'leriyle birebir eşleşmiyorsa (ör. KB yeniden üretilip id
      değişmişse) bunu planın başında tek bir GÜNCELLE maddesi olarak öner (etiketler, kaynak yolları, çapalar) ve
      id değişikliğini "onboarding: domain id'leri korunmalı" notuyla raporla.
@@ -117,7 +117,7 @@ test dizinlerini tespit et (yaygın konvansiyonlar: `tests/`, `test/`, `spec/`, 
 adı var mı diye ara (dosya adı + `grep` ile fonksiyon/endpoint adı eşleştirmesi yeterli). Bulunanları
 Adım 4'teki DEĞİŞİKLİK GEREKMEZ değerlendirmesine "hedef repoda zaten test edilmiş" notu olarak
 ekle — amaç, hub'da zaten kapsanmış bir davranışı tekrar üretmemek. Hiç test dizini bulunamazsa
-bu adımı atla. Bu maddeler onaydan sonra `kb-kapsam-disi.json`'a `"hedefte-test: <test dosyası>"` gerekçesiyle
+bu adımı atla. Bu maddeler onaydan sonra `kb-out-of-scope.json`'a `"tested-in-target: <test dosyası>"` gerekçesiyle
 yazılır; izlenebilirlikte "hedefte test edildi" olarak ayrı sayılır (test-standards §1).
 
 Hedef reponun testleri çoğunlukla **süreç içi** (in-process) çalışır: kendi test veritabanında, sahte kuyruk/mail ile.
@@ -129,9 +129,9 @@ dayanan maddeler (yan etkiler, eşzamanlı istek, mail/log altyapısı) yine hub
 
 Bkz. `../_shared/test-plan-approval.md` (A→E adımları). Bağlam başlığı: `Kapsam — <proje> / <domain(ler) ya da "Tüm Proje">`.
 
-E adımında kırmızılar `node <skills>/_shared/tools/kirik-siniflandir.mjs reports/results.json [--bilinen <test_dir>/bilinen-hatalar.json]`
-ile sınıflanır: `kurulum` kırıkları "beklenti tutmadı" kırmızılarından ayrı raporlanır. Kullanıcı bir bulguyu bug olarak
-kabul ederse kayıt `bilinen-hatalar.json`'a ve README'ye girer; bitti tanımı iki ardışık koşuda "eşleşmeyen kırmızı 0"dır
+E adımında kırmızılar `node <skills>/_shared/tools/classify-failures.mjs reports/results.json [--known <test_dir>/known-bugs.json]`
+ile sınıflanır: `setup` kırıkları "beklenti tutmadı" kırmızılarından ayrı raporlanır. Kullanıcı bir bulguyu bug olarak
+kabul ederse kayıt `known-bugs.json`'a ve README'ye girer; bitti tanımı iki ardışık koşuda "eşleşmeyen kırmızı 0"dır
 (test-standards §7 kural 6, §10.1, §11).
 
 API ve UI senaryoları aynı test panosuna işlenir; pano `@layer:api` / `@layer:ui` etiketine göre **UI testleri ⇄ API testleri**

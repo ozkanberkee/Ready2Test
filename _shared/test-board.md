@@ -28,9 +28,9 @@ verdiğini doğrular. Bu dosyalardan birini değiştirince çalıştır; `board.
 **D adımından sonra (senaryolar yazıldı):**
 1. Hub'da `npx bddgen`.
 2. `node <skills>/_shared/test-board/build-catalog.mjs <hub>/<test_dir> [--ticket ID] --out <scratch>/catalog.json`
-3. `node <skills>/_shared/test-board/render-board.mjs --title "…" --subtitle "project-test · <hub>" --command "<hub'da çalıştırma komutu>" --lang <scenario_language> --issue-url "<JIRA_BASE_URL>/browse/{key}" [--bilinen <hub>/<test_dir>/bilinen-hatalar.json] --out <scratch>/board.html`
-3b. İzlenebilirlik (isteğe bağlı ama önerilir): `node <skills>/_shared/tools/izlenebilirlik.mjs --kb <local_path>/knowledge --catalog <scratch>/catalog.json --kapsam-disi <hub>/<test_dir>/kb-kapsam-disi.json --out <scratch>/kapsama.json`. Panoda "Bilgi tabanı kapsaması" bölümü bu dosyadan çizilir (yoksa gizli kalır).
-4. Yayınla: Artifact publish, `files: {"catalog.json": …, "kapsama.json": …}`, `capabilities: {db: {}, assets: {}}` (`assets` ekran görüntüleri için).
+3. `node <skills>/_shared/test-board/render-board.mjs --title "…" --subtitle "project-test · <hub>" --command "<hub'da çalıştırma komutu>" --lang <scenario_language> --issue-url "<JIRA_BASE_URL>/browse/{key}" [--known <hub>/<test_dir>/known-bugs.json] --out <scratch>/board.html`
+3b. İzlenebilirlik (isteğe bağlı ama önerilir): `node <skills>/_shared/tools/traceability.mjs --kb <local_path>/knowledge --catalog <scratch>/catalog.json --out-of-scope <hub>/<test_dir>/kb-out-of-scope.json --out <scratch>/coverage.json`. Panoda "Bilgi tabanı kapsaması" bölümü bu dosyadan çizilir (yoksa gizli kalır).
+4. Yayınla: Artifact publish, `files: {"catalog.json": …, "coverage.json": …}`, `capabilities: {db: {}, assets: {}}` (`assets` ekran görüntüleri için).
    - İlk yayında `icon: checklist`.
    - Sonraki güncellemelerde aynı `url` kullanılır. Böylece link ve koşu geçmişi korunur; yalnızca `catalog.json` ve sayfa değişir.
    - Pano URL'si hub'ın `projects.yaml`'ına `test_board_url` olarak yazılır. feature-test'te ticket bazında `test_boards: {<ID>: url}` kullanılır.
@@ -51,7 +51,7 @@ verdiğini doğrular. Bu dosyalardan birini değiştirince çalıştır; `board.
    - `curl`: tekrar çalıştırılabilir tam istek (method, URL, gerekli header'lar, gövde/query parametreleri, test verisi değerleri).
    - `note`: uç nokta (route/controller), beklenen yanıt, sonucun nereye bakılarak doğrulanacağı (ör. log sistemindeki — Graylog, Kibana, Loki, CloudWatch vb. — sorgu ve alan adı),
      oturum çerezinin/token'ın nereden alınacağı. Koşuda istek farklı yoldan atıldıysa (konsol `fetch`, pod içi script) bu da yazılır.
-   - Gerçek oturum çerezi, token ya da şifre **asla** yazılmaz: `<admin oturum çerezi>` gibi yer tutucu kullanılır. Yalnızca
+   - Gerçek oturum çerezi, token ya da şifre **asla** yazılmaz: `<admin session çerezi>` gibi yer tutucu kullanılır. Yalnızca
      senaryoya özel sahte test değerleri (`QA-…`) açık yazılır.
    - **UI testlerinde eklenmez:** Senaryo tarayıcıda arayüz üzerinden koşuluyorsa (Playwright UI senaryosu) istekler arayüzün
      kendi işidir, curl yazılmaz; otomatik koşular `results-to-run.mjs` ile işlendiği için `req` zaten üretilmez. Curl yalnızca
@@ -80,8 +80,8 @@ kapalı hesap) pano adımları atlanır ve akış eksiksiz devam eder:
 - **Bug linki:** Bir senaryo açık bir bug yüzünden kırmızıysa etiket satırına `@bug:<KEY>` eklenir (yeni satır değil, mevcut etiket
   satırı: senaryo kimliği değişmez). Pano kartın üstünde "Bug kaydı: <KEY>" gösterir ve numarayı ticket sistemine link yapar;
   koşu notlarındaki kayıt numaraları da link olur. Senaryo kırmızı bırakılır, assertion değiştirilmez; bug kapanınca etiket kaldırılır.
-  Dış izleyici yoksa `--issue-url` verilmez, `--bilinen` verilir: anahtar yerel kayıttan başlığıyla gösterilir; senaryoya bağlı
-  olmayan (`kapsam: "suite"`, ör. yarış durumu) hatalar kırık mesajının `belirti`si eşleşirse kartta "Bilinen uygulama hatası
+  Dış izleyici yoksa `--issue-url` verilmez, `--known` verilir: anahtar yerel kayıttan başlığıyla gösterilir; senaryoya bağlı
+  olmayan (`kapsam: "suite"`, ör. yarış durumu) hatalar kırık mesajının `symptom`si eşleşirse kartta "Bilinen uygulama hatası
   (kurulumda)" olarak görünür (`test-standards.md` §10.1).
 - **Bloklu / karantina:** `@blocked:<sebep>` ve `@quarantine` senaryoları otomatik koşudan bilerek hariçtir; panoda sebebiyle ve ayrı sayaçla görünür, "koşmadı" sayılmaz.
 - **Koşu geçmişi:** Son 20 koşu seçilebilir. Varsayılan gösterim en son koşudur.

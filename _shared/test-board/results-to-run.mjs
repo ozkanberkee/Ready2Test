@@ -1,23 +1,23 @@
 #!/usr/bin/env node
 /**
- * Playwright JSON raporunu panoya yazılacak tek bir "koşu" belgesine çevirir (bkz. _shared/test-board.md).
- * Çıktı, panonun `runs` koleksiyonuna ArtifactData `set` ile `file_path` olarak verilir.
- * Aynı eşleştirme mantığı pano sayfasının içinde de var (rapor dosyası sayfaya sürüklenirse).
+ * Turns a Playwright JSON report into one "run" document for the board (see _shared/test-board.md).
+ * The output is given to the board's `runs` collection with ArtifactData `set` as `file_path`.
+ * The same matching logic also lives inside the board page (when a report file is dropped on it).
  *
- * Kullanım:
- *   node results-to-run.mjs <catalog.json> <playwright-results.json> [--label "test ortamı"] [--out run.json]
+ * Usage:
+ *   node results-to-run.mjs <catalog.json> <playwright-results.json> [--label "test env"] [--out run.json]
  *        [--shots-out shots.json] [--shot-urls urls.json]
  *
- * Ekran görüntüleri (PW_SCREENSHOT=on ile koşulduysa):
- *   --shots-out shots.json  senaryo başına son ekran görüntüsünün yerel yolunu yazar: {<senaryoId>: <png yolu>}
- *   --shot-urls urls.json   yüklenen görsellerin URL'lerini koşuya işler (sonuçta `img`). Anahtar senaryo kimliği
- *                           ya da png yolu olabilir: {<senaryoId | png yolu>: "/_blob/<id>"}
+ * Screenshots (when run with PW_SCREENSHOT=on):
+ *   --shots-out shots.json  writes the local path of each scenario's last screenshot: {<scenarioId>: <png path>}
+ *   --shot-urls urls.json   puts uploaded image URLs on the run (`img` in the result). The key may be the scenario id
+ *                           or the png path: {<scenarioId | png path>: "/_blob/<id>"}
  */
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Senaryo başına panoda gösterilecek en fazla curl sayısı (sonuncular — kırılan istek genellikle sondadır). */
+/** Most curls shown per scenario on the board (the last ones — the failing request is usually last). */
 const MAX_CURLS = 8;
 
 export function buildRun(catalog, report, label, shotUrls = {}, shotsOut = null) {
@@ -59,7 +59,7 @@ export function buildRun(catalog, report, label, shotUrls = {}, shotsOut = null)
         }
         const shot = [...(r.attachments ?? [])].reverse().find((a) => a.path && /^image\//.test(a.contentType ?? ''))?.path;
         const img = shotUrls[sc.id] ?? (shot ? shotUrls[shot] : undefined);
-        // API senaryoları: test kodunun "curl" adıyla eklediği istekler (token'lar yer tutucu) panoda "İstek (curl)" bloğu olur.
+        // API scenarios: requests the test code attached under the name "curl" (tokens as placeholders) become the board's "Request (curl)" block.
         const curls = (r.attachments ?? [])
           .filter((a) => a.name === 'curl' && a.body)
           .map((a) => Buffer.from(a.body, 'base64').toString('utf8'));
@@ -68,11 +68,11 @@ export function buildRun(catalog, report, label, shotUrls = {}, shotsOut = null)
               curl: (curls.length > MAX_CURLS ? curls.slice(-MAX_CURLS) : curls)
                 .map((c, i, arr) => (arr.length > 1 ? `# ${i + 1}/${arr.length}\n${c}` : c))
                 .join('\n\n'),
-              note: `${curls.length > MAX_CURLS ? `Son ${MAX_CURLS} istek gösteriliyor (toplam ${curls.length}). ` : ''}<…_TOKEN> yer tutucularını kendi ortam değerlerinizle değiştirin.`,
+              note: `${curls.length > MAX_CURLS ? `Showing the last ${MAX_CURLS} requests (${curls.length} in total). ` : ''}Replace the <…_TOKEN> placeholders with your own environment values.`,
             }
           : null;
         const prev = results[sc.id];
-        // Retry'da geçti: önceki denemelerden biri kırılmış (Playwright "flaky") — panoda kararsızlık işareti.
+        // Passed on retry: an earlier attempt failed (Playwright "flaky") — shown as unstable on the board.
         const fl = status === 'passed' && t.results.slice(0, -1).some((x) => x.status !== 'passed' && x.status !== 'skipped');
         const entry = {
           s: status,
@@ -98,11 +98,11 @@ export function buildRun(catalog, report, label, shotUrls = {}, shotsOut = null)
   return { at: new Date().toISOString(), label: label ?? '', source: 'claude', stats, results };
 }
 
-/** Komut satırı: yalnızca dosya doğrudan çalıştırılınca. Test ya da başka modül buildRun'ı import edebilir. */
+/** Command line: only when the file is run directly. Tests and other modules may import buildRun. */
 function main() {
   const [catalogPath, reportPath, ...rest] = process.argv.slice(2);
   if (!catalogPath || !reportPath) {
-    console.error('Kullanım: node results-to-run.mjs <catalog.json> <results.json> [--label L] [--out run.json]');
+    console.error('Usage: node results-to-run.mjs <catalog.json> <results.json> [--label L] [--out run.json]');
     process.exit(1);
   }
   const opt = (n) => {
@@ -118,16 +118,16 @@ function main() {
   writeFileSync(out, JSON.stringify(run));
   if (shotsOut) {
     writeFileSync(opt('--shots-out'), JSON.stringify(shotsOut, null, 1));
-    console.log(`ekran görüntüsü: ${Object.keys(shotsOut).length} senaryo → ${opt('--shots-out')}`);
+    console.log(`screenshots: ${Object.keys(shotsOut).length} scenarios → ${opt('--shots-out')}`);
   }
   const withImg = Object.values(run.results).filter((r) => r.img).length;
-  console.log(`koşu: ${JSON.stringify(run.stats)}${withImg ? ` · görselli ${withImg}` : ''} → ${out}`);
+  console.log(`run: ${JSON.stringify(run.stats)}${withImg ? ` · with image ${withImg}` : ''} → ${out}`);
 }
 
 
-/** Doğrudan çalıştırıldı mı? Junction/symlink ile kurulumda (~/.claude/skills/_shared) argv[1] bağlantı yolunu,
- *  import.meta.url gerçek yolu verir; ikisi de gerçek yola çevrilip karşılaştırılır. */
-function dogrudanCalisti() {
+/** Run directly? With a junction/symlink install (~/.claude/skills/_shared) argv[1] is the link path and
+ *  import.meta.url the real path; both are resolved to the real path and compared. */
+function runDirectly() {
   if (!process.argv[1]) return false;
   try {
     return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1]));
@@ -136,6 +136,6 @@ function dogrudanCalisti() {
   }
 }
 
-if (dogrudanCalisti()) {
+if (runDirectly()) {
   main();
 }

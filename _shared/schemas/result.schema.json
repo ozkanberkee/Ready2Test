@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ozkanberkee/nobetci/_shared/schemas/result.schema.json",
+  "title": "Worker result (runs/<run>/results/NN-<worker>.json)",
+  "description": "The result and feedback a worker skill returns to the orchestrator. Meaning: _shared/orchestration/contract.md. run-state.mjs result checks the same rules without dependencies.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["run", "task", "worker", "status", "summary"],
+  "properties": {
+    "run": { "type": "string" },
+    "task": { "type": "integer", "minimum": 1 },
+    "worker": { "enum": ["project-onboarding", "feature-test", "project-test", "test-heal", "hub-audit"] },
+    "status": { "enum": ["done", "awaiting-approval", "needs-human", "waiting", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "outputs": {
+      "type": "object",
+      "properties": {
+        "plan": { "type": "string" },
+        "branch_commit": { "description": "Branch commit the plan is based on (policy R18).", "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+        "results": { "type": "string" },
+        "failures": { "type": "string" },
+        "report": { "type": "string" },
+        "board": { "type": "string" },
+        "written_scenarios": { "type": "array", "items": { "type": "string" } },
+        "changed_files": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "feedback": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type"],
+        "properties": {
+          "type": { "enum": ["kb-stale", "env-mismatch", "locator-missing", "red", "assertion", "weak-evidence", "unclear-scope", "missing-precondition", "budget", "suggestion"] },
+          "scenario": { "type": "string" },
+          "step": { "type": "string" },
+          "expected": { "type": "string" },
+          "actual": { "type": "string" },
+          "detail": { "type": "string" },
+          "source": { "type": "string" },
+          "evidence": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "questions": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "spent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minutes": { "type": "number", "minimum": 0 },
+        "tokens": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

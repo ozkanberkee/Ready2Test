@@ -11,25 +11,25 @@ Bir test hub'ının sağlık kontrolü. Hub = bu skill'in çalıştırıldığı
 `.gitignore`'da). Düzeltmeler kullanıcı isterse `project-test` ile GÜNCELLE maddeleri olarak yapılır; böylece onay
 akışı ve standartlar aynı kalır.
 
-`<skills>` = bu skill klasörünün bir üstü (install.sh ile kurulduysa `~/.claude/skills`, plugin olarak kurulduysa plugin kökü); `_shared/` oradadır. Kurulu sürüm: `node <skills>/_shared/tools/surum.mjs` (junction kurulumunda `<skills>/VERSION` dosyası yoktur).
+`<skills>` = bu skill klasörünün bir üstü (install.sh ile kurulduysa `~/.claude/skills`, plugin olarak kurulduysa plugin kökü); `_shared/` oradadır. Kurulu sürüm: `node <skills>/_shared/tools/version.mjs` (junction kurulumunda `<skills>/VERSION` dosyası yoktur).
 
-**İşçi modu:** `orkestrator` bir görev dosyası verdiyse (`../_shared/orkestrasyon/sozlesme.md`) yalnızca `uygula`
-modu vardır: adımlar aynen yapılır, rapor yolu `ciktilar.rapor`'a, öncelik sırasına göre bulgu sayıları `ozet`'e yazılır,
-sonuç `tamam`. Düzeltme önerileri `oneri` geri bildirimi olur; denetim hiçbir şeyi düzeltmez.
+**İşçi modu:** `orchestrator` bir görev dosyası verdiyse (`../_shared/orchestration/contract.md`) yalnızca `apply`
+modu vardır: adımlar aynen yapılır, rapor yolu `outputs.report`'a, öncelik sırasına göre bulgu sayıları `summary`'e yazılır,
+sonuç `done`. Düzeltme önerileri `suggestion` geri bildirimi olur; denetim hiçbir şeyi düzeltmez.
 
 ## Adımlar
 
 ### 1. Kayıt ve sürüm
 
-- `projects.yaml`'ı doğrula: `python <skills>/_shared/tools/projects-dogrula.py projects.yaml` (bkz.
+- `projects.yaml`'ı doğrula: `python <skills>/_shared/tools/validate-projects.py projects.yaml` (bkz.
   `../_shared/scaffold-bootstrap.md`). Geçersizse hataları rapora yaz ve devam et; denetim diğer kontrolleri yine yapar.
-- Hub sürümü (`ai_qa_skills_version`) ile skill sürümü (`node <skills>/_shared/tools/surum.mjs`) farklıysa, `CHANGELOG.md`'de aradaki
+- Hub sürümü (`ai_qa_skills_version`) ile skill sürümü (`node <skills>/_shared/tools/version.mjs`) farklıysa, `CHANGELOG.md`'de aradaki
   sürümlerin **Hub'a etkisi** maddelerini listele; her madde için hub'da karşılanıp karşılanmadığını kontrol et.
 
 ### 2. Statik denetim (araç)
 
 ```bash
-node <skills>/_shared/tools/hub-denetim.mjs . --json <scratch>/denetim.json
+node <skills>/_shared/tools/hub-check.mjs . --json <scratch>/denetim.json
 ```
 
 Aracın kontrolleri (kural referanslarıyla birlikte raporlar; aynı bulguyu tek satırda toplar):
@@ -58,9 +58,9 @@ emin olmadığını "şüpheli" diye işaretle:
 4. **Page object / servis içinde assertion** (§4.5, §5.4) ve `BaseClient`'tan türemeyen servisler (§4.4).
 5. **Önek:** Senaryoların yarattığı kayıtlarda insan-okunur bir alan `test-` önekli mi (builder'lar; §7 kural 9).
 6. **`@manual` senaryolar:** Tetikleme notu ve somut beklenen sonuç var mı (§2.2).
-7. **İzlenebilirlik:** `node <skills>/_shared/tools/izlenebilirlik.mjs` ile kapsama oranı, açık maddeler ve sahipsiz `@kb` etiketleri (KB değişmiş). Hub'da hiç `@kb` etiketi yoksa "eski hub: izlenebilirlik ölçülemiyor" uyarısı.
+7. **İzlenebilirlik:** `node <skills>/_shared/tools/traceability.mjs` ile kapsama oranı, açık maddeler ve sahipsiz `@kb` etiketleri (KB değişmiş). Hub'da hiç `@kb` etiketi yoksa "eski hub: izlenebilirlik ölçülemiyor" uyarısı.
 8. **Bilgi tabanı güncelliği:** Hedef projede `knowledge/.meta.json` var mı, kaç commit geride
-   (`../_shared/bilgi-tabani-guncelligi.md`).
+   (`../_shared/kb-freshness.md`).
 
 ### 4. Rapor
 

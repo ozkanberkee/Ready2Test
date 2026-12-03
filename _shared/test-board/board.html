@@ -98,18 +98,18 @@ a.jira:hover{text-decoration-thickness:2px}
 .dot{width:9px;height:9px;border-radius:2px;background:var(--none-bg);border:1px solid var(--line)}
 .dot.p{background:var(--pass);border-color:var(--pass)} .dot.f{background:var(--fail);border-color:var(--fail)} .dot.s{background:var(--skip);border-color:var(--skip)}
 .pill.flaky{background:var(--skip-bg);color:var(--skip);border:1px solid var(--skip)}
-.pill.yeni{background:var(--fail);color:var(--surface)} .pill.duzeldi{background:var(--pass);color:var(--surface)}
+.pill.new{background:var(--fail);color:var(--surface)} .pill.fixed{background:var(--pass);color:var(--surface)}
 button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
 .cmp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
-.oran{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rate{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .schead .pills{display:inline-flex;gap:4px;flex-wrap:wrap}
-#kapsama summary{cursor:pointer}
-.ktab{border-collapse:collapse;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums}
-.ktab th,.ktab td{text-align:left;padding:4px 12px 4px 0;border-bottom:1px solid var(--line)}
-.ktab th{font-weight:500;color:var(--muted)}
+#coverage summary{cursor:pointer}
+.cov-table{border-collapse:collapse;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums}
+.cov-table th,.cov-table td{text-align:left;padding:4px 12px 4px 0;border-bottom:1px solid var(--line)}
+.cov-table th{font-weight:500;color:var(--muted)}
 .bar.mini{display:inline-flex;width:80px;vertical-align:middle;margin-right:6px}
-.kperr{color:var(--fail)}
-.kacik{margin-top:8px;font-size:13px} .kacik ul{margin:6px 0;padding-left:18px;display:flex;flex-direction:column;gap:2px}
+.cov-err{color:var(--fail)}
+.cov-open{margin-top:8px;font-size:13px} .cov-open ul{margin:6px 0;padding-left:18px;display:flex;flex-direction:column;gap:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -140,7 +140,7 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
       <select id="fStatus" aria-label="Duruma göre">
         <option value="">Tüm durumlar</option><option value="failed">Kırıldı</option><option value="passed">Geçti</option>
         <option value="skipped">Atlandı</option><option value="notrun">Koşmadı</option><option value="manual">Manuel</option><option value="blocked">Bloklu</option><option value="quarantine">Karantina</option>
-        <option value="flaky">Kararsız</option><option value="yeni">Yeni kırılan</option><option value="duzelen">Düzelen</option>
+        <option value="flaky">Kararsız</option><option value="new">Yeni kırılan</option><option value="fixed">Düzelen</option>
       </select>
       <select id="fDomain" aria-label="Domain"><option value="">Tüm domainler</option></select>
       <select id="fRisk" aria-label="Risk"><option value="">Tüm riskler</option><option>high</option><option>medium</option><option>low</option></select>
@@ -167,7 +167,7 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
     </details>
   </section>
 
-  <section class="panel" id="kapsama" aria-label="Bilgi tabanı kapsaması" hidden></section>
+  <section class="panel" id="coverage" aria-label="Bilgi tabanı kapsaması" hidden></section>
 
   <main id="list" aria-live="polite"><p class="empty">Senaryolar yükleniyor…</p></main>
 </div>
@@ -179,13 +179,13 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  // Kayıt numaralarını (ör. PROJ-123) Jira linkine çevirir; @bug:<KEY> etiketleri kartta ayrıca gösterilir.
+  // Turns issue keys (e.g. PROJ-123) into Jira links; @bug:<KEY> tags are also shown on the card.
   const ISSUE_URL = CONFIG.issueUrl || '';
-  // Yerel bilinen hata kaydı (bilinen-hatalar.json, test-standards §10.1): dış izleyici yoksa anahtar başlığıyla gösterilir.
-  const BILINEN = new Map((CONFIG.bilinen || []).map((b) => [b.anahtar, b]));
-  const issueLink = (key) => ISSUE_URL ? `<a class="jira" href="${esc(ISSUE_URL.replace('{key}', key))}" target="_blank" rel="noopener noreferrer">${esc(key)}</a>` : BILINEN.has(key) ? `<span title="${esc(BILINEN.get(key).baslik)}">${esc(key)}</span>` : esc(key);
-  // Senaryoya bağlanamayan (kapsam: suite) hatalar kırık mesajının belirtisinden eşlenir.
-  const suiteBilinen = (e) => e ? [...BILINEN.values()].find((b) => b.kapsam === 'suite' && b.belirti && new RegExp(b.belirti, 'i').test(e)) : null;
+  // Local known-bug register (known-bugs.json, test-standards §10.1): without an external tracker the key is shown with its title.
+  const KNOWN = new Map((CONFIG.knownBugs || CONFIG.bilinen || []).map((b) => [b.key ?? b.anahtar, b]));
+  const issueLink = (key) => ISSUE_URL ? `<a class="jira" href="${esc(ISSUE_URL.replace('{key}', key))}" target="_blank" rel="noopener noreferrer">${esc(key)}</a>` : KNOWN.has(key) ? `<span title="${esc(KNOWN.get(key).title ?? KNOWN.get(key).baslik)}">${esc(key)}</span>` : esc(key);
+  // Bugs that cannot be tied to a scenario (scope: suite) are matched by their symptom in the failure message.
+  const suiteKnownBug = (e) => e ? [...KNOWN.values()].find((b) => (b.scope ?? b.kapsam) === 'suite' && (b.symptom ?? b.belirti) && new RegExp(b.symptom ?? b.belirti, 'i').test(e)) : null;
   const linkify = (s) => esc(s).replace(/\b([A-Z][A-Z0-9]+-\d+)\b/g, (m) => issueLink(m));
   const bugKeys = (sc) => sc.tags.filter((t) => t.startsWith('@bug:')).map((t) => t.slice(5));
   const tagHtml = (t) => t.startsWith('@bug:') ? `<span class="tag bug">@bug:${issueLink(t.slice(5))}</span>` : `<span class="tag">${esc(t)}</span>`;
@@ -197,7 +197,7 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
   const open = new Set();
   try { JSON.parse(localStorage.getItem('board-open') || '[]').forEach((f) => open.add(f)); } catch {}
 
-  // ---------- Playwright raporu → koşu (results-to-run.mjs ile aynı mantık) ----------
+  // ---------- Playwright report → run (same logic as results-to-run.mjs) ----------
   function buildRun(report, label) {
     const byPw = new Map(catalog.map((s) => [s.pw, s]));
     const norm = (f) => { const p = String(f).replace(/\\/g, '/'); const i = p.indexOf('features/'); return i >= 0 ? p.slice(i) : p; };
@@ -224,15 +224,15 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
           const s = r.status === 'skipped' ? 'skipped' : r.status === 'passed' ? 'passed' : 'failed';
           if (s === 'failed' && !st.includes('f')) { const i = st.indexOf('s'); if (i >= 0) st[i] = 'f'; }
           const e = { s, st, d: r.duration };
-          // Retry'da geçti: önceki denemelerden biri kırılmış (Playwright "flaky") — kararsızlık işareti.
+          // Passed on retry: an earlier attempt failed (Playwright "flaky") — marked unstable.
           if (s === 'passed' && t.results.slice(0, -1).some((x) => x.status !== 'passed' && x.status !== 'skipped')) e.fl = true;
           if (r.error && r.error.message) e.e = String(r.error.message).replace(/\u001b\[[0-9;]*m/g, '').slice(0, 400);
           if (skip && skip.description) e.why = String(skip.description).slice(0, 200);
-          // API senaryoları: "curl" adlı ekler (token'lar yer tutucu) → "İstek (curl)" bloğu; en fazla son 8 istek.
+          // API scenarios: attachments named "curl" (tokens as placeholders) → the "Request (curl)" block; at most the last 8.
           const curls = (r.attachments || []).filter((x) => x.name === 'curl' && x.body).map((x) => { try { return new TextDecoder().decode(Uint8Array.from(atob(x.body), (ch) => ch.charCodeAt(0))); } catch (err) { return ''; } }).filter(Boolean);
           if (curls.length) {
             const shown = curls.slice(-8);
-            e.req = { curl: shown.map((c, i) => (shown.length > 1 ? `# ${i + 1}/${shown.length}\n${c}` : c)).join('\n\n'), note: `${curls.length > 8 ? `Son 8 istek gösteriliyor (toplam ${curls.length}). ` : ''}<…_TOKEN> yer tutucularını kendi ortam değerlerinizle değiştirin.` };
+            e.req = { curl: shown.map((c, i) => (shown.length > 1 ? `# ${i + 1}/${shown.length}\n${c}` : c)).join('\n\n'), note: `${curls.length > 8 ? `Showing the last 8 requests (${curls.length} in total). ` : ''}Replace the <…_TOKEN> placeholders with your own environment values.` };
           }
           const prev = results[sc.id];
           if (!prev || rank[e.s] > rank[prev.s]) results[sc.id] = e;
@@ -246,11 +246,11 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
     return { at: new Date().toISOString(), label: label || '', source: 'upload', stats, results };
   }
 
-  // ---------- durum hesapları ----------
+  // ---------- state ----------
   const currentRun = () => runs.find((r) => r.id === selectedRun) || null;
 
-  // ---------- koşu geçmişi ve karşılaştırma ----------
-  // runs en yeniden eskiye sıralı (en fazla 20). Geçmiş = seçili koşu ve ondan ÖNCEKİ en fazla 9 koşu.
+  // ---------- run history and comparison ----------
+  // runs are sorted newest first (at most 20). History = the selected run and at most 9 runs BEFORE it.
   let cmpChoice = 'auto';
   const runIndex = () => runs.findIndex((r) => r.id === selectedRun);
   const resultIn = (run, sc) => (run && run.results ? run.results[sc.id] : null) || null;
@@ -260,43 +260,43 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
     const i = runIndex();
     return i >= 0 ? runs[i + 1] || null : null;
   }
-  /** 'yeni' (önceki koşuda geçti, bu koşuda kırıldı) | 'duzelen' (tersi) | '' */
-  function degisim(sc) {
+  /** 'new' (passed in the previous run, failed in this one) | 'fixed' (the reverse) | '' */
+  function changeOf(sc) {
     const a = resultIn(compareTarget(), sc);
     const b = resultIn(currentRun(), sc);
     if (!a || !b) return '';
-    if (a.s === 'passed' && b.s === 'failed') return 'yeni';
-    if (a.s === 'failed' && b.s === 'passed') return 'duzelen';
+    if (a.s === 'passed' && b.s === 'failed') return 'new';
+    if (a.s === 'failed' && b.s === 'passed') return 'fixed';
     return '';
   }
-  /** Eskiden yeniye: [en eski, …, seçili koşu]; koşmadığı koşular null. */
-  function gecmis(sc) {
+  /** Oldest first: [oldest, …, selected run]; null for runs it was not in. */
+  function historyOf(sc) {
     const i = runIndex();
     return i < 0 ? [] : runs.slice(i, i + 10).reverse().map((r) => resultIn(r, sc));
   }
-  /** Kararsız: bu koşuda retry'da geçti ya da geçmişte hem geçip hem kırıldı. */
-  function kararsiz(sc) {
+  /** Flaky: passed on retry in this run, or both passed and failed in its history. */
+  function isFlaky(sc) {
     const cur = resultIn(currentRun(), sc);
     if (cur && cur.fl) return true;
-    const g = gecmis(sc).filter((x) => x && (x.s === 'passed' || x.s === 'failed'));
+    const g = historyOf(sc).filter((x) => x && (x.s === 'passed' || x.s === 'failed'));
     return g.some((x) => x.s === 'passed') && g.some((x) => x.s === 'failed');
   }
-  function gecmisHtml(sc) {
-    const g = gecmis(sc);
-    const kosulan = g.filter(Boolean);
+  function historyHtml(sc) {
+    const g = historyOf(sc);
+    const ranIn = g.filter(Boolean);
     const cur = resultIn(currentRun(), sc);
-    if (kosulan.length < 2 && !(cur && cur.fl)) return '';
-    const sonuclu = kosulan.filter((x) => x.s === 'passed' || x.s === 'failed');
-    const oran = sonuclu.length ? Math.round((sonuclu.filter((x) => x.s === 'passed').length / sonuclu.length) * 100) : null;
-    const sureli = kosulan.filter((x) => typeof x.d === 'number');
-    const ort = sureli.length ? sureli.reduce((a, x) => a + x.d, 0) / sureli.length / 1000 : null;
+    if (ranIn.length < 2 && !(cur && cur.fl)) return '';
+    const decided = ranIn.filter((x) => x.s === 'passed' || x.s === 'failed');
+    const rate = decided.length ? Math.round((decided.filter((x) => x.s === 'passed').length / decided.length) * 100) : null;
+    const timed = ranIn.filter((x) => typeof x.d === 'number');
+    const avg = timed.length ? timed.reduce((a, x) => a + x.d, 0) / timed.length / 1000 : null;
     const dots = g.map((x) => `<span class="dot ${x ? x.s[0] : ''}" title="${x ? LABEL[x.s] : LABEL.notrun}"></span>`).join('');
     return `<div class="hist"><span>Son ${g.length} koşu</span><span class="dots" aria-hidden="true">${dots}</span>` +
-      (oran !== null ? `<span>geçme %${oran}</span>` : '') + (ort !== null ? `<span>ort. ${sureYaz(ort)}</span>` : '') +
-      (kararsiz(sc) ? '<span class="pill flaky">Kararsız</span>' : '') + (cur && cur.fl ? '<span>bu koşuda retry ile geçti</span>' : '') + '</div>';
+      (rate !== null ? `<span>geçme %${rate}</span>` : '') + (avg !== null ? `<span>ort. ${formatDuration(avg)}</span>` : '') +
+      (isFlaky(sc) ? '<span class="pill flaky">Kararsız</span>' : '') + (cur && cur.fl ? '<span>bu koşuda retry ile geçti</span>' : '') + '</div>';
   }
-  const sureYaz = (sn) => (sn < 1 ? `${Math.round(sn * 1000)} ms` : `${sn.toFixed(1)} sn`);
-  function runAd(r) {
+  const formatDuration = (secs) => (secs < 1 ? `${Math.round(secs * 1000)} ms` : `${secs.toFixed(1)} sn`);
+  function runName(r) {
     const d = new Date(r.at);
     const when = isNaN(d) ? r.at : d.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
     return when + (r.label ? ' · ' + r.label : '');
@@ -305,68 +305,68 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
     const box = $('cmp');
     const prev = compareTarget();
     if (!prev || !currentRun()) { box.hidden = true; box.innerHTML = ''; return; }
-    const say = { yeni: 0, duzelen: 0 };
-    let ilk = 0;
+    const count = { new: 0, fixed: 0 };
+    let firstRun = 0;
     scs.forEach((sc) => {
-      const d = degisim(sc);
-      if (d) say[d] += 1;
-      if (resultIn(currentRun(), sc) && !resultIn(prev, sc)) ilk += 1;
+      const d = changeOf(sc);
+      if (d) count[d] += 1;
+      if (resultIn(currentRun(), sc) && !resultIn(prev, sc)) firstRun += 1;
     });
     box.hidden = false;
-    box.innerHTML = `<span>Karşılaştırılan: ${esc(runAd(prev))}</span>` +
-      `<button type="button" class="pill yeni" data-f="yeni">Yeni kırılan ${say.yeni}</button>` +
-      `<button type="button" class="pill duzeldi" data-f="duzelen">Düzelen ${say.duzelen}</button>` +
-      (ilk ? `<span>ilk kez koşan ${ilk}</span>` : '');
+    box.innerHTML = `<span>Karşılaştırılan: ${esc(runName(prev))}</span>` +
+      `<button type="button" class="pill new" data-f="new">Yeni kırılan ${count.new}</button>` +
+      `<button type="button" class="pill fixed" data-f="fixed">Düzelen ${count.fixed}</button>` +
+      (firstRun ? `<span>ilk kez koşan ${firstRun}</span>` : '');
   }
 
-  // ---------- bilgi tabanı kapsaması (kapsama.json varsa; izlenebilirlik.mjs üretir) ----------
-  let kapsama = null;
-  let kapsamaCizilen = null;
-  function renderKapsama() {
-    const box = $('kapsama');
-    if (!kapsama) { box.hidden = true; return; }
-    if (kapsamaCizilen === selectedRun && box.innerHTML) return; // açık/kapalı durumu her çizimde sıfırlanmasın
-    kapsamaCizilen = selectedRun;
+  // ---------- knowledge base coverage (when coverage.json exists; produced by traceability.mjs) ----------
+  let coverage = null;
+  let coverageRunDrawn = null;
+  function renderCoverage() {
+    const box = $('coverage');
+    if (!coverage) { box.hidden = true; return; }
+    if (coverageRunDrawn === selectedRun && box.innerHTML) return; // do not reset open/closed state on every render
+    coverageRunDrawn = selectedRun;
     const run = currentRun();
-    const gecti = (m) => !!run && m.senaryolar.length > 0 &&
-      m.senaryolar.every((id) => run.results && run.results[id] && run.results[id].s === 'passed');
-    const yuzde = (s) => (s.toplam ? Math.round(((s.kapsanan + s.kapsamDisi) / s.toplam) * 100) : 0);
-    const o = kapsama.ozet;
-    const satirlar = Object.entries(kapsama.kapsamlar).map(([k, s]) => {
-      const g = kapsama.maddeler.filter((m) => m.kapsam === k && gecti(m)).length;
-      return `<tr><td class="mono">${esc(k)}</td><td>${s.kapsanan}/${s.toplam}</td><td>${run ? g : '–'}</td><td>${s.kapsamDisi}</td>` +
-        `<td>${s.acik}</td><td><span class="bar mini"><span style="width:${yuzde(s)}%;background:var(--pass)"></span></span>%${yuzde(s)}</td></tr>`;
+    const allPassed = (m) => !!run && m.scenarios.length > 0 &&
+      m.scenarios.every((id) => run.results && run.results[id] && run.results[id].s === 'passed');
+    const pct = (s) => (s.total ? Math.round(((s.covered + s.outOfScope) / s.total) * 100) : 0);
+    const o = coverage.summary;
+    const rows = Object.entries(coverage.scopes).map(([k, s]) => {
+      const g = coverage.items.filter((m) => m.scope === k && allPassed(m)).length;
+      return `<tr><td class="mono">${esc(k)}</td><td>${s.covered}/${s.total}</td><td>${run ? g : '–'}</td><td>${s.outOfScope}</td>` +
+        `<td>${s.open}</td><td><span class="bar mini"><span style="width:${pct(s)}%;background:var(--pass)"></span></span>%${pct(s)}</td></tr>`;
     }).join('');
-    const acik = kapsama.maddeler.filter((m) => m.durum === 'acik');
-    const sahipsiz = kapsama.sahipsizEtiketler || [];
-    const acikOlanlar = [...box.querySelectorAll('details')].map((d) => d.open); // koşu değişince açık bölümler açık kalsın
+    const openItems = coverage.items.filter((m) => m.status === 'open');
+    const orphans = coverage.orphanTags || [];
+    const openStates = [...box.querySelectorAll('details')].map((d) => d.open); // keep open sections open when the run changes
     box.hidden = false;
-    box.innerHTML = `<details><summary><strong>Bilgi tabanı kapsaması</strong> — ${o.kapsanan}/${o.toplam} madde senaryoyla, ` +
-      `${o.kapsamDisi} kapsam dışı, ${o.acik} açık (%${yuzde(o)})` +
-      (sahipsiz.length ? ` · <span class="kperr">${sahipsiz.length} sahipsiz etiket</span>` : '') + `</summary>
-      <table class="ktab"><thead><tr><th>Kapsam</th><th>Senaryolu</th><th>Bu koşuda geçen</th><th>Kapsam dışı</th><th>Açık</th><th>Oran</th></tr></thead><tbody>${satirlar}</tbody></table>
-      ${acik.length ? `<details class="kacik"><summary>Açık maddeler (${acik.length})</summary><ul>${acik.map((m) => `<li><span class="mono">${esc(m.id)}</span> — ${esc(m.baslik)}</li>`).join('')}</ul></details>` : ''}
-      ${sahipsiz.length ? `<details class="kacik"><summary>Sahipsiz @kb etiketleri (${sahipsiz.length})</summary><ul>${sahipsiz.map((s) => `<li><span class="mono">${esc(s.etiket)}</span> — ${s.senaryolar.length} senaryo</li>`).join('')}</ul><p class="help">Bilgi tabanında bu kimlikte madde yok: KB yeniden üretilmiş ya da başlık değişmiş olabilir.</p></details>` : ''}
+    box.innerHTML = `<details><summary><strong>Bilgi tabanı kapsaması</strong> — ${o.covered}/${o.total} madde senaryoyla, ` +
+      `${o.outOfScope} kapsam dışı, ${o.open} açık (%${pct(o)})` +
+      (orphans.length ? ` · <span class="cov-err">${orphans.length} sahipsiz etiket</span>` : '') + `</summary>
+      <table class="cov-table"><thead><tr><th>Kapsam</th><th>Senaryolu</th><th>Bu koşuda geçen</th><th>Kapsam dışı</th><th>Açık</th><th>Oran</th></tr></thead><tbody>${rows}</tbody></table>
+      ${openItems.length ? `<details class="cov-open"><summary>Açık maddeler (${openItems.length})</summary><ul>${openItems.map((m) => `<li><span class="mono">${esc(m.id)}</span> — ${esc(m.heading)}</li>`).join('')}</ul></details>` : ''}
+      ${orphans.length ? `<details class="cov-open"><summary>Sahipsiz @kb etiketleri (${orphans.length})</summary><ul>${orphans.map((s) => `<li><span class="mono">${esc(s.tag)}</span> — ${s.scenarios.length} senaryo</li>`).join('')}</ul><p class="help">Bilgi tabanında bu kimlikte madde yok: KB yeniden üretilmiş ya da başlık değişmiş olabilir.</p></details>` : ''}
     </details>`;
-    box.querySelectorAll('details').forEach((d, i) => { if (acikOlanlar[i]) d.open = true; });
+    box.querySelectorAll('details').forEach((d, i) => { if (openStates[i]) d.open = true; });
   }
 
-  // ---------- gruplama: dosya ya da domain ----------
-  let grup = 'file';
-  try { grup = localStorage.getItem('board.group') || 'file'; } catch (e) { grup = 'file'; }
+  // ---------- grouping: file or domain ----------
+  let groupBy = 'file';
+  try { groupBy = localStorage.getItem('board.group') || 'file'; } catch (e) { groupBy = 'file'; }
   const domainOf = (sc) => (sc.tags.find((t) => t.startsWith('@domain:')) || '@domain:—').slice(8);
-  const otomatik = (sc, st) => !sc.manual && st.status !== 'blocked' && st.status !== 'quarantine';
+  const isAutomated = (sc, st) => !sc.manual && st.status !== 'blocked' && st.status !== 'quarantine';
   function syncGroupButtons() {
-    document.querySelectorAll('#fGroup button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.group === grup)));
+    document.querySelectorAll('#fGroup button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.group === groupBy)));
   }
   function stateOf(sc) {
     const ck = checks[keyOf(sc.id)] || {};
     const manualSteps = ck.steps || {};
-    // Bloklu / karantinadaki senaryolar otomatik koşudan bilerek hariç (grepInvert) — "koşmadı" yerine sebebiyle gösterilir.
+    // Blocked / quarantined scenarios are deliberately left out of automated runs (grepInvert) — shown with the reason, not as "not run".
     if (sc.tags.includes('@blocked')) return { status: 'blocked', res: null, manualSteps };
     if (sc.tags.includes('@quarantine')) return { status: 'quarantine', res: null, manualSteps };
     if (sc.manual) {
-      // Manuel senaryo bu koşuda elle/ajan destekli koşulduysa sonucu (ve görseli) gösterilir.
+      // A manual scenario run by hand / agent-assisted in this run shows its result (and image).
       const mrun = currentRun();
       const mres = mrun && mrun.results ? mrun.results[sc.id] : null;
       if (mres) return { status: mres.s, res: mres, manualSteps, manualRun: true };
@@ -379,7 +379,7 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
   }
 
   // ---------- render ----------
-  // Katman geçişi: @layer:api → API, diğerleri (etiketsiz dahil) → UI. Seçim tarayıcıda hatırlanır.
+  // Layer switch: @layer:api → API, the rest (untagged included) → UI. The choice is remembered in the browser.
   let layer = '';
   try { layer = localStorage.getItem('board.layer') || ''; } catch (e) { layer = ''; }
   const layerOf = (sc) => (sc.tags.includes('@layer:api') ? 'api' : 'ui');
@@ -407,8 +407,8 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
     if (q && !(sc.title + ' ' + sc.steps.join(' ') + ' ' + sc.featureTitle).toLocaleLowerCase('tr').includes(q)) return false;
     const fs = $('fStatus').value;
     if (fs && !(fs === 'manual' ? sc.manual
-      : fs === 'flaky' ? kararsiz(sc)
-      : fs === 'yeni' || fs === 'duzelen' ? degisim(sc) === fs
+      : fs === 'flaky' ? isFlaky(sc)
+      : fs === 'new' || fs === 'fixed' ? changeOf(sc) === fs
       : st.status === fs)) return false;
     const fd = $('fDomain').value;
     if (fd && !sc.tags.includes(fd)) return false;
@@ -435,46 +435,46 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
     const states = new Map(catalog.map((sc) => [sc.id, stateOf(sc)]));
     syncLayerButtons();
     syncGroupButtons();
-    const katmanda = catalog.filter(inLayer);
-    renderStats(katmanda.map((sc) => states.get(sc.id)));
-    const kararsizSayi = katmanda.filter(kararsiz).length;
-    if (kararsizSayi) $('stats').insertAdjacentHTML('beforeend', `<span class="pill flaky">Kararsız ${kararsizSayi}</span>`);
-    renderCompare(katmanda);
-    renderKapsama();
+    const layered = catalog.filter(inLayer);
+    renderStats(layered.map((sc) => states.get(sc.id)));
+    const flakyCount = layered.filter(isFlaky).length;
+    if (flakyCount) $('stats').insertAdjacentHTML('beforeend', `<span class="pill flaky">Kararsız ${flakyCount}</span>`);
+    renderCompare(layered);
+    renderCoverage();
     const groups = new Map();
     for (const sc of catalog) {
       const st = states.get(sc.id);
       if (!inLayer(sc) || !matches(sc, st)) continue;
-      const anahtar = grup === 'domain' ? 'domain:' + domainOf(sc) : sc.feature;
-      if (!groups.has(anahtar)) groups.set(anahtar, []);
-      groups.get(anahtar).push([sc, st]);
+      const groupKey = groupBy === 'domain' ? 'domain:' + domainOf(sc) : sc.feature;
+      if (!groups.has(groupKey)) groups.set(groupKey, []);
+      groups.get(groupKey).push([sc, st]);
     }
-    const sirali = grup === 'domain' ? [...groups].sort((a, b) => a[0].localeCompare(b[0], 'tr')) : [...groups];
+    const sorted = groupBy === 'domain' ? [...groups].sort((a, b) => a[0].localeCompare(b[0], 'tr')) : [...groups];
     if (!groups.size) { $('list').innerHTML = `<p class="empty">${!catalog.length ? 'Katalogda senaryo yok.' : layer && !catalog.some((sc) => layerOf(sc) === layer) ? (layer === 'api' ? 'Bu panoda henüz API testi yok.' : 'Bu panoda henüz UI testi yok.') : 'Filtreye uyan senaryo yok.'}</p>`; return; }
     const filtering = $('q').value || $('fStatus').value || $('fDomain').value || $('fRisk').value || $('fSmoke').checked;
-    $('list').innerHTML = sirali.map(([feature, items]) => {
+    $('list').innerHTML = sorted.map(([feature, items]) => {
       const cnt = { passed: 0, failed: 0, skipped: 0, notrun: 0, manual: 0, done: 0, blocked: 0, quarantine: 0 };
       items.forEach(([, st]) => { cnt[st.status] += 1; });
       const pills = ['failed', 'passed', 'skipped', 'notrun', 'blocked', 'quarantine', 'manual', 'done'].filter((k) => cnt[k]).map((k) => `<span class="pill ${k}">${LABEL[k]} ${cnt[k]}</span>`).join('');
       const isOpen = filtering || open.has(feature) || cnt.failed > 0;
-      // Geçme oranı: geçen / otomatik senaryo (manuel, bloklu, karantina hariç; koşmayan geçmemiş sayılır).
-      const oto = items.filter(([sc, st]) => otomatik(sc, st));
-      const gecen = oto.filter(([, st]) => st.status === 'passed').length;
-      const oran = oto.length ? `<span class="oran">✓ ${gecen}/${oto.length} (%${Math.round((gecen / oto.length) * 100)})</span>` : '';
-      const baslik = grup === 'domain'
+      // Pass rate: passed / automated scenarios (manual, blocked, quarantined excluded; not run counts as not passed).
+      const automated = items.filter(([sc, st]) => isAutomated(sc, st));
+      const passedCount = automated.filter(([, st]) => st.status === 'passed').length;
+      const rate = automated.length ? `<span class="rate">✓ ${passedCount}/${automated.length} (%${Math.round((passedCount / automated.length) * 100)})</span>` : '';
+      const heading = groupBy === 'domain'
         ? `${esc(feature.slice(7))} <span class="ffile mono">${items.length} senaryo · ${new Set(items.map(([sc]) => sc.feature)).size} dosya</span>`
         : `${esc(items[0][0].featureTitle)} <span class="ffile mono">${esc(feature)}</span>`;
       return `<details class="feature" data-f="${esc(feature)}" ${isOpen ? 'open' : ''}>
-        <summary><span class="ftitle">${baslik}</span><span class="stats">${oran}${pills}</span></summary>
+        <summary><span class="ftitle">${heading}</span><span class="stats">${rate}${pills}</span></summary>
         <div class="scs">${items.map(([sc, st]) => {
-          const dg = degisim(sc);
+          const dg = changeOf(sc);
           return `
           <article class="sc">
-            <div class="schead"><span class="sctitle">${esc(sc.title)}</span><span class="pills">${dg === 'yeni' ? '<span class="pill yeni">Yeni kırıldı</span>' : dg === 'duzelen' ? '<span class="pill duzeldi">Düzeldi</span>' : ''}<span class="pill ${st.status}">${LABEL[st.status]}</span></span></div>
+            <div class="schead"><span class="sctitle">${esc(sc.title)}</span><span class="pills">${dg === 'new' ? '<span class="pill new">Yeni kırıldı</span>' : dg === 'fixed' ? '<span class="pill fixed">Düzeldi</span>' : ''}<span class="pill ${st.status}">${LABEL[st.status]}</span></span></div>
             <div class="tags">${sc.tags.map(tagHtml).join('')}</div>
-            ${gecmisHtml(sc)}
-            ${bugKeys(sc).length ? `<div class="buglink">Bug kaydı: ${bugKeys(sc).map((k) => issueLink(k) + (BILINEN.has(k) ? ' — ' + esc(BILINEN.get(k).baslik) : '')).join(', ')}</div>` : ''}
-            ${!bugKeys(sc).length && st.res && suiteBilinen(st.res.e) ? `<div class="buglink">Bilinen uygulama hatası (kurulumda): ${issueLink(suiteBilinen(st.res.e).anahtar)} — ${esc(suiteBilinen(st.res.e).baslik)}</div>` : ''}
+            ${historyHtml(sc)}
+            ${bugKeys(sc).length ? `<div class="buglink">Bug kaydı: ${bugKeys(sc).map((k) => issueLink(k) + (KNOWN.has(k) ? ' — ' + esc(KNOWN.get(k).title ?? KNOWN.get(k).baslik) : '')).join(', ')}</div>` : ''}
+            ${!bugKeys(sc).length && st.res && suiteKnownBug(st.res.e) ? `<div class="buglink">Bilinen uygulama hatası (kurulumda): ${issueLink(suiteKnownBug(st.res.e).key ?? suiteKnownBug(st.res.e).anahtar)} — ${esc(suiteKnownBug(st.res.e).title ?? suiteKnownBug(st.res.e).baslik)}</div>` : ''}
             <ol class="steps">${sc.steps.map((t, i) => stepRow(sc, st, i, t)).join('')}</ol>
             ${st.manualRun ? `<div class="why">Manuel senaryo — bu koşuda elle (ajan destekli) koşuldu.</div>` : ''}
             ${st.res && st.res.note ? `<div class="why">${linkify(st.res.note)}</div>` : ''}
@@ -504,10 +504,10 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
     if (cmpChoice !== 'auto' && cmpChoice !== 'none' && !runs.some((r) => r.id === cmpChoice)) cmpChoice = 'auto';
     $('cmpSel').innerHTML = `<option value="auto" ${cmpChoice === 'auto' ? 'selected' : ''}>Bir önceki koşu</option>` +
       `<option value="none" ${cmpChoice === 'none' ? 'selected' : ''}>Karşılaştırma yok</option>` +
-      runs.map((r) => `<option value="${esc(r.id)}" ${r.id === cmpChoice ? 'selected' : ''}>${esc(runAd(r))}</option>`).join('');
+      runs.map((r) => `<option value="${esc(r.id)}" ${r.id === cmpChoice ? 'selected' : ''}>${esc(runName(r))}</option>`).join('');
   }
 
-  // ---------- yazma (doküman başına tek seferde bir yazma) ----------
+  // ---------- writes (one write at a time per document) ----------
   const queues = {};
   function saveCheck(scId, mutate) {
     if (!db) return;
@@ -522,7 +522,7 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
     });
   }
 
-  // ---------- olaylar ----------
+  // ---------- events ----------
   $('list').addEventListener('change', (e) => {
     const t = e.target;
     if (t.matches('input[type=checkbox][data-sc]')) {
@@ -548,7 +548,7 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
     const b = e.target.closest('button[data-layer]');
     if (!b) return;
     layer = b.dataset.layer;
-    try { localStorage.setItem('board.layer', layer); } catch (err) { /* depolama kapalıysa yalnız bu oturumda geçerli */ }
+    try { localStorage.setItem('board.layer', layer); } catch (err) { /* without storage it only lasts for this session */ }
     render();
   });
   ['q', 'fStatus', 'fDomain', 'fRisk', 'fSmoke'].forEach((id) => $(id).addEventListener(id === 'q' ? 'input' : 'change', render));
@@ -563,8 +563,8 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
   document.getElementById('fGroup').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-group]');
     if (!b) return;
-    grup = b.dataset.group;
-    try { localStorage.setItem('board.group', grup); } catch (err) { /* depolama kapalıysa yalnız bu oturumda geçerli */ }
+    groupBy = b.dataset.group;
+    try { localStorage.setItem('board.group', groupBy); } catch (err) { /* without storage it only lasts for this session */ }
     render();
   });
   $('copyCmd').addEventListener('click', async () => {
@@ -598,15 +598,15 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
   ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
   drop.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) ingest(f); });
 
-  // ---------- başlangıç ----------
+  // ---------- start ----------
   async function start() {
     try {
       const data = await (await fetch('catalog.json')).json();
-      // İsteğe bağlı: izlenebilirlik matrisi. Yoksa kapsama bölümü gizli kalır.
+      // Optional: the traceability matrix. Without it the coverage section stays hidden.
       try {
-        const k = await fetch('kapsama.json');
-        if (k.ok) kapsama = await k.json();
-      } catch (e) { kapsama = null; }
+        const k = await fetch('coverage.json');
+        if (k.ok) coverage = await k.json();
+      } catch (e) { coverage = null; }
       catalog = data.scenarios || [];
       const domains = [...new Set(catalog.flatMap((s) => s.tags.filter((t) => t.startsWith('@domain:'))))].sort();
       $('fDomain').innerHTML = '<option value="">Tüm domainler</option>' + domains.map((d) => `<option value="${esc(d)}">${esc(d.slice(8))}</option>`).join('');
@@ -640,7 +640,7 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
   start();
 })();
 
-  // Ekran görüntüsünü sayfa içinde büyütür (artifact içinde yeni sekme açılamıyor).
+  // Enlarges a screenshot inside the page (an artifact cannot open a new tab).
   (function () {
     const box = document.getElementById('lightbox'), img = document.getElementById('lightboxImg');
     const close = () => { box.hidden = true; img.removeAttribute('src'); };
@@ -652,7 +652,7 @@ button.pill{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) close(); });
   })();
 
-  // Senaryodaki curl isteğini panoya kopyalar.
+  // Copies the scenario's curl request to the clipboard.
   document.addEventListener('click', async (e) => {
     const b = e.target.closest && e.target.closest('.reqcopy');
     if (!b) return;

@@ -68,13 +68,13 @@ görmezler). Bu düzende:
 ## Otomatik puanlama
 
 ```bash
-node evals/puanla.mjs --sonuc <hub>/<test_dir>/reports/results.json --anahtar <fixture>/anahtar.json      --kosu kosu-4 --gecmis <fixture>/kosular.json --md <arşiv>/puan.md
+node evals/score.mjs --results <hub>/<test_dir>/reports/results.json --key <fixture>/key.json      --run run-4 --history <fixture>/runs.json --md <arşiv>/score.md
 ```
 
-Cevap anahtarının makine okunur kısmı (`anahtar.json`, repo dışında): her bilinen hata ve her "hata olmayan ama
+Cevap anahtarının makine okunur kısmı (`key.json`, repo dışında): her bilinen hata ve her "hata olmayan ama
 yanlış alarm verebilecek" davranış için davranışı anlatan regex kalıpları. Kalıplar senaryo başlığı, adım metinleri
 ve hata mesajında aranır; ajanın senaryo adlarını tahmin etmeye değil, davranışın sözcüklerine dayanır
-(ör. `"kargo[^\n]*iptal edilemez"`). İsteğe bağlı maddeler `"zorunlu": false` taşır. `--gecmis` her koşunun
+(ör. `"kargo[^\n]*iptal edilemez"`). İsteğe bağlı maddeler `"required": false` taşır. `--history` her koşunun
 özetini biriktirir ve raporda bir önceki koşuyla karşılaştırır. Çıkış kodu, zorunlu bir hata bulunamadıysa ya da
 yanlış alarm varsa 1'dir.
 
@@ -86,6 +86,6 @@ koşuda otomatik sayılır.
 - Uygulama: `~/Desktop/qa-sandbox-app`. Sahte origin: `~/Desktop/qa-sandbox-origin.git`. Feature dalının test
   ortamı kopyası: `~/Desktop/qa-sandbox-deploy`.
 - Hub: `~/Desktop/qa-sandbox-hub`.
-- Cevap anahtarı ve scriptler (`answer-key.md`, `anahtar.json`, `kosular.json`, `check-fixture.mjs`, `reset-for-run.mjs`): `~/Desktop/qa-sandbox-answer-key/`.
+- Cevap anahtarı ve scriptler (`answer-key.md`, `key.json`, `runs.json` — 0.27.0 öncesi adlarıyla `anahtar.json`, `kosular.json` —, `check-fixture.mjs`, `reset-for-run.mjs`): `~/Desktop/qa-sandbox-answer-key/`.
   Bu klasör yalnızca değerlendirme oturumunda açılır.
 - Arşiv: `~/Desktop/qa-sandbox-runs/<zaman damgası>/`.

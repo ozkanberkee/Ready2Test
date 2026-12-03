@@ -1,33 +1,33 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
-// .env cwd'ye göre değil, bu dosyanın yerine göre (<test_dir>/lib/support → <test_dir>/.env) yüklenir.
+// .env is loaded relative to this file (<test_dir>/lib/support → <test_dir>/.env), not to the cwd.
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 /**
- * ŞABLON — nobetci/_shared/templates/preflight.ui.ts → <hub>/tests/lib/support/preflight.ts
- * Ortam ön kontrolü (Playwright globalSetup) — koşu başlamadan ortamın hazır olduğunu doğrular.
- * Hazır değilse testler hiç koşmaz; tek bir "Ortam hazır değil" mesajı ve düzeltme önerisi çıkar
- * (VPN kopması, yanlış URL, eksik değişken onlarca kırmızı test olarak görünmesin).
- * Giriş bilgilerinin doğruluğunu setup projesi zaten ilk adımda doğrular; burada ağ/ortam katmanı kontrol edilir.
+ * TEMPLATE — nobetci/_shared/templates/preflight.ui.ts → <hub>/tests/lib/support/preflight.ts
+ * Environment pre-check (Playwright globalSetup) — confirms the environment is ready before the run starts.
+ * If it is not, no test runs; a single "Environment not ready" message with a fix comes out
+ * (a dropped VPN, a wrong URL or a missing variable should not show up as dozens of red tests).
+ * Credentials are already verified by the setup project's first step; this checks the network/environment layer.
  *
- * Hub'a özel kısım yalnızca aşağıdaki HUB bloğudur; dosyanın geri kalanı hub'lar arasında aynıdır.
- * Sonuç reports/preflight.json'a yazılır. Şifre/URI değerleri asla yazılmaz.
+ * The only hub-specific part is the HUB block below; the rest of the file is the same in every hub.
+ * The result is written to reports/preflight.json. Password/URI values are never written.
  */
 const HUB = {
-  name: '<hub-adı>',
-  /** Eksikse koşu başlamaz. */
+  name: '<hub-name>',
+  /** Missing → the run does not start. */
   required: ['TEST_ENV_BASE_URL', 'TEST_USERNAME', 'TEST_PASSWORD'],
-  /** Eksikse yalnızca ilgili senaryolar "veri yok" olarak atlanır — uyarı verilir, koşu durmaz. */
+  /** Missing → only the related scenarios are skipped as "no data" — a warning, the run goes on. */
   optional: ['TEST_DATABASE_URL'],
-  /** Erişimi kontrol edilecek panel adresleri (env anahtarı); opsiyonel olanlar tanımlıysa kontrol edilir. */
+  /** Panel addresses whose reachability is checked (env keys); optional ones are checked when set. */
   urls: ['TEST_ENV_BASE_URL'],
   /**
-   * Test veritabanı kontrolü — projects.yaml `test_db_env` ile aynı env anahtarı. Test DB yoksa `db: null`.
-   * driver: 'mongodb' | 'pg' | 'mysql2' | 'mssql' | 'sqlite' — seçilen sürücü paketi dev dependency olarak kurulur
-   * (sqlite: dosya yolu; ek paket gerekmez). Kurulmayan sürücüler hiç yüklenmez.
+   * Test database check — the same env key as projects.yaml `test_db_env`. Without a test DB `db: null`.
+   * driver: 'mongodb' | 'pg' | 'mysql2' | 'mssql' | 'sqlite' — the chosen driver package is installed as a dev
+   * dependency (sqlite: a file path; no extra package). Drivers that are not installed are never loaded.
    */
-  db: null as { env: string; driver: Driver } | null, // ör. { env: 'TEST_DATABASE_URL', driver: 'mongodb' }
+  db: null as { env: string; driver: Driver } | null, // e.g. { env: 'TEST_DATABASE_URL', driver: 'mongodb' }
 };
 
 type Driver = 'mongodb' | 'pg' | 'mysql2' | 'mssql' | 'sqlite';
@@ -36,21 +36,21 @@ type Check = { name: string; ok: boolean; warn?: boolean; detail: string; fix?: 
 
 async function reach(key: string): Promise<Check> {
   const url = process.env[key];
-  if (!url) return { name: `${key} erişimi`, ok: false, detail: 'tanımlı değil' };
+  if (!url) return { name: `${key} reachable`, ok: false, detail: 'not set' };
   try {
     const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(20_000) });
     const ok = res.status < 500;
-    return { name: `${key} erişimi`, ok, detail: `${new URL(url).host} → HTTP ${res.status}`, fix: ok ? undefined : 'Panel yanıt vermiyor; ortam sorumlusuna bildirin.' };
+    return { name: `${key} reachable`, ok, detail: `${new URL(url).host} → HTTP ${res.status}`, fix: ok ? undefined : 'The panel does not respond; tell the environment owner.' };
   } catch (e) {
-    return { name: `${key} erişimi`, ok: false, detail: (e as Error).message, fix: 'Ağ/VPN bağlantısını ve adresi kontrol edin.' };
+    return { name: `${key} reachable`, ok: false, detail: (e as Error).message, fix: 'Check the network/VPN connection and the address.' };
   }
 }
 
-/** Paket adı değişkenden verilir ki kurulu olmayan sürücüler `tsc` tip kontrolünde de hata üretmesin. */
+/** The package name comes from a variable so that drivers that are not installed do not fail `tsc` type checks either. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const load = (name: string): Promise<any> => import(name);
 
-/** Seçilen sürücüyle bağlanıp ucuz bir ping atar; sürücü paketi yalnızca burada, dinamik olarak yüklenir. */
+/** Connects with the chosen driver and sends a cheap ping; the driver package is loaded only here, dynamically. */
 async function ping(driver: Driver, uri: string): Promise<string> {
   switch (driver) {
     case 'mongodb': {
@@ -66,17 +66,17 @@ async function ping(driver: Driver, uri: string): Promise<string> {
     case 'mysql2': {
       const mysql = await load('mysql2/promise');
       const c = await mysql.createConnection({ uri, connectTimeout: 15_000 });
-      try { await c.query('select 1'); return 'bağlandı'; } finally { await c.end().catch(() => {}); }
+      try { await c.query('select 1'); return 'connected'; } finally { await c.end().catch(() => {}); }
     }
     case 'mssql': {
       const sql = (await load('mssql')).default;
       const pool = await sql.connect(uri);
-      try { await pool.request().query('select 1'); return 'bağlandı'; } finally { await pool.close().catch(() => {}); }
+      try { await pool.request().query('select 1'); return 'connected'; } finally { await pool.close().catch(() => {}); }
     }
     case 'sqlite': {
       const file = uri.replace(/^(sqlite|file):(\/\/)?/, '');
-      if (!fs.existsSync(file)) throw new Error(`dosya yok: ${path.basename(file)}`);
-      return `dosya: ${path.basename(file)}`;
+      if (!fs.existsSync(file)) throw new Error(`file not found: ${path.basename(file)}`);
+      return `file: ${path.basename(file)}`;
     }
   }
 }
@@ -85,15 +85,15 @@ async function database(): Promise<Check | null> {
   if (!HUB.db) return null;
   const { env, driver } = HUB.db;
   const uri = process.env[env];
-  if (!uri) return { name: 'Test veritabanı', ok: true, warn: true, detail: `${env} yok — veri hazırlayan senaryolar atlanır` };
-  if (/prod/i.test(uri)) return { name: 'Test veritabanı', ok: false, detail: `${env} "prod" içeriyor`, fix: 'Yalnızca test veritabanı kullanılabilir.' };
+  if (!uri) return { name: 'Test database', ok: true, warn: true, detail: `${env} not set — scenarios that prepare data are skipped` };
+  if (/prod/i.test(uri)) return { name: 'Test database', ok: false, detail: `${env} contains "prod"`, fix: 'Only a test database may be used.' };
   try {
-    return { name: 'Test veritabanı', ok: true, detail: `bağlandı (${driver}, ${await ping(driver, uri)})` };
+    return { name: 'Test database', ok: true, detail: `connected (${driver}, ${await ping(driver, uri)})` };
   } catch (e) {
     const msg = (e as Error).message.split('\n')[0];
     const notInstalled = /Cannot find (module|package)/i.test(msg);
-    return { name: 'Test veritabanı', ok: false, detail: msg,
-      fix: notInstalled ? `"${driver}" sürücüsü kurulu değil: npm i -D ${driver}` : `${env} değerini ve ağ/VPN erişimini kontrol edin.` };
+    return { name: 'Test database', ok: false, detail: msg,
+      fix: notInstalled ? `the "${driver}" driver is not installed: npm i -D ${driver}` : `Check the ${env} value and network/VPN access.` };
   }
 }
 
@@ -101,10 +101,10 @@ export default async function preflight(): Promise<void> {
   const checks: Check[] = [];
   const missing = HUB.required.filter((k) => !process.env[k]);
   checks.push(missing.length
-    ? { name: 'Zorunlu değişkenler', ok: false, detail: `eksik: ${missing.join(', ')}`, fix: 'tests/.env (yerel) ya da CI değişkenlerine ekleyin; liste: tests/.env.example.' }
-    : { name: 'Zorunlu değişkenler', ok: true, detail: `${HUB.required.length} değişken tanımlı` });
+    ? { name: 'Required variables', ok: false, detail: `missing: ${missing.join(', ')}`, fix: 'Add them to tests/.env (local) or the CI variables; list: tests/.env.example.' }
+    : { name: 'Required variables', ok: true, detail: `${HUB.required.length} variables set` });
   const absent = HUB.optional.filter((k) => !process.env[k]);
-  if (absent.length) checks.push({ name: 'Opsiyonel değişkenler', ok: true, warn: true, detail: `tanımsız (ilgili senaryolar atlanır): ${absent.join(', ')}` });
+  if (absent.length) checks.push({ name: 'Optional variables', ok: true, warn: true, detail: `not set (related scenarios are skipped): ${absent.join(', ')}` });
   for (const key of HUB.urls) if (process.env[key] || HUB.required.includes(key)) checks.push(await reach(key));
   const db = await database();
   if (db) checks.push(db);
@@ -115,8 +115,8 @@ export default async function preflight(): Promise<void> {
   fs.writeFileSync(path.join(out, 'preflight.json'), JSON.stringify(report, null, 2));
 
   const lines = checks.map((c) => `  ${c.ok ? (c.warn ? '!' : '✓') : '✗'} ${c.name}: ${c.detail}${!c.ok && c.fix ? `\n      → ${c.fix}` : ''}`);
-  console.log(`\nOrtam ön kontrolü (${HUB.name})\n${lines.join('\n')}\n`);
+  console.log(`\nEnvironment pre-check (${HUB.name})\n${lines.join('\n')}\n`);
   if (!report.ok) {
-    throw new Error(`Ortam hazır değil — ${checks.filter((c) => !c.ok).length} kontrol başarısız; testler koşulmadı (ayrıntı: reports/preflight.json).`);
+    throw new Error(`Environment not ready — ${checks.filter((c) => !c.ok).length} checks failed; no tests were run (details: reports/preflight.json).`);
   }
 }

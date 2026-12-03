@@ -23,18 +23,18 @@ Bu skill proje adına özel hiçbir mantık içermez — herhangi bir onboard ed
 - Proje adı (`<hub>/projects.yaml`'dan `local_path`/`default_branch`/`test_runner`/`test_dir`/`test_env_url` çözülür)
 - Registry: `<hub>/projects.yaml` (`<hub>` = `pwd`)
 
-**İşçi modu:** `orkestrator` bir görev dosyası verdiyse girdi o dosyanın `girdi` alanıdır ve
-`../_shared/orkestrasyon/sozlesme.md` → "İşçi modu kuralları" ile `../_shared/test-plan-approval.md` → "İşçi modu"
-geçerlidir. Bu skill'e özgü eşlemeler: belirsiz MR/PR numarası ya da birden çok eşleşen dal → `kapsam-belirsiz`
-(`sorular`'da adaylar); dal ya da ref yok → `bekliyor`; `.env` / registry / bilgi tabanı eksik → `on-kosul-eksik`,
-`basarisiz`; bilgi tabanı kapsamı etkileyen commit'lerin gerisinde → `kb-eski` (plan yine yazılır); Adım 7.5'te ortam
-doğrulanamadı → `ortam-uyumsuz` (`plan` modunda plan yine yazılır; `uygula` modunda koşu yapılmaz, sonuç `bekliyor`);
-iş kaynakları çelişiyor → `kapsam-belirsiz`. `plan` modunun sonucu `ciktilar.dal_commit`'e planın dayandığı
-`origin/<branch>` commit'ini (tam hash) yazar; orkestratör onaylı planın eskiyip eskimediğini bununla anlar (K18).
+**İşçi modu:** `orchestrator` bir görev dosyası verdiyse girdi o dosyanın `input` alanıdır ve
+`../_shared/orchestration/contract.md` → "İşçi modu kuralları" ile `../_shared/test-plan-approval.md` → "İşçi modu"
+geçerlidir. Bu skill'e özgü eşlemeler: belirsiz MR/PR numarası ya da birden çok eşleşen dal → `unclear-scope`
+(`questions`'da adaylar); dal ya da ref yok → `waiting`; `.env` / registry / bilgi tabanı eksik → `missing-precondition`,
+`failed`; bilgi tabanı kapsamı etkileyen commit'lerin gerisinde → `kb-stale` (plan yine yazılır); Adım 7.5'te ortam
+doğrulanamadı → `env-mismatch` (`plan` modunda plan yine yazılır; `apply` modunda koşu yapılmaz, sonuç `waiting`);
+iş kaynakları çelişiyor → `unclear-scope`. `plan` modunun sonucu `outputs.branch_commit`'e planın dayandığı
+`origin/<branch>` commit'ini (tam hash) yazar; orkestratör onaylı planın eskiyip eskimediğini bununla anlar (R18).
 
 ## Ön koşullar
 
-- **Registry doğrulaması:** `<hub>/projects.yaml` varsa önce şemaya göre doğrula (`../_shared/scaffold-bootstrap.md` → `projects.yaml` şeması, `../_shared/tools/projects-dogrula.py`); geçersizse dur ve hataları göster.
+- **Registry doğrulaması:** `<hub>/projects.yaml` varsa önce şemaya göre doğrula (`../_shared/scaffold-bootstrap.md` → `projects.yaml` şeması, `../_shared/tools/validate-projects.py`); geçersizse dur ve hataları göster.
 - **Registry kontrolü:** `<hub>/projects.yaml` yoksa, bu dizin henüz hub olarak kurulmamış demektir. Kullanıcıya sor: "Bu dizini test hub'ı olarak mı kullanmak istiyorsun?" — evet ise boş bir `projects.yaml` iskeleti oluştur (şema ve opsiyonel UI alanları: `../_shared/scaffold-bootstrap.md` → `projects.yaml` şeması) ve ilk proje girdisini kullanıcıdan isteyerek doldur (en azından `local_path` gerekli — diğerleri sonradan `../_shared/scaffold-bootstrap.md` sırasında tamamlanabilir). `.gitignore`'da `.env` yoksa ekle. Proje adı verilip `projects.yaml`'da karşılığı bulunamazsa (registry zaten varsa) aynı şekilde yeni bir girdi eklemeyi teklif et — otomatik tahmin etme, `local_path` mutlaka kullanıcıdan alınır.
 - **(Yalnızca Jira modu)** Jira erişim bilgileri `<hub>/.env` dosyasında tutulur (kullanıcı kendi editörüyle doldurur, token asla chat'e yazılmaz/yapıştırılmaz/echo edilmez). Adım 1'den önce yükle:
   ```bash
@@ -129,7 +129,7 @@ Bkz. `../_shared/scaffold-bootstrap.md`.
 
 ### 6. Diff'i knowledge base ile ilişkilendir
 
-**Bilgi tabanının güncelliği:** `../_shared/bilgi-tabani-guncelligi.md` → "Kontrol" (karşılaştırma noktası dalın
+**Bilgi tabanının güncelliği:** `../_shared/kb-freshness.md` → "Kontrol" (karşılaştırma noktası dalın
 ayrıldığı commit). Sonuç plan başına yazılır.
 
 **Önce proje profilini oku:** `knowledge/system/test-profile.md` → `test-standards.md` §0 (R/V/K/L). Diff'teki

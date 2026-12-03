@@ -47,7 +47,7 @@ commit edilmez — hedef reponun dosyalarına yazmaz) ve kapanış mesajında s�
 **Büyük proje (çok sayıda modül/paket, tek oturumda bütünüyle okunamayacak kadar):** Adım 2'den önce kapsam
 kullanıcıyla netleştirilir: önce tüm domain'lerin listesi ve birer satırlık özeti çıkarılır, ayrıntılı bilgi tabanı
 seçilen domain'ler için yazılır. Seçilmeyenler `index.md`'de "henüz çıkarılmadı" diye listelenir ve `.meta.json`
-`kapsam` alanı yalnızca yazılan domain'leri içerir; test skill'leri kapsam dışı bir domain istenirse önce o domain
+`scope` alanı yalnızca yazılan domain'leri içerir; test skill'leri kapsam dışı bir domain istenirse önce o domain
 için kısmi onboarding önerir. Tek bir dosya ~400 satırı geçecekse alt konuya göre ilk üretimde bölünür
 (`rules-<alt-konu>.md`); madde başlıkları kimlik olduğu için sonradan dosyalar arası taşıma yapılmaz.
 Kenar kuralı çoksa öncelik: para/stok/durum değiştirenler, yetki, sonra görüntüleme.
@@ -303,7 +303,7 @@ raporlatır. Bu yüzden:
 
 `rules`, `endpoints`, `validation`, `events`, `workflows`, `permissions` dosyalarındaki ve `ui/` alan dosyalarındaki her
 `## başlık`, `states.md`'deki her `` `a -> b` `` geçişi bir test maddesidir; test hub'ları senaryoları bunlara
-`@kb:<kapsam>/<dosya>/<başlık-slug>` etiketiyle bağlar (bkz. `../_shared/tools/izlenebilirlik.mjs`). Bu yüzden:
+`@kb:<kapsam>/<dosya>/<başlık-slug>` etiketiyle bağlar (bkz. `../_shared/tools/traceability.mjs`). Bu yüzden:
 madde başına tek `##` başlık; başlık kısa (en fazla ~6 kelime, noktalama ile bitmez) ve kararlı (kural kodu ile başlamak iyi: `## R2 red gerekçesi`); bilgi tabanı
 güncellenirken mevcut başlıklar yeniden adlandırılmaz (anlam değiştiyse yeni başlık açılır). Yasak geçişler "Illegal"
 satırında `` `a -> b` `` olarak yazılır. Madde olmayan bölümlerin başlıkları şunlardan biriyle başlar: `Çelişki` /
@@ -376,7 +376,7 @@ blok `AGENTS.md`'ye yazılır; yeni bir `CLAUDE.md` açılmaz. İkisi de bağım
 ### 5.5 Güncellik kaydı
 
 `knowledge/.meta.json` yazılır (yoksa oluşturulur, varsa güncellenir): bilgi tabanının üretildiği commit, dal, tarih,
-kapsam ve domain id kuralı. Biçim ve test skill'lerinin bunu nasıl kullandığı: `../_shared/bilgi-tabani-guncelligi.md`.
+kapsam ve domain id kuralı. Biçim ve test skill'lerinin bunu nasıl kullandığı: `../_shared/kb-freshness.md`.
 Kısmi bir yenilemede yalnızca yenilenen domain'lerin commit'i güncellenir. `index.md` başlığındaki commit notu bu
 dosyayla aynı olur.
 
@@ -385,11 +385,11 @@ dosyayla aynı olur.
 Üretilecek/güncellenecek dosyaların listesini (ve varsa önemli taslak içerik özetlerini) kullanıcıya
 göster. Onay sonrası dosyaları yaz.
 
-**İşçi modu** (`orkestrator` görev dosyası verdiyse; `../_shared/orkestrasyon/sozlesme.md`): Hedef repo görevin
-`girdi.local_path`'idir. `plan` modunda 1–5.5. adımların analizi yapılır ama **hiçbir dosya yazılmaz**; bu adımdaki liste
-ve özetler koşu klasöründe `kb-plan-v<N>.md`'ye yazılır, sonuç `onay-bekliyor`. `uygula` modunda önce
-`node <skills>/_shared/tools/kosu-durumu.mjs onay-dogrula <koşu dizini> --konu <onayli_plan> --asama kb-yenile` geçmelidir
-(geçmezse `basarisiz`); sonra yalnızca listedeki dosyalar yazılır. Sonuç `tamam`, `ozet`'te yeni `kaynakCommit` ve
+**İşçi modu** (`orchestrator` görev dosyası verdiyse; `../_shared/orchestration/contract.md`): Hedef repo görevin
+`input.local_path`'idir. `plan` modunda 1–5.5. adımların analizi yapılır ama **hiçbir dosya yazılmaz**; bu adımdaki liste
+ve özetler koşu klasöründe `kb-plan-v<N>.md`'ye yazılır, sonuç `awaiting-approval`. `apply` modunda önce
+`node <skills>/_shared/tools/run-state.mjs check-approval <koşu dizini> --subject <approved_plan> --stage kb-refresh` geçmelidir
+(geçmezse `failed`); sonra yalnızca listedeki dosyalar yazılır. Sonuç `done`, `summary`'de yeni `sourceCommit` ve
 yenilenen domain'ler. Git işlemi yapılmaz kuralı aynen geçerlidir.
 
 ## Final goal

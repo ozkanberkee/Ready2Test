@@ -1,6 +1,6 @@
 ---
 name: test-heal
-description: Repairs hub tests that broke because the target application's UI or test code changed — not because the application misbehaves. Classifies every red test by test-standards §10 (with _shared/tools/kirik-siniflandir.mjs), then fixes only class A failures (a locator that no longer finds its element, a strict-mode-ambiguous locator, a compile/import error, a step or fixture wiring error) using evidence from the failure's page snapshot, the target repo's git history and the knowledge base. Never touches assertions, expected values, timeouts, retries or tags; assertion failures go to the human as a findings list. Proposes every change for approval, applies it only in page objects / components / step wiring, re-runs the affected tests twice and reverts what did not turn green. Also finds "silent greens" — negative assertions still pointing at the old locator. Use when a suite turns red after a UI change, a redesign or a dependency upgrade, or when a user says tests are broken and wants them repaired.
+description: Repairs hub tests that broke because the target application's UI or test code changed — not because the application misbehaves. Classifies every red test by test-standards §10 (with _shared/tools/classify-failures.mjs), then fixes only class A failures (a locator that no longer finds its element, a strict-mode-ambiguous locator, a compile/import error, a step or fixture wiring error) using evidence from the failure's page snapshot, the target repo's git history and the knowledge base. Never touches assertions, expected values, timeouts, retries or tags; assertion failures go to the human as a findings list. Proposes every change for approval, applies it only in page objects / components / step wiring, re-runs the affected tests twice and reverts what did not turn green. Also finds "silent greens" — negative assertions still pointing at the old locator. Use when a suite turns red after a UI change, a redesign or a dependency upgrade, or when a user says tests are broken and wants them repaired.
 ---
 
 # test-heal
@@ -11,7 +11,7 @@ dizin (`pwd`), içinde `projects.yaml` bulunur. Hedef projenin reposu salt okunu
 **Temel ilke (test-standards §10):** Kırmızı test bir sinyaldir. Uygulama yanlış davranıyorsa test kırmızı kalır;
 skill yalnızca *testin uygulamayı bulamadığı* durumları düzeltir. Şüphede kalan her şey insana gider.
 
-`<skills>` = bu skill klasörünün bir üstü (install.sh ile kurulduysa `~/.claude/skills`, plugin olarak kurulduysa plugin kökü); `_shared/` oradadır. Kurulu sürüm: `node <skills>/_shared/tools/surum.mjs` (junction kurulumunda `<skills>/VERSION` dosyası yoktur).
+`<skills>` = bu skill klasörünün bir üstü (install.sh ile kurulduysa `~/.claude/skills`, plugin olarak kurulduysa plugin kökü); `_shared/` oradadır. Kurulu sürüm: `node <skills>/_shared/tools/version.mjs` (junction kurulumunda `<skills>/VERSION` dosyası yoktur).
 
 ## Mutlak yasaklar
 
@@ -34,7 +34,7 @@ Kullanıcı yeni bir koşu istemediyse son sonucu kullan (`<test_dir>/reports/re
 suite'i koş (`npm test`, JSON reporter açık). Sonra:
 
 ```bash
-node <skills>/_shared/tools/kirik-siniflandir.mjs <test_dir>/reports/results.json --json <scratch>/kiriklar.json
+node <skills>/_shared/tools/classify-failures.mjs <test_dir>/reports/results.json --json <scratch>/failures.json
 ```
 
 Araç kırıkları sınıflar ve **aynı locator'dan kırılanları gruplar**: tek bir UI değişikliği genelde onlarca testi
@@ -42,10 +42,10 @@ birden kırar, onarım grup başına bir kez yapılır.
 
 | Uygunluk | Sınıflar | Ne yapılır |
 |---|---|---|
-| `dur` | ortam | Hiçbir şey onarılmaz. Ön kontrol / erişim sorunu raporlanır, `npm run doctor` önerilir. |
-| `aday` | locator-yok, locator-belirsiz, kod | 2. adımda kanıt toplanır, onarım önerilir. |
-| `kanit` | locator-supheli, etkilesim, kurulum, bilinmiyor | Kanıt öğeyi *aynı anlamla* başka yerde gösteriyorsa aday olur; göstermiyorsa insana. |
-| `hayir` | assertion, flaky | Onarılmaz. Assertion → bulgu listesi (§10 B). Flaky → §11 (karantina kararı insanda). |
+| `stop` | environment | Hiçbir şey onarılmaz. Ön kontrol / erişim sorunu raporlanır, `npm run doctor` önerilir. |
+| `candidate` | locator-missing, locator-ambiguous, code | 2. adımda kanıt toplanır, onarım önerilir. |
+| `evidence` | locator-suspect, interaction, setup, unknown | Kanıt öğeyi *aynı anlamla* başka yerde gösteriyorsa aday olur; göstermiyorsa insana. |
+| `no` | assertion, flaky | Onarılmaz. Assertion → bulgu listesi (§10 B). Flaky → §11 (karantina kararı insanda). |
 
 Aracın sınıfı bir başlangıç tahminidir; kanıt aksini gösteriyorsa sınıfı değiştir ve raporda gerekçesini yaz.
 
@@ -85,8 +85,8 @@ Karar:
 | Öğe aynı anlamla duruyor + commit kancayı değiştirmiş | Onar |
 | Öğe yok (ör. beklenen başarı mesajı hiç gösterilmiyor) | **Onarma** — davranış değişmiş ya da bug; insana |
 | Öğe var ama metni/etiketi farklı ("Kaydet" → "Güncelle") | **Onarma** — metin bir gereksinimdir; KB/ürün kararı insana |
-| `etkilesim`: öğe bulundu ama pasif/gizli | Genelde davranıştır (buton artık devre dışı); kanıt bunun bir test kurulumu eksiği olduğunu göstermiyorsa insana |
-| `kurulum`: Given'da API yeni zorunlu alan istiyor | Endpoint sözleşmesindeki değişiklik commit + KB ile doğrulanırsa builder'a alan eklenir; aksi halde insana |
+| `interaction`: öğe bulundu ama pasif/gizli | Genelde davranıştır (buton artık devre dışı); kanıt bunun bir test kurulumu eksiği olduğunu göstermiyorsa insana |
+| `setup`: Given'da API yeni zorunlu alan istiyor | Endpoint sözleşmesindeki değişiklik commit + KB ile doğrulanırsa builder'a alan eklenir; aksi halde insana |
 | Kanıt çelişkili ya da eksik | Onarma, "kanıt yetersiz" diye raporla |
 
 ### 3. Sessiz yeşiller
@@ -104,7 +104,7 @@ Kullanıcıya tek tablo sun, onay al:
 ```markdown
 | # | Grup | Etkilenen test | Eski | Yeni | §5.2 seviyesi | Kanıt |
 |---|---|---|---|---|---|---|
-| 1 | locator-yok | 7 (+2 sessiz yeşil) | getByTestId('order-submit') | getByRole('button', { name: 'Siparişi Ver' }) | 1 (rol) | snapshot: button "Siparişi Ver"; app@a1b2c3 "submit butonu testid değişti" |
+| 1 | locator-missing | 7 (+2 sessiz yeşil) | getByTestId('order-submit') | getByRole('button', { name: 'Siparişi Ver' }) | 1 (rol) | snapshot: button "Siparişi Ver"; app@a1b2c3 "submit butonu testid değişti" |
 
 İnsana kalanlar: assertion N (liste), şüpheli M (gerekçe), flaky K.
 ```
@@ -119,19 +119,19 @@ Kullanıcıya tek tablo sun, onay al:
   **Alt ajan olarak çalışıyorsan** (kullanıcıyla doğrudan konuşmuyorsan) planı döndür ve dur: 5–7. adımlar
   kullanıcının onayını doğrudan alan oturumda uygulanır. Plan bu yüzden dosya ve satır düzeyinde, başka bir oturumun
   aynen uygulayabileceği kadar somut yazılır.
-- **İşçi modu** (`orkestrator` görev dosyası verdiyse; `../_shared/orkestrasyon/sozlesme.md`): `plan` modunda 1–4.
-  adımlar yapılır, plan koşu klasöründe `onarim-v<N>.md`'ye yazılır, sonuç `onay-bekliyor`. `uygula` modunda önce
-  `node <skills>/_shared/tools/kosu-durumu.mjs onay-dogrula <koşu dizini> --konu <onayli_plan> --asama onarim`
-  geçmelidir (geçmezse `basarisiz`); sonra yalnızca o dosyadaki satırlarla 5–7. adımlar. İnsana kalanlar sonuçta
-  geri bildirim olur: assertion → `assertion`, kanıtı yetersiz grup → `kanit-yetersiz`, `ortam` sınıfı → `ortam-uyumsuz`
-  ve sonuç `bekliyor`, `data-testid` önerisi → `oneri`. Rapor yolu `ciktilar.rapor`'a, onarılan senaryolar
-  `ciktilar.yazilan_senaryolar`'a yazılır.
+- **İşçi modu** (`orchestrator` görev dosyası verdiyse; `../_shared/orchestration/contract.md`): `plan` modunda 1–4.
+  adımlar yapılır, plan koşu klasöründe `onarim-v<N>.md`'ye yazılır, sonuç `awaiting-approval`. `apply` modunda önce
+  `node <skills>/_shared/tools/run-state.mjs check-approval <koşu dizini> --subject <approved_plan> --stage repair`
+  geçmelidir (geçmezse `failed`); sonra yalnızca o dosyadaki satırlarla 5–7. adımlar. İnsana kalanlar sonuçta
+  geri bildirim olur: assertion → `assertion`, kanıtı yetersiz grup → `weak-evidence`, `environment` sınıfı → `env-mismatch`
+  ve sonuç `waiting`, `data-testid` önerisi → `suggestion`. Rapor yolu `outputs.report`'a, onarılan senaryolar
+  `outputs.written_scenarios`'a yazılır.
 
 ### 5. Uygulama
 
 - Değişiklik locator'ın **tanımlandığı tek yerde** yapılır (`lib/pages/`, `lib/components/`). Step dosyasında
   satır içi locator bulursan onu taşıma — bu bir refaktördür, ayrı öneri olarak rapora yazılır.
-- `kod` sınıfı: import yolu, yeniden adlandırılan metot, eksik step bağlantısı; step **metni** (Gherkin) değişmez.
+- `code` sınıfı: import yolu, yeniden adlandırılan metot, eksik step bağlantısı; step **metni** (Gherkin) değişmez.
 - Her grup ayrı bir değişiklik birimidir: hub git deposuysa uygulamadan önce `git stash`/dal yerine değişen
   dosyaların listesini tut; geri alma 6. adımda dosya bazında yapılır. Commit etme; kullanıcıya bırak.
 
@@ -147,7 +147,7 @@ npx playwright test <seçim>                 # 2. koşu
 `<seçim>`: senaryo adlarıyla değil, kapsayan en dar etiket ya da dosyayla (`--grep "@layer:ui"`,
 `--grep "@ui:admin"`, `.features-gen/features/<dosya>.feature.spec.js`). Outline örnekleri tek tek adlandırılmaz.
 Koşu sonucu hub'ın `reports/results.json`'ına yazılır; `--reporter=json` stdout'u ön kontrol çıktısıyla karışabileceği
-için onu kullan ve `kirik-siniflandir.mjs` ile karşılaştır.
+için onu kullan ve `classify-failures.mjs` ile karşılaştır.
 
 - İki koşuda da yeşil → onarım kalır.
 - Hâlâ kırmızı ve hata *değişti* (ör. locator artık bulunuyor, assertion kırılıyor) → onarım kalır, test yeni
@@ -158,7 +158,7 @@ için onu kullan ve `kirik-siniflandir.mjs` ile karşılaştır.
   da önceki koşuda aynı assertion'da kırık) locator düzelince yine o assertion'da kırılıyorsa: onarım kalır, test
   raporda **beklenen kırmızı** olarak listelenir (yeni bulgu değil).
 
-Ardından ESLint (`npm run lint` varsa) temiz olmalı ve `node <skills>/_shared/tools/hub-denetim.mjs .` çıktısında
+Ardından ESLint (`npm run lint` varsa) temiz olmalı ve `node <skills>/_shared/tools/hub-check.mjs .` çıktısında
 değişen dosyalar için §5.2 bulgusu (XPath, `waitForTimeout`, `test.only`) olmamalı; araçta tek bölüm seçme bayrağı
 yoktur, çıktıda değişen dosyaların satırlarına bakılır.
 
