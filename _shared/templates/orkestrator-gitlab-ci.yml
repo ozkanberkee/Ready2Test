@@ -75,28 +75,33 @@ nobetci:
              { grep -qE '^\s*gorev_kaynagi:\s*jira' projects.yaml && ! grep -qE '^\s*plan_olayi:\s*mr' projects.yaml; }; }; then
           echo "$KOSU için koşu yok; plan Jira 'Ready for QA' geçişini bekliyor. Çıkılıyor."; echo "ATLA=1" >> nobetci.env; exit 0
         fi
-        git switch -q -c "nobetci/$KOSU"
+        git switch -q -C "nobetci/$KOSU"   # -C: kalıcı build dizininde önceki işin yerel dalı kalabilir
       fi
+    # Kalıcı build dizinli runner'da (self-hosted Docker) önceki işin klonu kalır.
+    - rm -rf "$HEDEF_DIZIN"
     - git clone --quiet "https://${HEDEF_REPO_KULLANICI}:${HEDEF_REPO_TOKEN}@${CI_SERVER_HOST}/${HEDEF_REPO}.git" "$HEDEF_DIZIN"
     - npm install -g @anthropic-ai/claude-code@<CLAUDE_CODE_VERSION>
+    # npm 11+ allowScripts: postinstall atlanırsa yerel ikili inmez; açıkça çalıştır (zaten kuruluysa zararsız).
+    - 'node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"'
     - claude plugin marketplace add "ozkanberkee/nobetci#v<NOBETCI_VERSION>"
     - claude plugin install nobetci@nobetci -y
     - for d in tests/*/; do [ -f "$d/package.json" ] && (cd "$d" && npm ci --no-audit --no-fund); done
   script:
     - source nobetci.env; [ "${ATLA:-}" = 1 ] && exit 0
+    - echo "BASLADI=1" >> nobetci.env
     - |
       claude -p "/nobetci:orkestrator --olay $NOBETCI_OLAY --basiz $NOBETCI_TICKET ${NOBETCI_DAL:+dal: $NOBETCI_DAL }(proje: $NOBETCI_PROJE). Yanıtlarını ve yazdığın dosyaları Türkçe yaz." \
-        --permission-mode acceptEdits \
+        --permission-mode acceptEdits --add-dir "$HEDEF_DIZIN" \
         --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Skill" "Agent" \
-          "Bash(node *)" "Bash(npm *)" "Bash(npx *)" "Bash(python *)" \
+          "Bash(node *)" "Bash(npm *)" "Bash(npx *)" "Bash(python *)" "Bash(python3 *)" \
           "Bash(git fetch *)" "Bash(git diff *)" "Bash(git log *)" "Bash(git show *)" "Bash(git rev-parse *)" \
           "Bash(git branch *)" "Bash(git merge-base *)" "Bash(git rev-list *)" "Bash(git worktree *)" \
           "Bash(git -C *)" "Bash(git remote *)" "Bash(git ls-remote *)" \
           "Bash(curl *)" "Bash(ls *)" "Bash(cat *)" "Bash(mkdir *)" \
         --max-turns 400 --output-format json > nobetci-cikti.json
   after_script:
-    # İş kırmızı bitse de koşunun durumu kaybolmasın.
-    - source nobetci.env; [ "${ATLA:-}" = 1 ] && exit 0
+    # İş kırmızı bitse de koşunun durumu kaybolmasın; Claude hiç başlamadıysa yazılacak durum yok.
+    - source nobetci.env; [ "${ATLA:-}" = 1 ] && exit 0; [ "${BASLADI:-}" = 1 ] || exit 0
     - git add kosular/ tests/ ':!tests/*/reports' ':!tests/*/test-results' ':!tests/*/playwright-report'
     - 'git diff --cached --quiet || git commit -q -m "nobetci $KOSU · $NOBETCI_OLAY · $CI_PIPELINE_ID"'
     - git push -q "https://oauth2:${NOBETCI_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "HEAD:refs/heads/nobetci/$KOSU"

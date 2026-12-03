@@ -13,6 +13,25 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
 
+## 0.25.3 — 2026-12-03
+
+QA-102 ile CI'da ilk gerçek işçi koşusundan (plan olayı → feature-test planı, 29 tur, ~0,66 $):
+
+- CI şablonları: hedef klonundan önce `rm -rf "$HEDEF_DIZIN"` (kalıcı build dizinli self-hosted runner'da önceki işin
+  klonu kalıyordu); durum dalı `git switch -C` ile açılır (önceki işin yerel dalı kalabiliyordu); Claude adımı hiç
+  başlamadıysa durum dalı push edilmez (erken hata boş `nobetci/<TICKET>` dalı bırakıyordu).
+- Claude Code kurulumundan sonra `install.cjs` açıkça çalıştırılır: npm `allowScripts` postinstall'ı atlayınca yerel
+  ikili inmiyordu.
+- `claude -p` → `--add-dir "$HEDEF_DIZIN"` (çalışma dizini dışındaki hedef repo yolları izin listesinde olsa da
+  reddediliyordu) ve `Bash(python3 *)`.
+- İşçi modu kuralı 6 (`sozlesme.md`): başsız modda komut biçimi işçiler için de geçerli; orkestratörün işçi istemine
+  eklenir. İlk koşuda işçinin zincirli komutları reddedilmişti.
+
+### Hub'a etkisi
+
+CI işini şablondan kurduysan şu değişiklikleri (`rm -rf`, `switch -C`, `BASLADI`, `install.cjs`, `--add-dir`)
+kendi `.gitlab-ci.yml` / workflow dosyana taşı.
+
 ## 0.25.2 — 2026-12-03
 
 İlk gerçek GitLab CI koşusundan (gitlab.com, yerel Docker runner, abonelik token'ı): tetik → klon → kurulum →

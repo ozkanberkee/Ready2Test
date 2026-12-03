@@ -58,10 +58,11 @@ jobs:
           git config user.name "nobetci-bot"; git config user.email "nobetci-bot@noreply.invalid"
           if git fetch origin "nobetci/$KOSU" 2>/dev/null; then git switch -C "nobetci/$KOSU" FETCH_HEAD; else git switch -c "nobetci/$KOSU"; fi
       - name: Hedef repo (salt okunur)
-        run: git clone --quiet "https://x-access-token:${{ secrets.HEDEF_REPO_TOKEN }}@github.com/${HEDEF_REPO}.git" "$HEDEF_DIZIN"
+        run: rm -rf "$HEDEF_DIZIN" && git clone --quiet "https://x-access-token:${{ secrets.HEDEF_REPO_TOKEN }}@github.com/${HEDEF_REPO}.git" "$HEDEF_DIZIN"
       - name: Claude Code ve Nöbetçi
         run: |
           npm install -g @anthropic-ai/claude-code@<CLAUDE_CODE_VERSION>
+          node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
           claude plugin marketplace add "ozkanberkee/nobetci#v<NOBETCI_VERSION>"
           claude plugin install nobetci@nobetci -y
           for d in tests/*/; do [ -f "$d/package.json" ] && (cd "$d" && npm ci --no-audit --no-fund); done
@@ -70,9 +71,9 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           claude -p "/nobetci:orkestrator --olay $OLAY --basiz $DAL (proje: $PROJE). Yanıtlarını ve yazdığın dosyaları Türkçe yaz." \
-            --permission-mode acceptEdits \
+            --permission-mode acceptEdits --add-dir "$HEDEF_DIZIN" \
             --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Skill" "Agent" \
-              "Bash(node *)" "Bash(npm *)" "Bash(npx *)" "Bash(python *)" \
+              "Bash(node *)" "Bash(npm *)" "Bash(npx *)" "Bash(python *)" "Bash(python3 *)" \
               "Bash(git fetch *)" "Bash(git diff *)" "Bash(git log *)" "Bash(git show *)" "Bash(git rev-parse *)" \
               "Bash(git branch *)" "Bash(git merge-base *)" "Bash(git rev-list *)" "Bash(git worktree *)" \
           "Bash(git -C *)" "Bash(git remote *)" \

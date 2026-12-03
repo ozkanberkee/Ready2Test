@@ -93,6 +93,7 @@ Araç görev dosyasının yolunu yazar. Sonra işçiyi **alt ajan** olarak başl
 > 3. Kullanıcıya soru sorma, onay bekleme, hiçbir şey yayınlama. Sorman gereken her şey sonuç dosyasına gider.
 > 4. Bitince sonucu `<koşu dizini>/<sonuc_yolu>`'na yaz ve `node <skills>/_shared/tools/kosu-durumu.mjs sonuc <koşu dizini> <sonuc_yolu>` ile doğrula.
 > 5. Son mesajında yalnızca sonuç dosyasının yolunu ve tek satır özeti ver.
+> 6. (Yalnız başsız modda ekle) Başsız moddasın: sozlesme.md işçi kuralı 6'daki komut biçimine uy.
 
 Alt ajan bitince: `$KD sonuc kosular/<koşu> <sonuc_yolu>` (alt ajan kaydettiyse araç "zaten kaydedildi" der, sorun
 değil). Sonuç dosyası yoksa ya da doğrulanmıyorsa 1. adımdaki "yarım kalan görev" yoluyla ilerle.

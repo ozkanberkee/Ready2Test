@@ -134,3 +134,8 @@ Bir skill'e görev dosyası verildiyse skill **işçi modundadır**:
    node <skills>/_shared/tools/kosu-durumu.mjs sonuc <hub>/kosular/<koşu> <sonuc_yolu>
    ```
    Doğrulama hatası verirse dosyayı düzeltip tekrar çalıştırır. Sonuç yazılmadan görev bitmiş sayılmaz.
+6. **Başsız modda komut biçimi** (görevde `girdi.basiz: true` ya da orkestratör istemi öyle diyorsa): CI izin listesi
+   her komutu ayrı denetler. Her komut tek başına: `;` / `&&` / `|` zinciri, `$(…)`, değişken ataması, `cd` yok.
+   Hedef repoda git `git -C <local_path> …`; dosya okumak ve listelemek için `Read` / `Glob` / `Grep` (kabukta `cat`,
+   `ls`, `find` değil); eklenti dosyalarını okumak için de `Read`. Reddedilen komutu başka biçimde zorlamaz,
+   `geri_bildirim`'e (`on-kosul-eksik`) yazar.
