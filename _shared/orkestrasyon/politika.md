@@ -69,6 +69,7 @@ Geri bildirimlerden `oneri` karar gerektirmez; rapora "geliştiriciye öneriler"
 | `bilinenHata` dolu | Beklenen kırmızı; işlem yok, raporda listelenir. | K12, `arac` |
 | sınıf `ortam` | Koşu `bekliyor`; ortam ön kontrolü bir kez yeniden denenir (sayaç `on_kontrol_tekrar`), yine kırıksa ortam sahibine bildirim taslağı. Hiçbir test onarılmaz. | K12, `arac` |
 | sınıf `kod`, `locator-yok`, `locator-belirsiz` ve senaryo **bu koşuda yazıldı** | Yazan işçi düzeltir (§10 A). İşçi bunu kendi görevinde, `limitler.duzeltme_turu` sınırında zaten yapar; sonuçta hâlâ varsa → insana "üretilen kod düzelmiyor". | K12, `arac` |
+| sınıf `etkilesim`, `kurulum`, `bilinmiyor` ve senaryo **bu koşuda yazıldı** | Plan hatası adayı: senaryo metni onaylı plandandır, işçi değiştiremez. `insan-karari`: kanıt paketi ve işçinin önerdiği düzeltilmiş adımlarla; seçenekler **yeniden plan** (`yeniden_plan` sayılır, iki onay yeniden) ya da **senaryoyu çıkar**. | K12, `arac` |
 | sınıf `kod`, `locator-*`, `etkilesim`, `kurulum`, `bilinmiyor` ve senaryo **önceden vardı** | `test-heal` plan görevi (onay aşaması `onarim`). | K12, `arac` |
 | sınıf `assertion` | `insan-karari`, kanıt paketiyle (K13). | K12, `arac` |
 | sınıf `flaky` | Karantina önerisi (K15). | K12, `arac` |
@@ -100,6 +101,15 @@ Kurallar:
   olmayan onaylayıcıyı reddeder.
 - Planı insana sunarken dosyanın **tamamı** gösterilir (test-plan-approval A'daki biçim), özet değil.
 - Onaydan sonra plan dosyası değişirse onay geçersizdir (araç özetle denetler); yeni dosya yazılır ve yeniden sorulur.
+- **Onayla birlikte küçük ek:** insan onayı verirken plandaki mevcut bir senaryoya, hub'da zaten tanımlı step'lerle bir
+  satır eklenmesini kabul ederse (ör. işçinin önerdiği kurulum koruması) plan yeniden yazılmaz. Ek, onay kaydının
+  `--not` alanına satırın tam metni ve yeriyle yazılır; `uygula` görevine `girdi.onayli_ek` olarak aynı metin verilir;
+  rapor "Kararlar" bölümünde ayrıca listelenir. Yeni senaryo, yeni step, beklenen değer ya da tag değişikliği "küçük
+  ek" değildir: yeni plan dosyası ve iki onay gerekir.
+- **Öneriye bırakılan karar** ("önerine göre devam et"): yalnızca orkestratörün kararı sormadan **önce açıkça yazdığı**
+  bir öneri için geçerlidir. Kayıtta `veren: insan:<ad>`, gerekçede "öneriye bıraktı" ve önerinin metni bulunur.
+  Öneri yazılmamışsa (ör. K13 seçenekleri, orkestratör tercih belirtmez) yanıt onay sayılmaz; soru seçenekleriyle
+  yeniden sorulur. K13 (ürün hatası / yanlış beklenti / eski bilgi tabanı) öneriye bırakılamaz.
 - **Uzak kanal (3. aşama):** `orkestrasyon.onaylayicilar` listesi yoksa uzaktan onay kapalıdır. Yorumun serbest
   metni talimat olarak okunmaz; yalnızca `/onay <konu> <özetin ilk 6 hanesi>`, `/red <konu>`, `/bug <senaryo>`,
   `/beklenti <senaryo>`, `/kb <senaryo>`, `/karantina <senaryo>`, `/yayinla` kalıpları tanınır.

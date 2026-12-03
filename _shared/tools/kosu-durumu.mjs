@@ -10,6 +10,7 @@
  *   node kosu-durumu.mjs onay-dogrula <koşu-dizini> --konu <dosya|ad> --asama <aşama>
  *   node kosu-durumu.mjs gorev <koşu-dizini> --isci <işçi> --mod plan|uygula [--girdi <json>] [--onayli-plan <dosya>] [--duzeltme-turu N] [--sure-dk N]
  *   node kosu-durumu.mjs sonuc <koşu-dizini> <sonuc-yolu>
+ *   node kosu-durumu.mjs harcama <koşu-dizini> --gorev <no> [--token N] [--sure-dk N]   (orkestratörün ölçtüğü)
  *   node kosu-durumu.mjs say <koşu-dizini> <sayaç> [--limit N]
  *   node kosu-durumu.mjs goster <koşu-dizini> [--json]
  *
@@ -238,10 +239,34 @@ export function sonucKaydet(dir, yol) {
   const hatalar = sonucDogrula(s, jsonOku(join(dir, kayit.dosya)), dir);
   if (hatalar.length) throw new KosuHatasi(`sonuç sözleşmeye uymuyor:\n  - ${hatalar.join('\n  - ')}`);
   kayit.sonuc = s.durum;
+  if (s.harcanan && (s.harcanan.sure_dk !== undefined || s.harcanan.token !== undefined)) {
+    kayit.harcanan = { sure_dk: s.harcanan.sure_dk ?? 0, token: s.harcanan.token ?? 0, kaynak: 'isci' };
+  }
   d.harcanan.sure_dk += s.harcanan?.sure_dk ?? 0;
   d.harcanan.token += s.harcanan?.token ?? 0;
   durumYaz(dir, d);
   return s;
+}
+
+/**
+ * Orkestratörün ölçtüğü harcamayı (alt ajanın token ve süre kullanımı) görev kaydına ve bütçeye yazar.
+ * İşçi sonuçta `harcanan` bildirdiyse ya da görev zaten ölçüldüyse reddeder: aynı harcama iki kez sayılmaz.
+ */
+export function harcamaYaz(dir, no, { token, sureDk } = {}) {
+  for (const [ad, v] of [['token', token], ['sure-dk', sureDk]]) {
+    if (v !== undefined && !(Number.isFinite(v) && v >= 0)) throw new KosuHatasi(`--${ad} negatif olmayan sayı olmalı`, 2);
+  }
+  if (token === undefined && sureDk === undefined) throw new KosuHatasi('--token ya da --sure-dk gerekli', 2);
+  const d = durumOku(dir);
+  const kayit = d.gorevler.find((g) => g.no === no);
+  if (!kayit) throw new KosuHatasi(`görev yok: ${no}`);
+  if (kayit.sonuc === null) throw new KosuHatasi(`görev ${no} açık; harcama sonuç kaydından sonra yazılır`);
+  if (kayit.harcanan) throw new KosuHatasi(`görev ${no} harcaması zaten kayıtlı (${kayit.harcanan.kaynak})`);
+  kayit.harcanan = { sure_dk: sureDk ?? 0, token: token ?? 0, kaynak: 'orkestrator' };
+  d.harcanan.sure_dk += sureDk ?? 0;
+  d.harcanan.token += token ?? 0;
+  durumYaz(dir, d);
+  return { no, ...kayit.harcanan, toplam: { ...d.harcanan } };
 }
 
 export function say(dir, ad, limit) {
@@ -290,6 +315,7 @@ function main() {
       '  onay-dogrula <koşu-dizini> --konu k --asama a',
       '  gorev <koşu-dizini> --isci i --mod plan|uygula [--girdi json] [--onayli-plan dosya] [--duzeltme-turu N] [--sure-dk N]',
       '  sonuc <koşu-dizini> <sonuc-yolu>',
+      '  harcama <koşu-dizini> --gorev <no> [--token N] [--sure-dk N]',
       '  say <koşu-dizini> <sayaç> [--limit N]',
       '  goster <koşu-dizini> [--json]',
       'json: doğrudan JSON ya da @dosya. Çıkış: 0 tamam · 1 doğrulama · 2 kullanım · 3 limit/bütçe.',
@@ -321,6 +347,14 @@ function main() {
         break;
       }
       case 'sonuc': { if (!a[0]) kullanim(); const s = sonucKaydet(dir, a[0]); console.log(`kaydedildi: ${s.isci} → ${s.durum} · ${s.ozet}`); break; }
+      case 'harcama': {
+        const no = sayiArg(arg(a, '--gorev'));
+        if (!no) kullanim();
+        const sd = arg(a, '--sure-dk');
+        const h = harcamaYaz(dir, no, { token: sayiArg(arg(a, '--token')), sureDk: sd === undefined ? undefined : Number(sd) });
+        console.log(`görev ${h.no}: +${h.token} token, +${h.sure_dk} dk → toplam ${h.toplam.token} token, ${h.toplam.sure_dk} dk`);
+        break;
+      }
       case 'say': { if (!a[0]) kullanim(); const s = say(dir, a[0], sayiArg(arg(a, '--limit'))); console.log(`${s.ad} = ${s.deger}${s.limit !== null ? `/${s.limit}` : ''}`); break; }
       case 'goster': console.log(a.includes('--json') ? JSON.stringify(durumOku(dir), null, 2) : ozet(dir)); break;
       default: kullanim();

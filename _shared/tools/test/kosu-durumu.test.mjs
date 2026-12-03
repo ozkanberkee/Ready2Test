@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  kosuAc, gecis, kararYaz, onayYaz, onayGecerli, gorevYaz, sonucKaydet, sonucDogrula, say, durumOku,
+  kosuAc, gecis, kararYaz, onayYaz, onayGecerli, gorevYaz, sonucKaydet, sonucDogrula, say, durumOku, harcamaYaz,
   KosuHatasi, ISCILER, SONUC_DURUMLARI, GERI_BILDIRIM, MODLAR,
 } from '../kosu-durumu.mjs';
 
@@ -171,4 +171,27 @@ test('CLI: aç, geçersiz geçiş 1, kullanım 2, bütçe 3 ile çıkar', () => 
   assert.equal(kos('gecis', dir).status, 2);
   assert.equal(kos('gorev', dir, '--isci', 'hub-audit', '--mod', 'uygula').status, 3);
   assert.match(kos('goster', dir).stdout, /CLI-1 · durum: alindi/);
+});
+
+test('harcama: orkestratör ölçümü bir kez sayılır, işçi bildirdiyse reddedilir', () => {
+  const dir = kosuAc(hub(), 'PROJ-9', { proje: 'shop-api' });
+  gecis(dir, 'hazirlik'); gecis(dir, 'plan');
+  const { gorev } = gorevYaz(dir, { isci: 'feature-test', mod: 'plan' });
+  hataKodu(() => harcamaYaz(dir, 1, { token: 10 }), 1, /açık/);
+  writeFileSync(join(dir, 'plan-v1.md'), '# Plan\n');
+  sonucYaz(dir, gorev.sonuc_yolu, { kosu: 'PROJ-9', gorev: 1, isci: 'feature-test', durum: 'onay-bekliyor', ozet: 'x', ciktilar: { plan: 'plan-v1.md' } });
+  sonucKaydet(dir, gorev.sonuc_yolu);
+  const h = harcamaYaz(dir, 1, { token: 98000, sureDk: 5 });
+  assert.deepEqual(h.toplam, { sure_dk: 5, token: 98000, isci_cagrisi: 1 });
+  hataKodu(() => harcamaYaz(dir, 1, { token: 1 }), 1, /zaten kayıtlı \(orkestrator\)/);
+  hataKodu(() => harcamaYaz(dir, 2, { token: 1 }), 1, /görev yok/);
+
+  gecis(dir, 'onay-bekliyor'); gecis(dir, 'plan');
+  const g2 = gorevYaz(dir, { isci: 'feature-test', mod: 'plan' }).gorev;
+  writeFileSync(join(dir, 'plan-v2.md'), '# Plan\n');
+  sonucYaz(dir, g2.sonuc_yolu, { kosu: 'PROJ-9', gorev: 2, isci: 'feature-test', durum: 'onay-bekliyor', ozet: 'x', ciktilar: { plan: 'plan-v2.md' }, harcanan: { token: 500 } });
+  sonucKaydet(dir, g2.sonuc_yolu);
+  hataKodu(() => harcamaYaz(dir, 2, { token: 1 }), 1, /zaten kayıtlı \(isci\)/);
+  assert.equal(durumOku(dir).harcanan.token, 98500);
+  hataKodu(() => harcamaYaz(dir, 1, {}), 2);
 });

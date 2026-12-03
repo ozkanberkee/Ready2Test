@@ -13,6 +13,19 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
 
+## 0.23.0 — 2026-12-03
+
+Orkestratör: ilk gerçek koşudan (qa-sandbox QA-101) çıkan düzeltmeler.
+
+- Bütçe sayacı çalışmıyordu: alt ajan olarak çalışan işçi kendi token kullanımını bilmediği için `harcanan` yazmıyordu.
+  Yeni `kosu-durumu.mjs harcama <koşu> --gorev N --token T --sure-dk M`: orkestratör Agent aracının bildirdiği
+  kullanımı yazar; işçi bildirdiyse ya da görev zaten ölçüldüyse reddeder (iki kez sayılmaz).
+- Triyaj: bu koşuda yazılmış senaryoda `kurulum` / `etkilesim` / `bilinmiyor` kırığı plan hatası adayıdır →
+  insan kararı (yeniden plan ya da senaryoyu çıkar). Önceden tabloda karşılığı yoktu.
+- Onay noktaları: "onayla birlikte küçük ek" (mevcut step'le tek satır; onay notuna ve `girdi.onayli_ek`'e yazılır,
+  plan yeniden yazılmaz) ve "öneriye bırakılan karar" (yalnızca önceden yazılmış öneri için; K13 öneriye bırakılamaz).
+- İşçi modu: planı engelleyen scaffold standardı eksiği giderilebilir, ama `oneri` olarak bildirilir ve insana sorulur.
+
 ## 0.22.0 — 2026-12-03
 
 Orkestratör: Jira + GitLab tetikleme.

@@ -91,7 +91,12 @@ dayandığı dal commit'i, tam hash; K18 bununla karşılaştırır), `sonuclar`
 değiştirilen senaryo kimlikleri; K12 bu listeyle "bu koşuda yazıldı" ile "önceden vardı"yı ayırır), `rapor`
 (heal/denetim raporu), `pano` (pano URL'si, yalnızca yayın onayından sonra).
 
-`harcanan`: işçinin bildiği kadarıyla süre (dakika) ve token. Bilinmiyorsa alan yazılmaz; uydurulmaz.
+`harcanan`: işçinin bildiği kadarıyla süre (dakika) ve token. Bilinmiyorsa alan yazılmaz; uydurulmaz. Alt ajan
+olarak çalışan işçi kendi token kullanımını genelde bilmez; o zaman orkestratör ölçülen kullanımı
+`kosu-durumu.mjs harcama` ile yazar (bir görev bir kez sayılır).
+
+`girdi.onayli_ek` (yalnızca `uygula`): onayla birlikte kabul edilmiş küçük ek (politika.md → "Onay noktaları"). İşçi
+onu onaylı planın parçası gibi uygular; başka plan dışı değişiklik yapmaz.
 
 ## Geri bildirim türleri
 
@@ -117,7 +122,9 @@ Bir skill'e görev dosyası verildiyse skill **işçi modundadır**:
 1. **Kullanıcıyla konuşmaz.** `AskUserQuestion` kullanmaz, onay beklemez. Skill'in "kullanıcıya sor" dediği her yerde
    soruyu `sorular`'a, gerekçesini `geri_bildirim`'e yazar ve `insan-gerek` (ya da `onay-bekliyor`) ile durur.
 2. **Onay vermez, onay varsaymaz.** `uygula` modunda onaylı plan dosyası görevde yazılıdır; plan dışına çıkmaz. Plan
-   yetmiyorsa durur ve sorar.
+   yetmiyorsa durur ve sorar. Tek istisna: planı uygulamayı engelleyen ve hub scaffold standardında zaten tanımlı bir
+   eksik (ör. `missingSteps: 'fail-on-run'`) giderilebilir; değişiklik `ciktilar.degisen_dosyalar`'a ve `oneri`
+   geri bildirimine yazılır, orkestratör tutulup tutulmayacağını insana sorar.
 3. **Yayınlamaz.** Test panosu, Jira yorumu, bug kaydı ve `bilinen-hatalar.json` girdisi orkestratörün işidir ve insan
    onayından sonra yapılır. İşçi yayınlanacak içeriği hazırlayıp `ciktilar`'a yazabilir.
 4. **Skill'in kendi kuralları değişmez.** Hedef repo salt okunurdur; assertion gevşetilmez; `test-heal` yasakları

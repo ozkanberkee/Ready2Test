@@ -95,8 +95,13 @@ Araç görev dosyasının yolunu yazar. Sonra işçiyi **alt ajan** olarak başl
 > 5. Son mesajında yalnızca sonuç dosyasının yolunu ve tek satır özeti ver.
 
 Alt ajan bitince: `$KD sonuc kosular/<koşu> <sonuc_yolu>` (alt ajan kaydettiyse araç "zaten kaydedildi" der, sorun
-değil). Sonuç dosyası yoksa ya da doğrulanmıyorsa 1. adımdaki "yarım kalan görev" yoluyla ilerle. Sonucu
-`politika.md` → "Sonuç → sıradaki adım" tablosuna göre yönlendir.
+değil). Sonuç dosyası yoksa ya da doğrulanmıyorsa 1. adımdaki "yarım kalan görev" yoluyla ilerle.
+
+**Harcama:** işçi kendi token kullanımını bilemez; Agent aracının bitiş bildirimi alt ajanın token ve süre kullanımını
+verir. Sonuç `harcanan` taşımıyorsa bunu yaz (dakikaya yuvarla):
+`$KD harcama kosular/<koşu> --gorev <no> --token <alt ajan token> --sure-dk <süre>`. Araç aynı görevi iki kez saymaz.
+
+Sonucu `politika.md` → "Sonuç → sıradaki adım" tablosuna göre yönlendir.
 
 ### 4. Onaylar
 
