@@ -32,6 +32,7 @@ Opsiyonel (UI-ağırlıklı projeler için, bkz. `test-standards.md`):
 | `gorsel: true` | Görsel regresyon senaryoları (`@gorsel`); scaffold `gorsel` projesi, `test:gorsel` script'i, `snapshotPathTemplate` (`{platform}`) ve `lib/support/gorsel.ts` kurar | §15 |
 | `performans` | `{ api_p95_ms: <ms>, sayfa_ms: <ms> }` — eşikler (ürün kararı); scaffold `performans` projesi (`workers: 1`), `test:performans` script'i ve `lib/support/performans.ts` kurar | §16 |
 | `related_projects` | Paneller arası akışlarda diğer panellerin proje adları (aynı ya da başka hub'ın `projects.yaml`'ından, `<hub-path>#<name>` formatı) | §13 |
+| `orkestrasyon` | `orkestrator` ayarları: `gorev_kaynagi` (jira \| github), `tetik`, `onay_kanali` (oturum \| jira \| github), `onaylayicilar`, `manuel_kosucu` (ajan \| uzman \| sor), `butce` (`sure_dk`, `token`, `isci_cagrisi`). Yoksa orkestratör elle çalışır, onayları oturumda alır, varsayılan bütçeyi kullanır | `orkestrasyon/politika.md` |
 
 Bu kontrol tamamen **hub tarafında**, hedef proje dosyalarına bakılmadan yapılır: `<hub>/<test_dir>/package.json` yoksa greenfield'dır, bootstrap gerekir.
 

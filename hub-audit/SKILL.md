@@ -13,6 +13,10 @@ akışı ve standartlar aynı kalır.
 
 `<skills>` = bu skill klasörünün bir üstü (install.sh ile kurulduysa `~/.claude/skills`, plugin olarak kurulduysa plugin kökü); `_shared/` oradadır. Kurulu sürüm: `node <skills>/_shared/tools/surum.mjs` (junction kurulumunda `<skills>/VERSION` dosyası yoktur).
 
+**İşçi modu:** `orkestrator` bir görev dosyası verdiyse (`../_shared/orkestrasyon/sozlesme.md`) yalnızca `uygula`
+modu vardır: adımlar aynen yapılır, rapor yolu `ciktilar.rapor`'a, öncelik sırasına göre bulgu sayıları `ozet`'e yazılır,
+sonuç `tamam`. Düzeltme önerileri `oneri` geri bildirimi olur; denetim hiçbir şeyi düzeltmez.
+
 ## Adımlar
 
 ### 1. Kayıt ve sürüm

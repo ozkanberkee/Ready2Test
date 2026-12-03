@@ -23,6 +23,14 @@ Bu skill proje adına özel hiçbir mantık içermez — herhangi bir onboard ed
 - Proje adı (`<hub>/projects.yaml`'dan `local_path`/`default_branch`/`test_runner`/`test_dir`/`test_env_url` çözülür)
 - Registry: `<hub>/projects.yaml` (`<hub>` = `pwd`)
 
+**İşçi modu:** `orkestrator` bir görev dosyası verdiyse girdi o dosyanın `girdi` alanıdır ve
+`../_shared/orkestrasyon/sozlesme.md` → "İşçi modu kuralları" ile `../_shared/test-plan-approval.md` → "İşçi modu"
+geçerlidir. Bu skill'e özgü eşlemeler: belirsiz MR/PR numarası ya da birden çok eşleşen dal → `kapsam-belirsiz`
+(`sorular`'da adaylar); dal ya da ref yok → `bekliyor`; `.env` / registry / bilgi tabanı eksik → `on-kosul-eksik`,
+`basarisiz`; bilgi tabanı kapsamı etkileyen commit'lerin gerisinde → `kb-eski` (plan yine yazılır); Adım 7.5'te ortam
+doğrulanamadı → `ortam-uyumsuz` (`plan` modunda plan yine yazılır; `uygula` modunda koşu yapılmaz, sonuç `bekliyor`);
+iş kaynakları çelişiyor → `kapsam-belirsiz`.
+
 ## Ön koşullar
 
 - **Registry doğrulaması:** `<hub>/projects.yaml` varsa önce şemaya göre doğrula (`../_shared/scaffold-bootstrap.md` → `projects.yaml` şeması, `../_shared/tools/projects-dogrula.py`); geçersizse dur ve hataları göster.

@@ -8,6 +8,32 @@
 
 **`test-standards.md` bu akışın her adımında bağlayıcıdır — A adımına geçmeden önce oku.** Senaryo türetme (§1), katman seçimi (§2), Gherkin stili (§3), endpoint minimumları (§4.1), test verisi izolasyonu (§7), tag standardı (§9) ve başarısızlık sınıflandırması (§10) oradan gelir. Bir kural gerekçeli olarak çiğnenecekse sebebi A adımında açıkça yazılır ve kullanıcı onayına sunulur; sessizce atlanmaz.
 
+## İşçi modu (orkestratör görev dosyası verdiyse)
+
+Skill `orkestrator`'ün görev dosyasıyla çalışıyorsa (`orkestrasyon/sozlesme.md` → "İşçi modu kuralları") A–E adımları
+iki göreve bölünür. **İki onay noktası işçi modunda da atlanmaz;** yalnızca kime sorulduğu değişir: soruyu orkestratör
+sorar, onayı `kosular/<koşu>/onaylar.jsonl`'a araç yazar.
+
+- **`plan` modu (A):** Planı A'daki markdown biçiminde, eksiksiz olarak koşu klasöründe yeni bir dosyaya yaz:
+  `plan-v<N>.md` (N = klasördeki en büyük sürüm + 1). Görevin `girdi`'sinde `degisiklik`, `ek_senaryolar` (B:
+  `@kullanici-eklentisi` ile eklenir) ya da `kararlar` varsa bir önceki planı bunlara göre güncelle. B ve C soruları
+  sorulmaz. Plan bölünmesi gerekiyorsa (A → "Kapsam çok genişse parçala") yalnızca ilk parçayı yaz, kalanları `ozet`'te
+  say. Sonuç: `onay-bekliyor`, `ciktilar.plan`.
+- **`uygula` modu (D, E):** Önce onayı doğrula; geçersizse hiçbir şey yazmadan `basarisiz`:
+  ```bash
+  node <skills>/_shared/tools/kosu-durumu.mjs onay-dogrula <koşu dizini> --konu <onayli_plan> --asama onay2
+  ```
+  Sonra D ve E yalnızca onaylı plandaki senaryolarla yapılır. Farklar:
+  - D'deki pano adımı yapılmaz (yayın orkestratörde, insan onayından sonra).
+  - E'deki "üretilen kodun kendi hatası" en çok `limitler.duzeltme_turu` tur düzeltilir; düzelmeyen → `kirmizi`
+    geri bildirimi.
+  - E'deki assertion başarısızlığında durup sorulmaz: her biri için `assertion` geri bildirimi (senaryo, adım,
+    beklenen, gelen, `kaynak` = beklentinin KB dosyası) yazılır, sonuç `insan-gerek`. Retry'da geçen test → `kirmizi`,
+    detay `flaky`.
+  - `ciktilar.sonuclar` (results.json yolu) ve `ciktilar.yazilan_senaryolar` (bu görevde yazılan ya da değiştirilen
+    senaryo kimlikleri) zorunludur; orkestratör kırmızıları bu listeyle yönlendirir.
+  - Kırmızı yoksa ya da yalnızca bilinen hatalara bağlı kırmızı varsa `tamam`.
+
 ## A. Taslak planı sun — ONAY 1
 
 Senaryolar **`test-standards.md` §1'deki knowledge base → senaryo haritasına göre türetilir.** Kapsamdaki her domain için var olan tüm knowledge dosyaları okunur; §1'in kontrol listesi karşılanmadan plan sunulmaz. Her senaryo için katman kararı (API/UI) §2'ye göre verilir ve zorunlu tag'ler (§9) plan taslağında görünür.

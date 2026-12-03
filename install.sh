@@ -36,8 +36,8 @@ link_skill() {
   fi
 }
 
-for skill in project-onboarding feature-test project-test hub-audit test-heal _shared; do
+for skill in project-onboarding feature-test project-test hub-audit test-heal orkestrator _shared; do
   link_skill "$DIR/$skill" "$SKILLS_DIR/$skill"
 done
-echo "Kuruldu: project-onboarding, feature-test, project-test, hub-audit, test-heal, _shared → $SKILLS_DIR"
+echo "Kuruldu: project-onboarding, feature-test, project-test, hub-audit, test-heal, orkestrator, _shared → $SKILLS_DIR"
 echo "Not: project-onboarding varsa Graphify skill'ini kullanır; o ayrı bir açık kaynak projedir ve ayrıca kurulur."

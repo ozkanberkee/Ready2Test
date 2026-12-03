@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ozkanberkee/nobetci/_shared/schemas/sonuc.schema.json",
+  "title": "İşçi sonucu (kosular/<koşu>/sonuclar/NN-<işçi>.json)",
+  "description": "İşçi skill'in orkestratöre döndürdüğü sonuç ve geri bildirim. Anlamı: _shared/orkestrasyon/sozlesme.md. kosu-durumu.mjs sonuc komutu aynı kuralları bağımlılıksız denetler.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kosu", "gorev", "isci", "durum", "ozet"],
+  "properties": {
+    "kosu": { "type": "string" },
+    "gorev": { "type": "integer", "minimum": 1 },
+    "isci": { "enum": ["project-onboarding", "feature-test", "project-test", "test-heal", "hub-audit"] },
+    "durum": { "enum": ["tamam", "onay-bekliyor", "insan-gerek", "bekliyor", "basarisiz"] },
+    "ozet": { "type": "string", "minLength": 1 },
+    "ciktilar": {
+      "type": "object",
+      "properties": {
+        "plan": { "type": "string" },
+        "sonuclar": { "type": "string" },
+        "kiriklar": { "type": "string" },
+        "rapor": { "type": "string" },
+        "pano": { "type": "string" },
+        "yazilan_senaryolar": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "geri_bildirim": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tur"],
+        "properties": {
+          "tur": { "enum": ["kb-eski", "ortam-uyumsuz", "locator-yok", "kirmizi", "assertion", "kanit-yetersiz", "kapsam-belirsiz", "on-kosul-eksik", "butce", "oneri"] },
+          "senaryo": { "type": "string" },
+          "adim": { "type": "string" },
+          "beklenen": { "type": "string" },
+          "gelen": { "type": "string" },
+          "detay": { "type": "string" },
+          "kaynak": { "type": "string" },
+          "kanit": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "sorular": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "harcanan": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sure_dk": { "type": "number", "minimum": 0 },
+        "token": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

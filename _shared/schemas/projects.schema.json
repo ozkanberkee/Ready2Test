@@ -114,6 +114,33 @@
           "type": "object",
           "additionalProperties": { "$ref": "#/$defs/url" }
         },
+        "orkestrasyon": {
+          "description": "orkestrator skill'inin ayarları (_shared/orkestrasyon/politika.md). Yoksa elle çalışma, onaylar oturumda, varsayılan bütçe.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "gorev_kaynagi": { "enum": ["jira", "github"] },
+            "tetik": { "description": "Yeni görevleri bulan sorgu (JQL ya da GitHub arama). Tetikleyiciler sonraki aşamada.", "type": "string", "minLength": 1 },
+            "onay_kanali": { "description": "Uzak kanallar sonraki aşamada; o zamana kadar onaylar oturumda alınır.", "enum": ["oturum", "jira", "github"] },
+            "onaylayicilar": {
+              "description": "Uzaktan onay verebilecek kişiler (Jira e-postası ya da GitHub kullanıcı adı). Yoksa uzaktan onay kapalı.",
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 },
+              "uniqueItems": true
+            },
+            "manuel_kosucu": { "description": "K8: manuel senaryoları kim koşar.", "enum": ["ajan", "uzman", "sor"] },
+            "butce": {
+              "description": "Koşu başına tavan (K17). Varsayılan: 60 dk, 300000 token, 10 işçi çağrısı.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "sure_dk": { "type": "integer", "minimum": 1 },
+                "token": { "type": "integer", "minimum": 1 },
+                "isci_cagrisi": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
         "related_projects": {
           "description": "Paneller arası akışlar için diğer projeler: ad ya da <hub-path>#<ad> (test-standards §13).",
           "type": "array",

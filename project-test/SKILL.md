@@ -21,6 +21,13 @@ Bu skill proje adına özel hiçbir mantık içermez — herhangi bir onboard ed
   - **Bir açıklama girilirse** → sadece o açıklamayla eşleşen domain(ler) kapsama alınır.
 - Registry: `<hub>/projects.yaml` (`<hub>` = `pwd`)
 
+**İşçi modu:** `orkestrator` bir görev dosyası verdiyse girdi o dosyanın `girdi` alanıdır (`proje`, `kapsam`) ve
+`../_shared/orkestrasyon/sozlesme.md` → "İşçi modu kuralları" ile `../_shared/test-plan-approval.md` → "İşçi modu"
+geçerlidir. Bu skill'e özgü eşlemeler: Adım 2'de kapsam belirsiz → `AskUserQuestion` yerine `kapsam-belirsiz` ve
+`sorular`'da domain listesi (ve "Tüm proje"); registry ya da bilgi tabanı eksik → `on-kosul-eksik`, `basarisiz`;
+Adım 1.6'da kapsamı etkileyen geride kalma → `kb-eski` (plan yine yazılır); stabil locator olmadığı için `@blocked`
+kalan her ekran → `locator-yok`.
+
 ## Ön koşullar
 
 - **Registry doğrulaması:** `<hub>/projects.yaml` varsa önce şemaya göre doğrula (`../_shared/scaffold-bootstrap.md` → `projects.yaml` şeması, `../_shared/tools/projects-dogrula.py`); geçersizse dur ve hataları göster.

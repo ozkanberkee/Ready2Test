@@ -385,6 +385,13 @@ dosyayla aynı olur.
 Üretilecek/güncellenecek dosyaların listesini (ve varsa önemli taslak içerik özetlerini) kullanıcıya
 göster. Onay sonrası dosyaları yaz.
 
+**İşçi modu** (`orkestrator` görev dosyası verdiyse; `../_shared/orkestrasyon/sozlesme.md`): Hedef repo görevin
+`girdi.local_path`'idir. `plan` modunda 1–5.5. adımların analizi yapılır ama **hiçbir dosya yazılmaz**; bu adımdaki liste
+ve özetler koşu klasöründe `kb-plan-v<N>.md`'ye yazılır, sonuç `onay-bekliyor`. `uygula` modunda önce
+`node <skills>/_shared/tools/kosu-durumu.mjs onay-dogrula <koşu dizini> --konu <onayli_plan> --asama kb-yenile` geçmelidir
+(geçmezse `basarisiz`); sonra yalnızca listedeki dosyalar yazılır. Sonuç `tamam`, `ozet`'te yeni `kaynakCommit` ve
+yenilenen domain'ler. Git işlemi yapılmaz kuralı aynen geçerlidir.
+
 ## Final goal
 
 Bu knowledge base, başka bir AI assistant'ın proje kaynağını okumadan mimari/domain/API/workflow/

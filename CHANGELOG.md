@@ -13,6 +13,31 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
 
+## 0.20.0 — 2026-12-03
+
+Orkestratör, 1. aşama: sözleşme ve kayıt. Bir görevi baştan sona yürüten karar verici ajan ve skill'ler arası geri
+bildirim döngüsü.
+
+- Yeni `orkestrator` skill'i: K1–K17 karar noktalarını işletir, diğer skill'leri alt ajan olarak işçi modunda
+  çalıştırır, kırmızıları `kirik-siniflandir` ve triyaj tablosuyla yönlendirir, insan kararlarını kanıt paketiyle
+  sorar. Onay vermez, hedef repoya yazmaz. Bu sürümde onaylar yalnızca oturumda alınır; Jira'ya otomatik yazma,
+  tetikleyiciler ve CI'da başsız çalışma sonraki aşamalarda.
+- Yeni `_shared/orkestrasyon/politika.md` (kararlar, durum makinesi, triyaj, onay noktaları, limitler) ve
+  `sozlesme.md` (görev/sonuç dosyaları, geri bildirim türleri, işçi modu kuralları); `gorev.schema.json`,
+  `sonuc.schema.json`.
+- Yeni `_shared/tools/kosu-durumu.mjs`: koşu klasörü, geçersiz durum geçişini reddeden durum makinesi, görev ve
+  sonuç dosyaları (sonuç sözleşmeye göre doğrulanır), kural kimlikli karar günlüğü, dosya özetine bağlı onay günlüğü
+  (yalnızca `insan:` onaylayıcı; Onay 2, Onay 1 olmadan yazılmaz; onaydan sonra değişen plan geçersiz), sayaçlar ve
+  bütçe (dolunca çıkış kodu 3).
+- İşçi modu: `feature-test`, `project-test` (`test-plan-approval.md` → "İşçi modu": plan ve uygula olarak iki göreve
+  bölünür, iki onay noktası korunur), `test-heal`, `hub-audit`, `project-onboarding` (yazılacak dosya listesi önce
+  onaylanır). Görev dosyası verilmediğinde skill'ler eskisi gibi sohbetle çalışır.
+- `projects.yaml` şemasına isteğe bağlı `orkestrasyon` alanı (görev kaynağı, onay kanalı, onaylayıcılar, manuel
+  koşucu, bütçe).
+
+**Hub'a etkisi:** Zorunlu değişiklik yok. Orkestratör kullanılacaksa hub'da `kosular/` klasörü oluşur;
+`kosular/*/kararlar.jsonl` ve `onaylar.jsonl` denetim izi olarak commit edilebilir.
+
 ## 0.19.0 — 2026-12-02
 
 Projenin adı **Ready2Test** iken **Nöbetçi** oldu (teknik ad `nobetci`).

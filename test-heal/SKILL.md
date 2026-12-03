@@ -119,6 +119,13 @@ Kullanıcıya tek tablo sun, onay al:
   **Alt ajan olarak çalışıyorsan** (kullanıcıyla doğrudan konuşmuyorsan) planı döndür ve dur: 5–7. adımlar
   kullanıcının onayını doğrudan alan oturumda uygulanır. Plan bu yüzden dosya ve satır düzeyinde, başka bir oturumun
   aynen uygulayabileceği kadar somut yazılır.
+- **İşçi modu** (`orkestrator` görev dosyası verdiyse; `../_shared/orkestrasyon/sozlesme.md`): `plan` modunda 1–4.
+  adımlar yapılır, plan koşu klasöründe `onarim-v<N>.md`'ye yazılır, sonuç `onay-bekliyor`. `uygula` modunda önce
+  `node <skills>/_shared/tools/kosu-durumu.mjs onay-dogrula <koşu dizini> --konu <onayli_plan> --asama onarim`
+  geçmelidir (geçmezse `basarisiz`); sonra yalnızca o dosyadaki satırlarla 5–7. adımlar. İnsana kalanlar sonuçta
+  geri bildirim olur: assertion → `assertion`, kanıtı yetersiz grup → `kanit-yetersiz`, `ortam` sınıfı → `ortam-uyumsuz`
+  ve sonuç `bekliyor`, `data-testid` önerisi → `oneri`. Rapor yolu `ciktilar.rapor`'a, onarılan senaryolar
+  `ciktilar.yazilan_senaryolar`'a yazılır.
 
 ### 5. Uygulama
 
