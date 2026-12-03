@@ -1,0 +1,147 @@
+# TEMPLATE — nobetci/_shared/templates/orchestrator-gitlab-ci.yml → <hub>/.gitlab/nobetci.yml
+# Add to the hub's .gitlab-ci.yml:  include: [{ local: .gitlab/nobetci.yml }]   and `nobetci` to the stages list.
+# Runs the orchestrator headless on events (policy.md → "Triggers and headless runs").
+# Replace: <PLAYWRIGHT_VERSION>, <CLAUDE_CODE_VERSION>, <NOBETCI_VERSION>, the runner tag, the target repo address.
+#
+# Events reach the hub through the pipeline trigger API (Settings → CI/CD → Pipeline trigger tokens → NOBETCI_TRIGGER_TOKEN):
+#   NOBETCI_EVENT=plan    Jira: the ticket moved to "Ready for QA"      → orchestrator-jira-automation.md
+#   NOBETCI_EVENT=commit  push to an open, non-draft MR in the target   → the "Add to the target project" block below
+#   NOBETCI_EVENT=deploy  the branch was deployed to the test env       → same block, after the deploy job
+#   Required: NOBETCI_TICKET (run name), NOBETCI_PROJECT (projects.yaml → name). Optional: NOBETCI_BRANCH (absent on the
+#   Jira event; the orchestrator finds the ticket's branch with R3).
+#   In Jira mode (`orchestration.plan_event: jira`) a commit/deploy event for a ticket without a run ends without
+#   starting Claude (pre-check below) — the plan only starts with the Jira transition.
+#
+# State: every job checks out `nobetci/<TICKET>` in the hub (created from the default branch if missing), then commits
+# runs/ and the written test code to that branch and pushes it. A human approves on that branch with
+# `/nobetci:orchestrator resume <TICKET>` and pushes. Test code reaches the default branch through this branch's MR, after
+# review. When a run waits, what it waits for is in runs/<TICKET>/pending.md (also printed at the end of the job log).
+#
+# Secrets (Settings → CI/CD → Variables, Masked + Protected):
+#   ANTHROPIC_API_KEY            Claude Console key (billed per token; recommended). Alternative: CLAUDE_CODE_OAUTH_TOKEN
+#                                (`claude setup-token`, subscription; if both are set the API key is used).
+#   NOBETCI_PUSH_TOKEN           Project access token that writes to the hub (write_repository). This hub only.
+#   TARGET_REPO_TOKEN            Token that READS the target repo (read_repository). No write access.
+#                                GitLab.com free plan has no project access tokens: clone the target repo with the
+#                                hub's CI job token — TARGET_REPO_USER: gitlab-ci-token, TARGET_REPO_TOKEN:
+#                                $CI_JOB_TOKEN; target project → Settings → CI/CD → Job token permissions → add the hub.
+#                                The job token only reads. On the free plan NOBETCI_PUSH_TOKEN is a personal token
+#                                (write_repository only, short-lived).
+#   Variables from tests/.env.example (test users, DB address) — same as the existing hub CI.
+#
+# Runner: the default setup is the internal network — the job runs on a self-hosted runner that reaches the test env and
+# GitLab (`tags`). There is no always-on Nöbetçi server; a job starts on an event, writes state to git and ends. Before
+# setting up: orchestrator-setup.md (egress approval, data approval, Jira–GitLab access, runner machine).
+#
+# Corporate network: if a proxy is needed set HTTPS_PROXY / NO_PROXY on the runner (NO_PROXY: test env and GitLab).
+# To reach Claude through the customer's cloud account instead of the Anthropic API set, instead of ANTHROPIC_API_KEY,
+# CLAUDE_CODE_USE_BEDROCK=1 (+ AWS identity, AWS_REGION) or CLAUDE_CODE_USE_VERTEX=1 (+ GCP identity).
+#
+# projects.yaml: in CI local_path must be relative to the hub (e.g. ../<target-repo>); the job clones the target there.
+#
+# Verified (0.25.0, Claude Code 2.1.334): `/nobetci:orchestrator` opens inside `claude -p`. If the skills are also
+# installed with install.sh on the same machine pointing at the same folder, the plugin prefix (`nobetci:`) is not shown;
+# this does not happen in CI. `Bash(git -C *)` is a broad permission: since the target repo is cloned with a read-only
+# token and the hub is pushed only in after_script with NOBETCI_PUSH_TOKEN, a push attempt by the orchestrator finds no
+# credentials.
+# Hubs before 0.27.0: run `node <skills>/_shared/tools/migrate-hub.mjs .` once and replace this file (variable names changed).
+
+variables:
+  NOBETCI_EVENT: ""
+  NOBETCI_TICKET: ""
+  NOBETCI_BRANCH: ""
+  NOBETCI_PROJECT: ""
+  TARGET_REPO: "<group>/<target-repo>"         # gitlab.<company>/<group>/<target-repo>
+  TARGET_DIR: "../<target-repo>"               # same as projects.yaml → local_path
+  TARGET_REPO_USER: "oauth2"                   # with the CI job token: gitlab-ci-token
+
+nobetci:
+  stage: nobetci
+  image: mcr.microsoft.com/playwright:v<PLAYWRIGHT_VERSION>-noble   # Claude Code needs Node 22+
+  tags: [<runner-tag>]                       # self-hosted runner on the internal network: reaches the test env and target repo
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "trigger" && $NOBETCI_EVENT =~ /^(plan|deploy|commit)$/ && $NOBETCI_TICKET =~ /^[A-Z][A-Z0-9]+-[0-9]+$/ && $NOBETCI_PROJECT
+  resource_group: nobetci-$NOBETCI_TICKET    # one run per ticket at a time
+  timeout: 2h
+  variables:
+    GIT_DEPTH: 0
+  before_script:
+    - RUN="$NOBETCI_TICKET"; echo "RUN=$RUN" > nobetci.env
+    - git config user.name "nobetci-bot" && git config user.email "nobetci-bot@noreply.invalid"
+    - |
+      if git fetch -q origin "nobetci/$RUN" 2>/dev/null; then
+        git switch -q -C "nobetci/$RUN" FETCH_HEAD
+      else
+        # No run yet. In Jira mode the plan only starts with the Jira transition: a commit/deploy event ends here (Claude does not start).
+        if [ "$NOBETCI_EVENT" != plan ] && { grep -qE '^\s*plan_event:\s*jira' projects.yaml || \
+             { grep -qE '^\s*task_source:\s*jira' projects.yaml && ! grep -qE '^\s*plan_event:\s*mr' projects.yaml; }; }; then
+          echo "No run for $RUN; the plan waits for the Jira 'Ready for QA' transition. Exiting."; echo "SKIP=1" >> nobetci.env; exit 0
+        fi
+        git switch -q -C "nobetci/$RUN"   # -C: a persistent build dir may still hold the previous job's local branch
+      fi
+    # A runner with a persistent build dir (self-hosted Docker) keeps the previous job's clone.
+    - rm -rf "$TARGET_DIR"
+    - git clone --quiet "https://${TARGET_REPO_USER}:${TARGET_REPO_TOKEN}@${CI_SERVER_HOST}/${TARGET_REPO}.git" "$TARGET_DIR"
+    - npm install -g @anthropic-ai/claude-code@<CLAUDE_CODE_VERSION>
+    # npm 11+ allowScripts: if postinstall is skipped the native binary is missing; run it explicitly (harmless when installed).
+    - 'node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"'
+    - claude plugin marketplace add "ozkanberkee/nobetci#v<NOBETCI_VERSION>"
+    - claude plugin install nobetci@nobetci -y
+    - for d in tests/*/; do [ -f "$d/package.json" ] && (cd "$d" && npm ci --no-audit --no-fund); done
+  script:
+    - source nobetci.env; [ "${SKIP:-}" = 1 ] && exit 0
+    - echo "STARTED=1" >> nobetci.env
+    - |
+      claude -p "/nobetci:orchestrator --event $NOBETCI_EVENT --headless $NOBETCI_TICKET ${NOBETCI_BRANCH:+branch: $NOBETCI_BRANCH }(project: $NOBETCI_PROJECT). Write replies, plans and reports in Turkish; code, Gherkin and file names in English." \
+        --permission-mode acceptEdits --add-dir "$TARGET_DIR" \
+        --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Skill" "Agent" \
+          "Bash(node *)" "Bash(npm *)" "Bash(npx *)" "Bash(python *)" "Bash(python3 *)" \
+          "Bash(git fetch *)" "Bash(git diff *)" "Bash(git log *)" "Bash(git show *)" "Bash(git rev-parse *)" \
+          "Bash(git branch *)" "Bash(git merge-base *)" "Bash(git rev-list *)" "Bash(git worktree *)" \
+          "Bash(git -C *)" "Bash(git remote *)" "Bash(git ls-remote *)" \
+          "Bash(curl *)" "Bash(ls *)" "Bash(cat *)" "Bash(mkdir *)" \
+        --max-turns 400 --output-format json > nobetci-output.json
+  after_script:
+    # Keep the run state even if the job ends red; if Claude never started there is no state to write.
+    - source nobetci.env; [ "${SKIP:-}" = 1 ] && exit 0; [ "${STARTED:-}" = 1 ] || exit 0
+    - git add runs/ tests/ ':!tests/*/reports' ':!tests/*/test-results' ':!tests/*/playwright-report'
+    - 'git diff --cached --quiet || git commit -q -m "nobetci $RUN · $NOBETCI_EVENT · $CI_PIPELINE_ID"'
+    - git push -q "https://oauth2:${NOBETCI_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "HEAD:refs/heads/nobetci/$RUN"
+    - cat "runs/$RUN/pending.md" 2>/dev/null || true
+    - 'node -e "try{const d=require(\"./nobetci-output.json\");console.log(\"Cost (API list price equivalent): $\"+d.total_cost_usd+\" · \"+d.num_turns+\" turns\")}catch(e){}"'
+  artifacts:
+    when: always
+    paths: [nobetci-output.json, runs/, tests/*/reports/, tests/*/playwright-report/]
+    expire_in: 14 days
+
+# Keep the hub's other jobs (lint, nightly regression) out of trigger pipelines:
+#   rules: [{ if: $CI_PIPELINE_SOURCE == "trigger", when: never }, …]
+
+# --- Add to the target project (the target repo's .gitlab-ci.yml; the team's decision) -------------------------------
+# Variables (in the target project, Masked + Protected): NOBETCI_TRIGGER_TOKEN (the hub's pipeline trigger token).
+# <hub-project-id>: hub → Settings → General → Project ID.  Branches without a ticket pattern do not trigger.
+#
+# .nobetci-event:
+#   stage: .post
+#   image: curlimages/curl:latest
+#   variables: { NOBETCI_PROJECT: <project> }
+#   script:
+#     - TICKET=$(echo "$BRANCH" | grep -oE '[A-Z][A-Z0-9]+-[0-9]+' | head -1)
+#     - |
+#       curl --fail -sS -X POST "$CI_API_V4_URL/projects/<hub-project-id>/trigger/pipeline" \
+#         --form-string "token=$NOBETCI_TRIGGER_TOKEN" --form-string "ref=main" \
+#         --form-string "variables[NOBETCI_EVENT]=$EVENT" --form-string "variables[NOBETCI_TICKET]=$TICKET" \
+#         --form-string "variables[NOBETCI_BRANCH]=$BRANCH" --form-string "variables[NOBETCI_PROJECT]=$NOBETCI_PROJECT" > /dev/null
+#
+# nobetci-commit:                      # push to an open, non-draft MR
+#   extends: .nobetci-event
+#   rules:
+#     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DRAFT != "true" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /[A-Z][A-Z0-9]+-[0-9]+/
+#   variables: { EVENT: commit, BRANCH: $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME }
+#
+# nobetci-deploy:                      # AFTER the deploy job to the test env
+#   extends: .nobetci-event
+#   needs: [deploy-test]
+#   rules:
+#     - if: $CI_COMMIT_REF_NAME =~ /[A-Z][A-Z0-9]+-[0-9]+/ && $CI_COMMIT_REF_NAME != $CI_DEFAULT_BRANCH
+#   variables: { EVENT: deploy, BRANCH: $CI_COMMIT_REF_NAME }

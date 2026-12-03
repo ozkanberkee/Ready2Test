@@ -1,1 +1,1 @@
-{ "kaynakCommit": "abc1234", "kaynakDal": "main", "uretildi": "2026-12-01", "kapsam": "tam" }
+{ "sourceCommit": "abc1234", "sourceBranch": "main", "generated": "2026-12-01", "scope": "full" }

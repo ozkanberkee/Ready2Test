@@ -23,9 +23,18 @@ Bu skill proje adına özel hiçbir mantık içermez — herhangi bir onboard ed
 - Proje adı (`<hub>/projects.yaml`'dan `local_path`/`default_branch`/`test_runner`/`test_dir`/`test_env_url` çözülür)
 - Registry: `<hub>/projects.yaml` (`<hub>` = `pwd`)
 
+**İşçi modu:** `orchestrator` bir görev dosyası verdiyse girdi o dosyanın `input` alanıdır ve
+`../_shared/orchestration/contract.md` → "İşçi modu kuralları" ile `../_shared/test-plan-approval.md` → "İşçi modu"
+geçerlidir. Bu skill'e özgü eşlemeler: belirsiz MR/PR numarası ya da birden çok eşleşen dal → `unclear-scope`
+(`questions`'da adaylar); dal ya da ref yok → `waiting`; `.env` / registry / bilgi tabanı eksik → `missing-precondition`,
+`failed`; bilgi tabanı kapsamı etkileyen commit'lerin gerisinde → `kb-stale` (plan yine yazılır); Adım 7.5'te ortam
+doğrulanamadı → `env-mismatch` (`plan` modunda plan yine yazılır; `apply` modunda koşu yapılmaz, sonuç `waiting`);
+iş kaynakları çelişiyor → `unclear-scope`. `plan` modunun sonucu `outputs.branch_commit`'e planın dayandığı
+`origin/<branch>` commit'ini (tam hash) yazar; orkestratör onaylı planın eskiyip eskimediğini bununla anlar (R18).
+
 ## Ön koşullar
 
-- **Registry doğrulaması:** `<hub>/projects.yaml` varsa önce şemaya göre doğrula (`../_shared/scaffold-bootstrap.md` → `projects.yaml` şeması, `../_shared/tools/projects-dogrula.py`); geçersizse dur ve hataları göster.
+- **Registry doğrulaması:** `<hub>/projects.yaml` varsa önce şemaya göre doğrula (`../_shared/scaffold-bootstrap.md` → `projects.yaml` şeması, `../_shared/tools/validate-projects.py`); geçersizse dur ve hataları göster.
 - **Registry kontrolü:** `<hub>/projects.yaml` yoksa, bu dizin henüz hub olarak kurulmamış demektir. Kullanıcıya sor: "Bu dizini test hub'ı olarak mı kullanmak istiyorsun?" — evet ise boş bir `projects.yaml` iskeleti oluştur (şema ve opsiyonel UI alanları: `../_shared/scaffold-bootstrap.md` → `projects.yaml` şeması) ve ilk proje girdisini kullanıcıdan isteyerek doldur (en azından `local_path` gerekli — diğerleri sonradan `../_shared/scaffold-bootstrap.md` sırasında tamamlanabilir). `.gitignore`'da `.env` yoksa ekle. Proje adı verilip `projects.yaml`'da karşılığı bulunamazsa (registry zaten varsa) aynı şekilde yeni bir girdi eklemeyi teklif et — otomatik tahmin etme, `local_path` mutlaka kullanıcıdan alınır.
 - **(Yalnızca Jira modu)** Jira erişim bilgileri `<hub>/.env` dosyasında tutulur (kullanıcı kendi editörüyle doldurur, token asla chat'e yazılmaz/yapıştırılmaz/echo edilmez). Adım 1'den önce yükle:
   ```bash
@@ -120,7 +129,7 @@ Bkz. `../_shared/scaffold-bootstrap.md`.
 
 ### 6. Diff'i knowledge base ile ilişkilendir
 
-**Bilgi tabanının güncelliği:** `../_shared/bilgi-tabani-guncelligi.md` → "Kontrol" (karşılaştırma noktası dalın
+**Bilgi tabanının güncelliği:** `../_shared/kb-freshness.md` → "Kontrol" (karşılaştırma noktası dalın
 ayrıldığı commit). Sonuç plan başına yazılır.
 
 **Önce proje profilini oku:** `knowledge/system/test-profile.md` → `test-standards.md` §0 (R/V/K/L). Diff'teki
@@ -219,7 +228,9 @@ ek bir şey gerekmez. Komut başka bir kopyayı çalıştırıyorsa kullanıcıd
 Bkz. `../_shared/test-plan-approval.md` (A→E adımları). Bağlam başlığı: `Diff Özeti — <TICKET_ID>`.
 E adımında koşudan önce Adım 7.5'teki ortam kontrolü tekrarlanır. Ortam dalı çalıştırmıyorsa koşu yapılmaz.
 "İki kez koşu" tüm suite içindir (`INCLUDE_TICKETS` ile); ölçüt, kırmızı kümesinin iki koşuda aynı olması ve yeni
-kırmızıların her birinin §10'a göre sınıflandırılmasıdır. Koşu çıktıları `<test_dir>/reports/` ya da scratch
+kırmızıların her birinin §10'a göre sınıflandırılmasıdır. Koşu yalnızca ticket senaryolarıyla sınırlanacaksa
+(orkestratör görevi kapsamı öyle verdiyse) `--grep` değil `ONLY_TICKETS=<TICKET_ID>` kullanılır: `--grep` teardown
+projelerine (`async`) uygulanmaz (scaffold-bootstrap.md). Hub'da `ONLY_TICKETS` yoksa ilk kez kurulur. Koşu çıktıları `<test_dir>/reports/` ya da scratch
 klasörüne yazılır, hiçbir zaman hub ve hedef repo dışındaki bir klasöre değil.
 
 **Dal birleşmeden yazılan senaryolar:** Ticket'ın senaryoları default branch'te henüz olmayan davranışı test ediyorsa

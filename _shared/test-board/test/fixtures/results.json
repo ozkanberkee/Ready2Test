@@ -333,19 +333,19 @@
    ]
   },
   {
-   "title": "features/ornek.feature.spec.js",
-   "file": "features/ornek.feature.spec.js",
+   "title": "features/sample.feature.spec.js",
+   "file": "features/sample.feature.spec.js",
    "line": 0,
    "specs": [],
    "suites": [
     {
      "title": "Örnek akış",
-     "file": "features/ornek.feature.spec.js",
+     "file": "features/sample.feature.spec.js",
      "line": 5,
      "specs": [
       {
        "title": "Geçen senaryo",
-       "file": "features/ornek.feature.spec.js",
+       "file": "features/sample.feature.spec.js",
        "line": 7,
        "tests": [
         {
@@ -391,7 +391,7 @@
       },
       {
        "title": "Kırılan senaryo",
-       "file": "features/ornek.feature.spec.js",
+       "file": "features/sample.feature.spec.js",
        "line": 13,
        "tests": [
         {
@@ -484,7 +484,7 @@
       },
       {
        "title": "Adımsız kırılan senaryo",
-       "file": "features/ornek.feature.spec.js",
+       "file": "features/sample.feature.spec.js",
        "line": 19,
        "tests": [
         {
@@ -512,7 +512,7 @@
       },
       {
        "title": "Atlanan senaryo",
-       "file": "features/ornek.feature.spec.js",
+       "file": "features/sample.feature.spec.js",
        "line": 24,
        "tests": [
         {
@@ -539,12 +539,12 @@
      "suites": [
       {
        "title": "Tutar sınırları",
-       "file": "features/ornek.feature.spec.js",
+       "file": "features/sample.feature.spec.js",
        "line": 33,
        "specs": [
         {
          "title": "Example #1",
-         "file": "features/ornek.feature.spec.js",
+         "file": "features/sample.feature.spec.js",
          "line": 35,
          "tests": [
           {
@@ -594,7 +594,7 @@
               {
                "name": "screenshot",
                "contentType": "image/png",
-               "path": "test-results/ornek-ex1/test-finished-1.png"
+               "path": "test-results/sample-ex1/test-finished-1.png"
               }
              ],
              "retry": 0
@@ -605,7 +605,7 @@
         },
         {
          "title": "Example #2",
-         "file": "features/ornek.feature.spec.js",
+         "file": "features/sample.feature.spec.js",
          "line": 40,
          "tests": [
           {

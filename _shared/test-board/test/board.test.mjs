@@ -1,16 +1,16 @@
 /**
- * Test panosu araçlarının birim testleri. Bağımlılık yok (node:test).
+ * Unit tests for the test board tools. No dependencies (node:test).
  *
  *   node --test _shared/test-board/test/board.test.mjs
  *
- * (Klasörü değil dosyayı ver: fixtures içindeki .spec.js dosyalarını node test sanıp çalıştırmaya çalışır.)
+ * (Pass the file, not the folder: node would try to run the .spec.js files under fixtures as tests.)
  *
- * Test verisi (test/fixtures):
- *  - .features-gen/features/merchant-ui.feature.spec.js — gerçek bir playwright-bdd çıktısı (Windows'ta üretildi,
- *    $uri ters eğik çizgili).
- *  - .features-gen/features/ornek.feature.spec.js — elle yazıldı (Linux yolu); kırılan, zaman aşımı, atlanan, manuel,
- *    Outline ve ticket etiketli senaryolar.
- *  - results.json — iki dosyanın Playwright JSON raporu (merchant-ui gerçek koşudan, ornek elle).
+ * Test data (test/fixtures):
+ *  - .features-gen/features/merchant-ui.feature.spec.js — real playwright-bdd output (generated on Windows,
+ *    $uri with backslashes).
+ *  - .features-gen/features/sample.feature.spec.js — hand-written (Linux path); failed, timed-out, skipped, manual,
+ *    Outline and ticket-tagged scenarios. Its scenario texts are Turkish on purpose: hubs before 0.27.0 must still work.
+ *  - results.json — Playwright JSON report of both files (merchant-ui from a real run, sample by hand).
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -21,212 +21,227 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { buildRun } from '../results-to-run.mjs';
 
-const burasi = dirname(fileURLToPath(import.meta.url));
-const pano = join(burasi, '..');
-const fixtures = join(burasi, 'fixtures');
-const gecici = mkdtempSync(join(tmpdir(), 'pano-test-'));
+const here = dirname(fileURLToPath(import.meta.url));
+const boardDir = join(here, '..');
+const fixtures = join(here, 'fixtures');
+const tmp = mkdtempSync(join(tmpdir(), 'board-test-'));
 
-function katalog(...ek) {
-  const out = join(gecici, `catalog-${ek.join('-') || 'tum'}.json`);
-  execFileSync(process.execPath, [join(pano, 'build-catalog.mjs'), join(fixtures, 'features-gen'), ...ek, '--out', out]);
+function catalog(...extra) {
+  const out = join(tmp, `catalog-${extra.join('-') || 'all'}.json`);
+  execFileSync(process.execPath, [join(boardDir, 'build-catalog.mjs'), join(fixtures, 'features-gen'), ...extra, '--out', out]);
   return JSON.parse(readFileSync(out, 'utf8'));
 }
 
-const KATALOG = katalog();
-const RAPOR = JSON.parse(readFileSync(join(fixtures, 'results.json'), 'utf8'));
-const bul = (baslik) => KATALOG.scenarios.find((s) => s.title === baslik);
-const id = (baslik) => bul(baslik).id;
+const CATALOG = catalog();
+const REPORT = JSON.parse(readFileSync(join(fixtures, 'results.json'), 'utf8'));
+const find = (title) => CATALOG.scenarios.find((s) => s.title === title);
+const id = (title) => find(title).id;
 
 // ---------- build-catalog ----------
 
-test('katalog: kimlikler platformdan bağımsız (Windows $uri da / ile)', () => {
-  for (const s of KATALOG.scenarios) {
-    assert.ok(!s.id.includes('\\'), `ters eğik çizgi: ${s.id}`);
-    assert.ok(!s.feature.includes('\\'), `ters eğik çizgi: ${s.feature}`);
+test('catalog: ids do not depend on the platform (Windows $uri also with /)', () => {
+  for (const s of CATALOG.scenarios) {
+    assert.ok(!s.id.includes('\\'), `backslash: ${s.id}`);
+    assert.ok(!s.feature.includes('\\'), `backslash: ${s.feature}`);
   }
   assert.equal(id('Admin satıcılar listesini görür'), 'features/merchant-ui.feature:6');
-  assert.equal(id('Geçen senaryo'), 'features/ornek.feature:4');
+  assert.equal(id('Geçen senaryo'), 'features/sample.feature:4');
 });
 
-test('katalog: senaryo alanları, Outline başlığı, manuel işareti', () => {
-  const ex = bul('Tutar sınırları — Example #1');
-  assert.ok(ex, 'Outline satırı başlığa describe adıyla birleşmeli');
-  assert.equal(ex.pw, 'features/ornek.feature.spec.js:35');
+test('catalog: scenario fields, Outline title, manual flag', () => {
+  const ex = find('Tutar sınırları — Example #1');
+  assert.ok(ex, 'an Outline row must be joined to its describe title');
+  assert.equal(ex.pw, 'features/sample.feature.spec.js:35');
   assert.deepEqual(ex.steps, ['When tutar "0" girilir', 'Then istek reddedilir']);
   assert.equal(ex.featureTitle, 'Örnek akış');
-  assert.equal(bul('Manuel senaryo').manual, true);
-  assert.equal(bul('Geçen senaryo').manual, false);
-  assert.ok(KATALOG.scenarios.some((s) => s.title.startsWith('Satıcılar doğrulama durumuna göre filtrelenir — Example')));
-  assert.equal(KATALOG.scenarios.filter((s) => s.feature === 'features/ornek.feature').length, 7);
+  assert.equal(find('Manuel senaryo').manual, true);
+  assert.equal(find('Geçen senaryo').manual, false);
+  assert.ok(CATALOG.scenarios.some((s) => s.title.startsWith('Satıcılar doğrulama durumuna göre filtrelenir — Example')));
+  assert.equal(CATALOG.scenarios.filter((s) => s.feature === 'features/sample.feature').length, 7);
 });
 
-test('katalog: --ticket filtresi (büyük/küçük harf duyarsız)', () => {
-  const k = katalog('--ticket', 'qa-1');
+test('catalog: --ticket filter (case-insensitive)', () => {
+  const k = catalog('--ticket', 'qa-1');
   assert.deepEqual(k.scenarios.map((s) => s.title).sort(), ['Geçen senaryo', 'Kırılan senaryo']);
   assert.equal(k.ticket, 'qa-1');
 });
 
-test('katalog: CRLF satır sonlu spec dosyaları da okunur', () => {
-  const crlf = join(gecici, 'crlf');
-  const hedef = join(crlf, '.features-gen', 'features');
-  mkdirSync(hedef, { recursive: true });
-  const kaynak = join(fixtures, 'features-gen', '.features-gen', 'features');
-  for (const ad of readdirSync(kaynak)) {
-    writeFileSync(join(hedef, ad), readFileSync(join(kaynak, ad), 'utf8').replace(/\r?\n/g, '\r\n'));
+test('catalog: spec files with CRLF line endings are read too', () => {
+  const crlf = join(tmp, 'crlf');
+  const target = join(crlf, '.features-gen', 'features');
+  mkdirSync(target, { recursive: true });
+  const source = join(fixtures, 'features-gen', '.features-gen', 'features');
+  for (const name of readdirSync(source)) {
+    writeFileSync(join(target, name), readFileSync(join(source, name), 'utf8').replace(/\r?\n/g, '\r\n'));
   }
-  const out = join(gecici, 'catalog-crlf.json');
-  execFileSync(process.execPath, [join(pano, 'build-catalog.mjs'), crlf, '--out', out]);
-  assert.equal(JSON.parse(readFileSync(out, 'utf8')).scenarios.length, KATALOG.scenarios.length);
+  const out = join(tmp, 'catalog-crlf.json');
+  execFileSync(process.execPath, [join(boardDir, 'build-catalog.mjs'), crlf, '--out', out]);
+  assert.equal(JSON.parse(readFileSync(out, 'utf8')).scenarios.length, CATALOG.scenarios.length);
 });
 
 // ---------- results-to-run ----------
 
-const RUN = buildRun(KATALOG, RAPOR, 'test', { 'test-results/ornek-ex1/test-finished-1.png': '/_blob/abc' }, {});
-const sonuc = (baslik) => RUN.results[id(baslik)];
+const RUN = buildRun(CATALOG, REPORT, 'test', { 'test-results/sample-ex1/test-finished-1.png': '/_blob/abc' }, {});
+const result = (title) => RUN.results[id(title)];
 
-test('koşu: geçen senaryo, tek curl numarasız', () => {
-  const r = sonuc('Geçen senaryo');
+test('run: passed scenario, a single curl without numbering', () => {
+  const r = result('Geçen senaryo');
   assert.equal(r.s, 'passed');
   assert.deepEqual(r.st, ['p', 'p', 'p']);
-  assert.ok(r.req.curl.startsWith('curl -X POST'), 'tek istekte "# 1/1" başlığı olmamalı');
+  assert.ok(r.req.curl.startsWith('curl -X POST'), 'a single request must not get a "# 1/1" header');
 });
 
-test('koşu: kırılan senaryo — adımlar, ANSI temizliği, en fazla 8 curl', () => {
-  const r = sonuc('Kırılan senaryo');
+test('run: failed scenario — steps, ANSI stripped, at most 8 curls', () => {
+  const r = result('Kırılan senaryo');
   assert.equal(r.s, 'failed');
   assert.deepEqual(r.st, ['p', 'p', 'f']);
   assert.equal(r.e, 'expected 409 but was 200');
   assert.match(r.req.curl, /^# 1\/8\n/);
   assert.equal((r.req.curl.match(/^curl /gm) ?? []).length, 8);
-  assert.match(r.req.note, /Son 8 istek gösteriliyor \(toplam 10\)/);
+  assert.match(r.req.note, /Showing the last 8 requests \(10 in total\)/);
 });
 
-test('koşu: adımı işaretlenmemiş kırılan senaryoda ilk adım kırık sayılır', () => {
-  const r = sonuc('Adımsız kırılan senaryo');
+test('run: in a failed scenario without marked steps the first step counts as failed', () => {
+  const r = result('Adımsız kırılan senaryo');
   assert.equal(r.s, 'failed');
   assert.deepEqual(r.st, ['f', 's']);
 });
 
-test('koşu: atlanan senaryo gerekçesini taşır, manuel senaryo sonuçta yok', () => {
-  const r = sonuc('Atlanan senaryo');
+test('run: a skipped scenario carries its reason, a manual scenario has no result', () => {
+  const r = result('Atlanan senaryo');
   assert.equal(r.s, 'skipped');
   assert.deepEqual(r.st, ['s']);
   assert.equal(r.why, 'veri yok: TEST_DB_FILE tanımsız');
-  assert.equal(sonuc('Manuel senaryo'), undefined);
+  assert.equal(result('Manuel senaryo'), undefined);
 });
 
-test('koşu: retry\'da geçen senaryoda son deneme geçerli; görsel URL\'si yoldan eşlenir', () => {
-  const r = sonuc('Tutar sınırları — Example #1');
+test('run: for a scenario that passed on retry the last attempt counts; the image URL is matched by path', () => {
+  const r = result('Tutar sınırları — Example #1');
   assert.equal(r.s, 'passed');
   assert.equal(r.img, '/_blob/abc');
-  assert.equal(r.fl, true, "retry'da geçen senaryo kararsız (fl) işaretlenmeli");
-  assert.equal(sonuc('Geçen senaryo').fl, undefined, 'ilk denemede geçen senaryo kararsız değil');
+  assert.equal(r.fl, true, 'a scenario that passed on retry must be marked flaky (fl)');
+  assert.equal(result('Geçen senaryo').fl, undefined, 'a scenario that passed on the first attempt is not flaky');
 });
 
-test('koşu: aynı senaryo iki projede farklıysa kırılan kazanır', () => {
-  assert.equal(sonuc('Tutar sınırları — Example #2').s, 'failed');
+test('run: when the same scenario differs between two projects, failed wins', () => {
+  assert.equal(result('Tutar sınırları — Example #2').s, 'failed');
 });
 
-test('koşu: istatistik ve ekran görüntüsü listesi', () => {
-  const sayilar = Object.values(RUN.results).reduce((a, r) => ({ ...a, [r.s]: (a[r.s] ?? 0) + 1 }), {});
-  assert.deepEqual(RUN.stats, { passed: sayilar.passed ?? 0, failed: sayilar.failed ?? 0, skipped: sayilar.skipped ?? 0 });
+test('run: stats and screenshot list', () => {
+  const counts = Object.values(RUN.results).reduce((a, r) => ({ ...a, [r.s]: (a[r.s] ?? 0) + 1 }), {});
+  assert.deepEqual(RUN.stats, { passed: counts.passed ?? 0, failed: counts.failed ?? 0, skipped: counts.skipped ?? 0 });
   assert.equal(RUN.stats.failed, 3);
   assert.equal(RUN.stats.skipped, 1);
   const shots = {};
-  buildRun(KATALOG, RAPOR, 'x', {}, shots);
-  assert.equal(shots[id('Tutar sınırları — Example #1')], 'test-results/ornek-ex1/test-finished-1.png');
+  buildRun(CATALOG, REPORT, 'x', {}, shots);
+  assert.equal(shots[id('Tutar sınırları — Example #1')], 'test-results/sample-ex1/test-finished-1.png');
   assert.equal(shots[id('Kırılan senaryo')], undefined);
 });
 
-// ---------- board.html ile results-to-run aynı sonucu vermeli ----------
+// ---------- board.html must give the same result as results-to-run ----------
 
-test('pano: board.html içindeki buildRun, results-to-run ile aynı sonucu üretir', () => {
-  const html = readFileSync(join(pano, 'board.html'), 'utf8');
-  const bas = html.indexOf('  function buildRun(report, label) {');
-  const son = html.indexOf('  // ---------- durum hesapları');
-  assert.ok(bas > 0 && son > bas, 'board.html içinde buildRun bulunamadı — şablon değişmiş');
-  const panoBuildRun = new Function('catalog', `${html.slice(bas, son)}\nreturn buildRun;`)(KATALOG.scenarios);
-  const panodan = panoBuildRun(RAPOR, 'test');
-  const scriptten = buildRun(KATALOG, RAPOR, 'test');
-  const sade = (run) => Object.fromEntries(Object.entries(run.results).map(([k, r]) =>
+test('board: buildRun inside board.html gives the same result as results-to-run', () => {
+  const html = readFileSync(join(boardDir, 'board.html'), 'utf8');
+  const start = html.indexOf('  function buildRun(report, label) {');
+  const end = html.indexOf('  // ---------- state');
+  assert.ok(start > 0 && end > start, 'buildRun not found in board.html — the template changed');
+  const boardBuildRun = new Function('catalog', `${html.slice(start, end)}\nreturn buildRun;`)(CATALOG.scenarios);
+  const fromBoard = boardBuildRun(REPORT, 'test');
+  const fromScript = buildRun(CATALOG, REPORT, 'test');
+  const plain = (run) => Object.fromEntries(Object.entries(run.results).map(([k, r]) =>
     [k, { s: r.s, st: r.st, e: r.e, why: r.why, fl: r.fl, curl: r.req?.curl, note: r.req?.note }]));
-  assert.deepEqual(sade(panodan), sade(scriptten));
-  assert.deepEqual(panodan.stats, scriptten.stats);
+  assert.deepEqual(plain(fromBoard), plain(fromScript));
+  assert.deepEqual(fromBoard.stats, fromScript.stats);
 });
 
 // ---------- render-board ----------
 
-function panoUret(...arg) {
-  const out = join(gecici, `board-${Math.random().toString(36).slice(2)}.html`);
-  const stderr = execFileSync(process.execPath, [join(pano, 'render-board.mjs'), ...arg, '--out', out], {
+function renderBoard(...args) {
+  const out = join(tmp, `board-${Math.random().toString(36).slice(2)}.html`);
+  const stderr = execFileSync(process.execPath, [join(boardDir, 'render-board.mjs'), ...args, '--out', out], {
     encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
   });
   return { html: readFileSync(out, 'utf8'), stderr };
 }
 
-test('pano üretimi: başlık ve komut HTML-kaçışlı, config script içinden kaçamaz', () => {
-  const { html } = panoUret('--title', 'A <b>&</b> "B"', '--subtitle', '</script><script>alert(1)</script>',
+test('render: title and command are HTML-escaped, the config cannot escape the script', () => {
+  const { html } = renderBoard('--title', 'A <b>&</b> "B"', '--subtitle', '</script><script>alert(1)</script>',
     '--command', 'npm test && echo "<x>"');
   assert.ok(html.includes('<title>A &lt;b&gt;&amp;&lt;/b&gt; &quot;B&quot;</title>'));
   assert.ok(html.includes('npm test &amp;&amp; echo &quot;&lt;x&gt;&quot;'));
-  assert.ok(!html.includes('</script><script>alert(1)'), 'subtitle script etiketini kapatabiliyor');
-  assert.ok(!/__BOARD_(TITLE|CONFIG)__|__RUN_COMMAND__/.test(html), 'yer tutucu kaldı');
+  assert.ok(!html.includes('</script><script>alert(1)'), 'subtitle can close the script tag');
+  assert.ok(!/__BOARD_(TITLE|CONFIG)__|__RUN_COMMAND__/.test(html), 'a placeholder is left');
 });
 
-test('pano üretimi: İngilizce sözlüğün her anahtarı şablonda var', () => {
-  const sozluk = JSON.parse(readFileSync(join(pano, 'i18n', 'en.json'), 'utf8'));
-  const sablon = readFileSync(join(pano, 'board.html'), 'utf8');
-  const eksik = Object.keys(sozluk).filter((k) => !k.startsWith('_') && !sablon.includes(k));
-  assert.deepEqual(eksik, [], 'şablon değişmiş, i18n/en.json güncellenmeli');
-  const { html } = panoUret('--lang', 'en');
-  assert.ok(html.includes('Loading scenarios…'));
+test('render: every key of the English dictionary is in the template; English is the default', () => {
+  const dict = JSON.parse(readFileSync(join(boardDir, 'i18n', 'en.json'), 'utf8'));
+  const template = readFileSync(join(boardDir, 'board.html'), 'utf8');
+  const missing = Object.keys(dict).filter((k) => !k.startsWith('_') && !template.includes(k));
+  assert.deepEqual(missing, [], 'the template changed; update i18n/en.json');
+  assert.ok(renderBoard().html.includes('Loading scenarios…'));
+  assert.ok(renderBoard('--lang', 'tr').html.includes('Senaryolar yükleniyor…'));
 });
 
-// ---------- izlenebilirlik (tools/izlenebilirlik.mjs) ----------
+test('render: known-bugs.json goes into the config with English keys (Turkish keys before 0.27.0 too)', () => {
+  const known = join(tmp, 'known-bugs.json');
+  writeFileSync(known, JSON.stringify([{ key: 'X-1', title: 'T', scope: 'suite', symptom: 's' }, { anahtar: 'X-2', baslik: 'U', kapsam: 'scenario' }]));
+  const { html } = renderBoard('--known', known);
+  assert.match(html, /"knownBugs":\[\{"key":"X-1","title":"T","scope":"suite","symptom":"s"\},\{"key":"X-2","title":"U","scope":"scenario"\}\]/);
+});
 
-const izl = await import('../../tools/izlenebilirlik.mjs');
+// ---------- traceability (tools/traceability.mjs) ----------
+
+const tr = await import('../../tools/traceability.mjs');
 const KB = join(fixtures, 'kb');
 
-test('izlenebilirlik: slug kararlı ve Türkçe karakterleri korur', () => {
-  assert.equal(izl.slug('R5 `başka satıcı` siparişi görmez'), 'r5-başka-satıcı-siparişi-görmez');
-  assert.equal(izl.slug('  POST /api/orders/:id/cancel '), 'post-api-orders-:id-cancel');
+test('traceability: slug is stable and keeps Turkish characters', () => {
+  assert.equal(tr.slug('R5 `başka satıcı` siparişi görmez'), 'r5-başka-satıcı-siparişi-görmez');
+  assert.equal(tr.slug('  POST /api/orders/:id/cancel '), 'post-api-orders-:id-cancel');
 });
 
-test('izlenebilirlik: envanter başlıkları ve geçişleri madde yapar, çelişki bölümünü atlar', () => {
-  const ids = izl.envanter(KB).map((m) => m.id);
+test('traceability: the inventory makes items of headings and transitions, skips the conflicts section', () => {
+  const ids = tr.inventory(KB).map((m) => m.id);
   assert.deepEqual(ids, [
     'orders/rules/r4-stok-negatif-olamaz',
     'orders/rules/r5-başka-satıcı-siparişi-görmez',
     'orders/states/created->approved',
     'orders/states/approved->shipped',
-    'orders/states/yasak:shipped->cancelled',
-    'orders/states/yasak:cancelled->approved',
+    'orders/states/illegal:shipped->cancelled',
+    'orders/states/illegal:cancelled->approved',
     'ui/admin/orders/sipariş-listesi',
     'ui/cross-panel-flows/sipariş-ve-stok',
   ]);
 });
 
-test('izlenebilirlik: matris — kapsanan, bilinçli kapsam dışı, açık, sahipsiz etiket', () => {
-  const m = izl.matris(izl.envanter(KB), KATALOG, {
-    'ui/admin/orders/sipariş-listesi': 'Salt okunur liste; API testleri kapsıyor',
-    'orders/rules/silinmis-kural': 'eski gerekçe',
+test('traceability: matrix — covered, deliberately out of scope, open, orphan tag; the old yasak: tag still matches', () => {
+  const m = tr.matrix(tr.inventory(KB), CATALOG, {
+    'ui/admin/orders/sipariş-listesi': 'Read-only list; the API tests cover it',
+    'orders/rules/deleted-rule': 'old reason',
   });
-  assert.deepEqual(m.ozet, { toplam: 8, kapsanan: 2, kapsamDisi: 1, hedefteTest: 0, acik: 5 });
-  const madde = (id) => m.maddeler.find((x) => x.id === id);
-  assert.deepEqual(madde('orders/rules/r4-stok-negatif-olamaz').senaryolar, [id('Geçen senaryo')]);
-  assert.equal(madde('orders/states/yasak:shipped->cancelled').durum, 'kapsandi');
-  assert.equal(madde('ui/admin/orders/sipariş-listesi').gerekce, 'Salt okunur liste; API testleri kapsıyor');
-  assert.deepEqual(m.sahipsizEtiketler, [{ etiket: '@kb:orders/rules/eski-kural', senaryolar: [id('Kırılan senaryo')] }]);
-  assert.deepEqual(m.kapsamDisiFazla, ['orders/rules/silinmis-kural']);
-  assert.deepEqual(m.kapsamlar.orders, { toplam: 6, kapsanan: 2, kapsamDisi: 0, hedefteTest: 0, acik: 4 });
+  assert.deepEqual(m.summary, { total: 8, covered: 2, outOfScope: 1, testedInTarget: 0, open: 5 });
+  const item = (x) => m.items.find((i) => i.id === x);
+  assert.deepEqual(item('orders/rules/r4-stok-negatif-olamaz').scenarios, [id('Geçen senaryo')]);
+  assert.equal(item('orders/states/illegal:shipped->cancelled').status, 'covered');
+  assert.equal(item('ui/admin/orders/sipariş-listesi').reason, 'Read-only list; the API tests cover it');
+  assert.deepEqual(m.orphanTags, [{ tag: '@kb:orders/rules/eski-kural', scenarios: [id('Kırılan senaryo')] }]);
+  assert.deepEqual(m.extraOutOfScope, ['orders/rules/deleted-rule']);
+  assert.deepEqual(m.scopes.orders, { total: 6, covered: 2, outOfScope: 0, testedInTarget: 0, open: 4 });
 });
 
-test('izlenebilirlik: komut satırı kapsama.json yazar, KB commit\'ini taşır', () => {
-  const out = join(gecici, 'kapsama.json');
-  const katalogYolu = join(gecici, 'catalog-tum.json');
-  execFileSync(process.execPath, [join(pano, '..', 'tools', 'izlenebilirlik.mjs'), '--kb', KB, '--catalog', katalogYolu, '--out', out],
+test('traceability: tested-in-target reasons are counted (and the old hedefte-test: prefix)', () => {
+  const m = tr.matrix(tr.inventory(KB), { scenarios: [] }, {
+    'orders/rules/r4-stok-negatif-olamaz': 'tested-in-target: test/stock.test.js',
+    'orders/rules/r5-başka-satıcı-siparişi-görmez': 'hedefte-test: test/scope.test.js',
+  });
+  assert.equal(m.summary.testedInTarget, 2);
+});
+
+test('traceability: the command line writes coverage.json and carries the KB commit', () => {
+  const out = join(tmp, 'coverage.json');
+  const catalogPath = join(tmp, 'catalog-all.json');
+  execFileSync(process.execPath, [join(boardDir, '..', 'tools', 'traceability.mjs'), '--kb', KB, '--catalog', catalogPath, '--out', out],
     { stdio: ['ignore', 'pipe', 'pipe'] });
   const k = JSON.parse(readFileSync(out, 'utf8'));
   assert.equal(k.kbCommit, 'abc1234');
-  assert.equal(k.ozet.toplam, 8);
+  assert.equal(k.summary.total, 8);
 });

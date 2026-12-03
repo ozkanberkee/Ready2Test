@@ -1,7 +1,7 @@
-// Gherkin anahtar sözcükleri (İngilizce + Türkçe), @cucumber/gherkin 39.1.0 gherkin-languages.json dosyasından
-// alındı (MIT, Copyright (c) 2017 Cucumber Ltd and contributors — bkz. THIRD_PARTY_NOTICES.md).
-// Başka dil eklemek için listeleri genişlet. scenario_language: tr hub'ları bu sözcükleri kullanır.
-export const ANAHTAR_SOZCUK = {
+// Gherkin keywords (English + Turkish), taken from @cucumber/gherkin 39.1.0 gherkin-languages.json
+// (MIT, Copyright (c) 2017 Cucumber Ltd and contributors — see THIRD_PARTY_NOTICES.md).
+// Extend the lists to add another language. Hubs with scenario_language: tr use these words.
+export const KEYWORDS = {
   "given": [
     "Given",
     "Mevcut",
@@ -113,22 +113,22 @@ export const ANAHTAR_SOZCUK = {
   ]
 };
 
-const kac = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const bas = (liste, son) => new RegExp(`^(${[...liste].sort((a, b) => b.length - a.length).map(kac).join('|')})${son}`);
-const ADIM = ['given', 'when', 'then', 'and', 'but'].map((k) => [k[0].toUpperCase() + k.slice(1), bas(ANAHTAR_SOZCUK[k], '\\s')]);
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const startsWith = (list, end) => new RegExp(`^(${[...list].sort((a, b) => b.length - a.length).map(escape).join('|')})${end}`);
+const STEP = ['given', 'when', 'then', 'and', 'but'].map((k) => [k[0].toUpperCase() + k.slice(1), startsWith(KEYWORDS[k], '\\s')]);
 
-/** Adım satırı/başlığı → İngilizce anahtar (Given/When/Then/And/But) ya da null. `*` "And" sayılır. */
-export function adimAnahtari(satir) {
-  // "Eğer ki" ve "Eğer" gibi örtüşmelerde sonuç aynı anahtar; sıra önemli değil.
-  for (const [ad, re] of ADIM) if (re.test(satir)) return ad;
-  return /^\*\s/.test(satir) ? 'And' : null;
+/** Step line/title → English keyword (Given/When/Then/And/But) or null. `*` counts as "And". */
+export function stepKeyword(line) {
+  // Overlaps such as "Eğer ki" and "Eğer" map to the same keyword; order does not matter.
+  for (const [name, re] of STEP) if (re.test(line)) return name;
+  return /^\*\s/.test(line) ? 'And' : null;
 }
 
 export const GHERKIN = {
-  feature: bas([...ANAHTAR_SOZCUK.feature, ...ANAHTAR_SOZCUK.rule], ':'),
-  senaryo: bas([...ANAHTAR_SOZCUK.scenarioOutline, ...ANAHTAR_SOZCUK.scenario], ':'),
-  outline: bas(ANAHTAR_SOZCUK.scenarioOutline, ':'),
-  arkaPlan: bas(ANAHTAR_SOZCUK.background, ':'),
-  ornekler: bas(ANAHTAR_SOZCUK.examples, ':'),
-  adim: bas(['*', ...['given', 'when', 'then', 'and', 'but'].flatMap((k) => ANAHTAR_SOZCUK[k])], '\\s+'),
+  feature: startsWith([...KEYWORDS.feature, ...KEYWORDS.rule], ':'),
+  scenario: startsWith([...KEYWORDS.scenarioOutline, ...KEYWORDS.scenario], ':'),
+  outline: startsWith(KEYWORDS.scenarioOutline, ':'),
+  background: startsWith(KEYWORDS.background, ':'),
+  examples: startsWith(KEYWORDS.examples, ':'),
+  step: startsWith(['*', ...['given', 'when', 'then', 'and', 'but'].flatMap((k) => KEYWORDS[k])], '\\s+'),
 };

@@ -8,6 +8,32 @@
 
 **`test-standards.md` bu akışın her adımında bağlayıcıdır — A adımına geçmeden önce oku.** Senaryo türetme (§1), katman seçimi (§2), Gherkin stili (§3), endpoint minimumları (§4.1), test verisi izolasyonu (§7), tag standardı (§9) ve başarısızlık sınıflandırması (§10) oradan gelir. Bir kural gerekçeli olarak çiğnenecekse sebebi A adımında açıkça yazılır ve kullanıcı onayına sunulur; sessizce atlanmaz.
 
+## İşçi modu (orkestratör görev dosyası verdiyse)
+
+Skill `orchestrator`'ün görev dosyasıyla çalışıyorsa (`orchestration/contract.md` → "İşçi modu kuralları") A–E adımları
+iki göreve bölünür. **İki onay noktası işçi modunda da atlanmaz;** yalnızca kime sorulduğu değişir: soruyu orkestratör
+sorar, onayı `runs/<koşu>/approvals.jsonl`'a araç yazar.
+
+- **`plan` modu (A):** Planı A'daki markdown biçiminde, eksiksiz olarak koşu klasöründe yeni bir dosyaya yaz:
+  `plan-v<N>.md` (N = klasördeki en büyük sürüm + 1). Görevin `input`'unda `change`, `extra_scenarios` (B:
+  `@kullanici-eklentisi` ile eklenir) ya da `decisions` varsa bir önceki planı bunlara göre güncelle. B ve C soruları
+  sorulmaz. Plan bölünmesi gerekiyorsa (A → "Kapsam çok genişse parçala") yalnızca ilk parçayı yaz, kalanları `summary`'de
+  say. Sonuç: `awaiting-approval`, `outputs.plan`.
+- **`apply` modu (D, E):** Önce onayı doğrula; geçersizse hiçbir şey yazmadan `failed`:
+  ```bash
+  node <skills>/_shared/tools/run-state.mjs check-approval <koşu dizini> --subject <approved_plan> --stage approval2
+  ```
+  Sonra D ve E yalnızca onaylı plandaki senaryolarla yapılır. Farklar:
+  - D'deki pano adımı yapılmaz (yayın orkestratörde, insan onayından sonra).
+  - E'deki "üretilen kodun kendi hatası" en çok `limits.fix_rounds` tur düzeltilir; düzelmeyen → `red`
+    geri bildirimi.
+  - E'deki assertion başarısızlığında durup sorulmaz: her biri için `assertion` geri bildirimi (senaryo, adım,
+    beklenen, gelen, `kaynak` = beklentinin KB dosyası) yazılır, sonuç `needs-human`. Retry'da geçen test → `red`,
+    detay `flaky`.
+  - `outputs.results` (results.json yolu) ve `outputs.written_scenarios` (bu görevde yazılan ya da değiştirilen
+    senaryo kimlikleri) zorunludur; orkestratör kırmızıları bu listeyle yönlendirir.
+  - Kırmızı yoksa ya da yalnızca bilinen hatalara bağlı kırmızı varsa `done`.
+
 ## A. Taslak planı sun — ONAY 1
 
 Senaryolar **`test-standards.md` §1'deki knowledge base → senaryo haritasına göre türetilir.** Kapsamdaki her domain için var olan tüm knowledge dosyaları okunur; §1'in kontrol listesi karşılanmadan plan sunulmaz. Her senaryo için katman kararı (API/UI) §2'ye göre verilir ve zorunlu tag'ler (§9) plan taslağında görünür.
@@ -21,7 +47,7 @@ Kullanıcıya markdown bir özet göster (çağıran skill kendi bağlamına gö
 - Değişen/kapsanan dosyalar veya domain'ler: ...
 - Etkilenen domain/endpoint'ler: <id> (<domain>) — hub'da bu domaine ait mevcut senaryo: <path> / yok
 - Hedef repoda zaten test edilmiş (varsa): <dosya/test adı>
-- Bilgi tabanı: <güncel (hash) | N commit geride — kapsamı etkileyen değişiklikler: domain → dosyalar> (bkz. `bilgi-tabani-guncelligi.md`)
+- Bilgi tabanı: <güncel (hash) | N commit geride — kapsamı etkileyen değişiklikler: domain → dosyalar> (bkz. `kb-freshness.md`)
 - Stale referanslar (varsa, sadece bilgi amaçlı — knowledge base'e yazılmayacak): <not>
 - Kapsanmayan knowledge maddeleri (varsa, gerekçesiyle — bkz. test-standards.md §1 → Kurallar, madde 1): <not>
 - Dış bağımlılık / izolasyon stratejisi (varsa, bkz. §8): <not>
@@ -92,7 +118,7 @@ Kod yazılırken `test-standards.md` §3 (Gherkin), §4 (API), §5 (UI), §6 (ev
 - Hedef projenin knowledge base'ine (yeni `knowledge/**` ya da eski `knowledge-graph.yaml`) **hiçbir yazma yapılmaz** — test-to-endpoint izlenebilirliği tamamen hub tarafında kalır.
 - **Dış bağımlılıklar `test-standards.md` §8'e göre izole edilir.** Ücretli/hassas 3rd-party servisler asla canlı çağrılmaz. İzolasyon yöntemi katmana göre değişir: UI'da `page.route` ile mock kurulabilir; **API testinde `page.route` çalışmaz** (çağrıyı backend sunucu tarafında yapar) — sandbox credential, backend stub modu veya ayrı bir mock servisi kullanılır, hiçbiri yoksa senaryo `@manual` ile işaretlenip otomasyon dışı bırakılır.
 
-**İzlenebilirlik:** Bilgi tabanı maddesinden türetilen her senaryo `@kb:<kimlik>` etiketi alır (test-standards §9); C'de onaylanan "kapsanmadı + gerekçe" maddeleri `<test_dir>/kb-kapsam-disi.json`'a eklenir (var olan gerekçeler silinmez).
+**İzlenebilirlik:** Bilgi tabanı maddesinden türetilen her senaryo `@kb:<kimlik>` etiketi alır (test-standards §9); C'de onaylanan "kapsanmadı + gerekçe" maddeleri `<test_dir>/kb-out-of-scope.json`'a eklenir (var olan gerekçeler silinmez).
 
 **Test panosu:** Yazma bittikten sonra senaryolar bir test panosu artifact'ına aktarılır: project-test için hub panosu, feature-test için ticket panosu. Pano zaten varsa aynı URL'de güncellenir. Ayrıntı için bkz. `test-board.md`. Artifact araçları yoksa pano adımı atlanır, sonuçlar terminalde özetlenir (`test-board.md` → "Pano oluşturulamıyorsa").
 
@@ -114,7 +140,7 @@ Pass/fail özetini ve HTML report path'ini (`playwright-report/index.html`, hub 
 - **Assertion başarısızlığı** (beklenen davranış gerçekleşmedi) → **dur ve kullanıcıya sor.** Hangi adımın (Given/When/Then) kırıldığını, beklenen ve gerçekleşen değeri, ve beklentinin hangi knowledge dosyasından türetildiğini (ör. `rules.md#customer-verified`) özetle. Bu üç ihtimalden biridir: gerçek bir bug, hatalı bir beklenti, ya da stale knowledge base — ayrımı yapmak insan kararıdır.
 - **Retry'da geçen test** → flaky olarak raporla (`test-standards.md` §11). Retry sayısı artırılmaz.
 
-Kırık çoksa sınıflamayı elle yapma: `node <skills>/_shared/tools/kirik-siniflandir.mjs <test_dir>/reports/results.json`
+Kırık çoksa sınıflamayı elle yapma: `node <skills>/_shared/tools/classify-failures.mjs <test_dir>/reports/results.json`
 kırıkları sınıf ve ortak locator'a göre gruplar. Bu akışta yeni yazılan kodun hatası burada düzeltilir; **önceden
 yeşil olan** testler uygulamadaki bir UI değişikliğiyle kırıldıysa onarım `test-heal` skill'inin işidir (kanıtla,
 onayla, sessiz yeşilleri de tarayarak).

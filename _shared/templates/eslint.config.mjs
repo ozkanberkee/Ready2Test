@@ -1,53 +1,53 @@
-// ŞABLON — nobetci/_shared/templates/eslint.config.mjs → <hub>/<test_dir>/eslint.config.mjs
-// test-standards §12 (kod kalitesi) + §4.13 / §5.4 (ince step'ler) kurallarını derleme zamanında zorlar.
+// TEMPLATE — nobetci/_shared/templates/eslint.config.mjs → <hub>/<test_dir>/eslint.config.mjs
+// Enforces test-standards §12 (code quality) + §4.13 / §5.4 (thin steps) at build time.
 // Dev dependency: eslint, typescript-eslint, eslint-plugin-playwright.
 import tseslint from 'typescript-eslint';
 import playwright from 'eslint-plugin-playwright';
 
-/** Step dosyalarında yasak: URL/path, doğrudan HTTP, servis örnekleme, sayfa adresine doğrudan gitme. */
+/** Forbidden in step files: URLs/paths, direct HTTP, instantiating services, navigating to a page address directly. */
 const URL_LITERAL = String.raw`/^(https?:\/\/|\/(api|admin|v\d+)\b)/`;
 const stepRules = [
   {
     selector: `Literal[value=${URL_LITERAL}]`,
-    message: 'Step içinde URL/path yazılmaz — route servis ya da page object içinde durur (test-standards §4.5, §4.13).',
+    message: 'No URL/path in a step — routes live in a service or page object (test-standards §4.5, §4.13).',
   },
   {
     selector: `TemplateElement[value.raw=${URL_LITERAL}]`,
-    message: 'Step içinde URL/path yazılmaz — route servis ya da page object içinde durur (test-standards §4.5, §4.13).',
+    message: 'No URL/path in a step — routes live in a service or page object (test-standards §4.5, §4.13).',
   },
   {
     selector: "CallExpression[callee.property.name=/^(get|post|put|patch|delete|fetch|head)$/][callee.object.property.name='request']",
-    message: 'Step içinde doğrudan HTTP çağrısı yapılmaz (page.request / request.*) — bir XxxService metodu kullanılır (test-standards §4.4, §4.13).',
+    message: 'No direct HTTP call in a step (page.request / request.*) — use an XxxService method (test-standards §4.4, §4.13).',
   },
   {
     selector: "CallExpression[callee.property.name=/^(get|post|put|patch|delete|fetch|head)$/][callee.object.name='request']",
-    message: 'Step içinde doğrudan HTTP çağrısı yapılmaz — bir XxxService metodu kullanılır (test-standards §4.4, §4.13).',
+    message: 'No direct HTTP call in a step — use an XxxService method (test-standards §4.4, §4.13).',
   },
   {
     selector: "CallExpression[callee.property.name='newContext']",
-    message: "Step içinde APIRequestContext/BrowserContext açılmaz — fixture'dan alınır (test-standards §4.6).",
+    message: 'No APIRequestContext/BrowserContext is opened in a step — take it from a fixture (test-standards §4.6).',
   },
   {
     selector: 'NewExpression[callee.name=/(Service|Client)$/]',
-    message: "Step içinde servis örneklenmez — fixture parametresi olarak alınır (test-standards §4.6).",
+    message: 'No service is instantiated in a step — take it as a fixture parameter (test-standards §4.6).',
   },
   {
-    // Yalnızca page.goto(...) — page object'lerin kendi goto() metotları serbest.
+    // Only page.goto(...) — page objects' own goto() methods are allowed.
     selector: "CallExpression[callee.property.name='goto'][callee.object.name='page']",
-    message: 'Step içinde sayfa adresine doğrudan gidilmez — page object metodu kullanılır (test-standards §5.4).',
+    message: 'No direct navigation to a page address in a step — use a page object method (test-standards §5.4).',
   },
 ];
 
-/** Page object / bileşenlerde: locator görünüm (stil) sınıfına bağlanmaz (test-standards §5.2). */
-const STIL = String.raw`/\.(text|bg|border|p[xytrbl]?|m[xytrbl]?|w|h|gap|rounded|shadow|font|leading|justify|items)-[a-z0-9]|\.(flex|grid|hidden|block|btn)([^\w-]|$)/`;
+/** In page objects / components: a locator is not bound to a styling class (test-standards §5.2). */
+const STYLE = String.raw`/\.(text|bg|border|p[xytrbl]?|m[xytrbl]?|w|h|gap|rounded|shadow|font|leading|justify|items)-[a-z0-9]|\.(flex|grid|hidden|block|btn)([^\w-]|$)/`;
 const locatorRules = [
   {
-    selector: `CallExpression[callee.property.name='locator'] > Literal[value=${STIL}]`,
-    message: 'Locator görünüm (stil) sınıfına bağlanmaz — role/label/metin ya da anlamlı öznitelik kullan (test-standards §5.2).',
+    selector: `CallExpression[callee.property.name='locator'] > Literal[value=${STYLE}]`,
+    message: 'A locator is not bound to a styling class — use role/label/text or a meaningful attribute (test-standards §5.2).',
   },
   {
-    selector: `CallExpression[callee.property.name='locator'] > TemplateLiteral > TemplateElement[value.raw=${STIL}]`,
-    message: 'Locator görünüm (stil) sınıfına bağlanmaz — role/label/metin ya da anlamlı öznitelik kullan (test-standards §5.2).',
+    selector: `CallExpression[callee.property.name='locator'] > TemplateLiteral > TemplateElement[value.raw=${STYLE}]`,
+    message: 'A locator is not bound to a styling class — use role/label/text or a meaningful attribute (test-standards §5.2).',
   },
 ];
 
@@ -62,7 +62,7 @@ export default tseslint.config(
       'playwright/no-skipped-test': 'error',
       'playwright/no-force-option': 'error',
       'playwright/no-conditional-in-test': 'error',
-      // Assertion'lar Then step'lerinde; spec dosyaları bddgen üretimi olduğu için kapalı.
+      // Assertions live in Then steps; off because spec files are generated by bddgen.
       'playwright/expect-expect': 'off',
     },
   },

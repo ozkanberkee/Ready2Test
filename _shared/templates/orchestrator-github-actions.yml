@@ -1,0 +1,112 @@
+# TEMPLATE — nobetci/_shared/templates/orchestrator-github-actions.yml → <hub>/.github/workflows/nobetci.yml
+# Runs the orchestrator headless on events (the counterpart of orchestrator-gitlab-ci.yml; policy.md → "Triggers").
+# Replace: <PLAYWRIGHT_VERSION>, <CLAUDE_CODE_VERSION>, <NOBETCI_VERSION>, runs-on, TARGET_REPO, TARGET_DIR.
+#
+# Events — the target repo's workflow sends a repository_dispatch to this hub (the "Add to the target repo" block below):
+#   event_type nobetci-plan | nobetci-deploy | nobetci-commit,  client_payload: { branch, project }
+#   By hand: Actions → nobetci → Run workflow (event, branch, project).
+#
+# State: the `nobetci/<run>` branch (as in the GitLab template). A human approves on that branch with
+# `/nobetci:orchestrator resume <run>` and pushes; test code reaches the default branch through this branch's PR.
+#
+# Secrets: ANTHROPIC_API_KEY (or CLAUDE_CODE_OAUTH_TOKEN), TARGET_REPO_TOKEN (fine-grained token with only contents:read
+# on the target repo), the tests/.env.example variables (same mapping as <ENV_MAP> in qa-hub.yml).
+# Pushing to the hub uses GITHUB_TOKEN for this job (permissions: contents: write, this workflow only).
+# projects.yaml: in CI local_path must be relative to the hub (e.g. ../<target-repo>).
+# To verify: that `/nobetci:orchestrator` opens inside `claude -p` is checked on the first run.
+# Hubs before 0.27.0: run `node <skills>/_shared/tools/migrate-hub.mjs .` once and replace this file (names changed).
+
+name: nobetci
+
+on:
+  repository_dispatch:
+    types: [nobetci-plan, nobetci-deploy, nobetci-commit]
+  workflow_dispatch:
+    inputs:
+      event: { description: "plan | deploy | commit", required: true, default: plan }
+      branch: { description: "Source branch in the target repo", required: true }
+      project: { description: "projects.yaml → name", required: true }
+
+permissions:
+  contents: write
+
+env:
+  EVENT: ${{ github.event_name == 'repository_dispatch' && github.event.action != '' && github.event.action || inputs.event }}
+  BRANCH: ${{ github.event.client_payload.branch || inputs.branch }}
+  PROJECT: ${{ github.event.client_payload.project || inputs.project }}
+  TARGET_REPO: "<org>/<target-repo>"
+  TARGET_DIR: "../<target-repo>"
+  # <ENV_MAP> — the same mapping as in qa-hub.yml
+
+concurrency:
+  group: nobetci-${{ github.event.client_payload.branch || inputs.branch }}
+  cancel-in-progress: false
+
+jobs:
+  orchestrator:
+    runs-on: ubuntu-latest   # for the internal network: [self-hosted, <label>]
+    container: mcr.microsoft.com/playwright:v<PLAYWRIGHT_VERSION>-noble   # needs Node 22+
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Run name and branch
+        run: |
+          EVENT="${EVENT#nobetci-}"; echo "EVENT=$EVENT" >> "$GITHUB_ENV"
+          RUN=$(echo "$BRANCH" | grep -oE '[A-Z][A-Z0-9]+-[0-9]+' | head -1); RUN=${RUN:-$(echo "$BRANCH" | tr '/' '-')}
+          echo "RUN=$RUN" >> "$GITHUB_ENV"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config user.name "nobetci-bot"; git config user.email "nobetci-bot@noreply.invalid"
+          if git fetch origin "nobetci/$RUN" 2>/dev/null; then git switch -C "nobetci/$RUN" FETCH_HEAD; else git switch -c "nobetci/$RUN"; fi
+      - name: Target repo (read only)
+        run: rm -rf "$TARGET_DIR" && git clone --quiet "https://x-access-token:${{ secrets.TARGET_REPO_TOKEN }}@github.com/${TARGET_REPO}.git" "$TARGET_DIR"
+      - name: Claude Code and Nöbetçi
+        run: |
+          npm install -g @anthropic-ai/claude-code@<CLAUDE_CODE_VERSION>
+          node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
+          claude plugin marketplace add "ozkanberkee/nobetci#v<NOBETCI_VERSION>"
+          claude plugin install nobetci@nobetci -y
+          for d in tests/*/; do [ -f "$d/package.json" ] && (cd "$d" && npm ci --no-audit --no-fund); done
+      - name: Orchestrator
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          claude -p "/nobetci:orchestrator --event $EVENT --headless $RUN branch: $BRANCH (project: $PROJECT). Write replies, plans and reports in Turkish; code, Gherkin and file names in English." \
+            --permission-mode acceptEdits --add-dir "$TARGET_DIR" \
+            --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Skill" "Agent" \
+              "Bash(node *)" "Bash(npm *)" "Bash(npx *)" "Bash(python *)" "Bash(python3 *)" \
+              "Bash(git fetch *)" "Bash(git diff *)" "Bash(git log *)" "Bash(git show *)" "Bash(git rev-parse *)" \
+              "Bash(git branch *)" "Bash(git merge-base *)" "Bash(git rev-list *)" "Bash(git worktree *)" \
+              "Bash(git -C *)" "Bash(git remote *)" \
+              "Bash(curl *)" "Bash(ls *)" "Bash(cat *)" "Bash(mkdir *)" \
+            --max-turns 400 --output-format json > nobetci-output.json
+      - name: Save the run
+        if: always()
+        run: |
+          git add runs/ tests/ ':!tests/*/reports' ':!tests/*/test-results' ':!tests/*/playwright-report'
+          git diff --cached --quiet || git commit -q -m "nobetci: $RUN · $EVENT · run $GITHUB_RUN_ID"
+          git push -q origin "HEAD:refs/heads/nobetci/$RUN"
+          { echo "## $RUN"; cat "runs/$RUN/pending.md" 2>/dev/null || echo "No pending human decision."; } >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nobetci-${{ github.run_id }}
+          path: |
+            nobetci-output.json
+            runs/
+            tests/*/reports/
+          retention-days: 14
+          if-no-files-found: ignore
+
+# --- Add to the target repo (the target repo's workflow; the team's decision) ----------------------------------------
+# on: { pull_request: { types: [opened, ready_for_review, synchronize] } }
+# jobs:
+#   nobetci:
+#     if: ${{ !github.event.pull_request.draft }}
+#     runs-on: ubuntu-latest
+#     steps:
+#       - run: |
+#           gh api repos/<org>/<hub>/dispatches -f event_type=nobetci-commit \
+#             -F "client_payload[branch]=${{ github.head_ref }}" -F "client_payload[project]=<project>"
+#         env: { GH_TOKEN: "${{ secrets.HUB_DISPATCH_TOKEN }}" }   # dispatch permission on the hub only
+# The deploy workflow's last step makes the same call with event_type=nobetci-deploy.

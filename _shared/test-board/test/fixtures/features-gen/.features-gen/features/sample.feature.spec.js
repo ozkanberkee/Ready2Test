@@ -1,4 +1,4 @@
-// Generated from: features/ornek.feature
+// Generated from: features/sample.feature
 // Test verisi: elle yazıldı, playwright-bdd 8.x/9.x çıktısının biçimini taklit eder (Linux yol ayıracı).
 import { test } from "../../lib/fixtures.ts";
 
@@ -50,7 +50,7 @@ test.describe('Örnek akış', () => {
 
 test.use({
   $test: [({}, use) => use(test), { scope: 'test', box: true }],
-  $uri: [({}, use) => use('features/ornek.feature'), { scope: 'test', box: true }],
+  $uri: [({}, use) => use('features/sample.feature'), { scope: 'test', box: true }],
   $bddFileData: [({}, use) => use(bddFileData), { scope: "test", box: true }],
 });
 

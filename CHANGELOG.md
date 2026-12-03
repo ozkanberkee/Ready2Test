@@ -11,7 +11,209 @@ Her sürümdeki **Hub'a etkisi** bölümü, o sürümden önce kurulmuş bir hub
 
 Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişiklik minör sürümü artırır (0.x → 0.x+1);
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
-`.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
+`.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/version.test.mjs` denetler).
+
+## 0.27.1 — 2026-12-03
+
+- Kayıt aracı (`run-state.mjs`): `awaiting-approval → waiting` geçişi eklendi. Onay 2 alındığı hâlde ortam dalı
+  çalıştırmıyorsa (R5) koşu, apply görevi açmadan doğrudan bekler; önceden `applying` üzerinden geçmek gerekiyordu
+  (QA-102 koşusunda görüldü). `policy.md` → "Koşu durumları" ve testi güncellendi.
+
+## 0.27.0 — 2026-12-03
+
+Kod dili İngilizce: Nöbetçi'nin kendi kodu ve ürettiği testler. Eski → yeni ad eşlemesi `docs/naming.md`'de.
+
+- Skill `orkestrator` → `orchestrator` (`/nobetci:orchestrator`; `--event`, `--headless`, `branch:`, `(project: …)`).
+  Eski `--olay` / `--basiz` biçimi bir sürüm boyunca kabul edilir.
+- Araçlar, şemalar, şablonlar ve klasörler İngilizce adlarla: `run-state`, `classify-failures`, `hub-check`,
+  `traceability`, `gherkin-keys`, `locator-profile`, `cost`, `version`, `validate-projects.py`, `evals/score.mjs`,
+  `_shared/orchestration/{policy,contract}.md`, `prices.json`, `task/result.schema.json`, `visual.ts`,
+  `performance.ts`, `orchestrator-*` CI şablonları, `kb-freshness.md`.
+- Koşu kaydı İngilizce: `runs/<run>/` (`state.json`, `decisions.jsonl`, `approvals.jsonl`, `tasks/`, `results/`,
+  `pending.md`, `report.md`), durumlar, aşamalar, geri bildirim türleri, kırık sınıfları, kural kimlikleri `R1`–`R18`,
+  run-state komutları ve bayrakları.
+- `projects.yaml`: `orchestration`, `visual`, `performance.page_ms`; `scenario_language` yeni hub'larda `en`.
+- Test standardı: Gherkin, step, page object, metot/dosya adları, etiketler ve mesajlar İngilizce; uygulamanın kendi
+  metni olduğu gibi kalır. Yapısal seçici gerekçesi `// structural: <reason>`.
+- Pano: kod ve veri anahtarları İngilizce (`knownBugs`, `coverage.json`), varsayılan `--lang en`; arayüz metni
+  sözlükte kalır.
+- Yeni `_shared/tools/migrate-hub.mjs <hub> [--dry-run]`: 0.27.0 öncesi hub'ı taşır (koşu klasörleri, dosya adları,
+  JSON anahtarları ve değerleri, `projects.yaml`, bilinen hatalar, a11y istisnaları, `kb-out-of-scope.json`, feature
+  etiketleri). Onay kayıtları geçerli kalır. İkinci çalıştırma hiçbir şey değiştirmez. Elle yapılacakları listeler.
+- Eski bayrak ve anahtarlar (`--siki`, `--kontrol`, `--bilinen`, `--kapsam-disi`, `kaynakCommit`, `yasak:`,
+  `hedefte-test:`, `// yapısal:`) bir minör sürüm boyunca okunur; çıktı her zaman İngilizcedir.
+
+### Hub'a etkisi
+
+1. `node <skills>/_shared/tools/migrate-hub.mjs <hub> --dry-run`, sonra bayraksız çalıştır; açık koşusu olan her dalda
+   (ör. `nobetci/<ticket>`) ayrıca.
+2. CI dosyasını yeni şablonla değiştir (`orchestrator-gitlab-ci.yml` / `orchestrator-github-actions.yml`); CI
+   değişkenleri `NOBETCI_EVENT`, `NOBETCI_BRANCH`, `NOBETCI_PROJECT`, `TARGET_REPO`, `TARGET_DIR`,
+   `TARGET_REPO_USER`, `TARGET_REPO_TOKEN`. Tetik çağrıları da yeni adlarla.
+3. Destek dosyaları: `gorsel.ts` → `visual.ts`, `performans.ts` → `performance.ts`, `a11y.ts`, `sweep.ts`,
+   `preflight.ui.ts`, `eslint.config.mjs` şablondan yeniden kopyalanır; `package.json` scriptleri `test:visual`,
+   `test:performance`, `schemas:check`; ortam değişkenleri `VISUAL_MAX_DIFF_PIXELS`, `PERF_REPEAT`, `A11Y_THRESHOLD`.
+4. Türkçe yazılmış suite İngilizceye tek seferde çevrilir (feature, step, page object, dosya adları) ve
+   `scenario_language: en` yapılır; ya da hub `tr` olarak tek dilli kalır. Karışık dilli hub oluşturulmaz.
+5. `ai_qa_skills_version: 0.27.0`.
+
+## 0.26.0 — 2026-12-03
+
+Koşu harcamasının dolar karşılığı ve Windows'ta yazılan onayların CI'da geçerli kalması.
+
+- `_shared/tools/maliyet-hesapla.mjs`: Claude Code kayıt dosyasından (alt ajan `.jsonl`) model başına token dökümü
+  (girdi, çıktı, 5 dk / 1 sa önbellek yazma, önbellek okuma) ve API liste fiyatıyla dolar; `claude -p` çıktısında
+  `total_cost_usd`. Fiyatlar tarihli `_shared/orkestrasyon/fiyatlar.json`'da; tabloda olmayan model hata verir.
+- `kosu-durumu.mjs harcama … --usd N`: görev ve koşu toplamına dolar; token/süre kaydı olan göreve sonradan bir kez
+  eklenebilir. `orkestrasyon.butce.usd` (isteğe bağlı dolar tavanı, K17).
+- Onay özeti satır sonundan bağımsız: Windows'ta CRLF ile yazılmış plan dosyası git'te LF saklanır; CI'da (Linux)
+  onay "dosya değişti" diye geçersiz sayılıyordu. Eski ham özetli kayıtlar LF ya da CRLF biçimiyle eşleşirse geçerli.
+- CI şablonu iş sonunda `total_cost_usd`'yi ve tur sayısını günlüğe yazar.
+
+### Hub'a etkisi
+
+İsteğe bağlı: `projects.yaml` → `orkestrasyon.butce.usd`. CI işini şablondan kurduysan `after_script`'teki maliyet
+satırını kendi dosyana ekle.
+
+## 0.25.3 — 2026-12-03
+
+QA-102 ile CI'da ilk gerçek işçi koşusundan (plan olayı → feature-test planı, 29 tur, ~0,66 $):
+
+- CI şablonları: hedef klonundan önce `rm -rf "$HEDEF_DIZIN"` (kalıcı build dizinli self-hosted runner'da önceki işin
+  klonu kalıyordu); durum dalı `git switch -C` ile açılır (önceki işin yerel dalı kalabiliyordu); Claude adımı hiç
+  başlamadıysa durum dalı push edilmez (erken hata boş `nobetci/<TICKET>` dalı bırakıyordu).
+- Claude Code kurulumundan sonra `install.cjs` açıkça çalıştırılır: npm `allowScripts` postinstall'ı atlayınca yerel
+  ikili inmiyordu.
+- `claude -p` → `--add-dir "$HEDEF_DIZIN"` (çalışma dizini dışındaki hedef repo yolları izin listesinde olsa da
+  reddediliyordu) ve `Bash(python3 *)`.
+- İşçi modu kuralı 6 (`sozlesme.md`): başsız modda komut biçimi işçiler için de geçerli; orkestratörün işçi istemine
+  eklenir. İlk koşuda işçinin zincirli komutları reddedilmişti.
+
+### Hub'a etkisi
+
+CI işini şablondan kurduysan şu değişiklikleri (`rm -rf`, `switch -C`, `BASLADI`, `install.cjs`, `--add-dir`)
+kendi `.gitlab-ci.yml` / workflow dosyana taşı.
+
+## 0.25.2 — 2026-12-03
+
+İlk gerçek GitLab CI koşusundan (gitlab.com, yerel Docker runner, abonelik token'ı): tetik → klon → kurulum →
+`/nobetci:orkestrator` başsız → hub'a push zinciri uçtan uca çalıştı.
+
+- `orkestrator-gitlab-ci.yml`: `git commit -m "nobetci: …"` satırı YAML'da anahtar–değer sayılıyordu (trigger 422
+  dönüyordu); satır tırnaklandı.
+- CI prompt'u Türkçe yanıt ister (başsız oturumda dil bağlamı yok, yanıt İngilizce geliyordu).
+- Bilinen: yeni npm sürümleri kurulum script'lerini çalıştırmıyor (`better-sqlite3` derlenmez); test koşan CI işinde
+  `npm ci` için izin gerekecek.
+
+## 0.25.1 — 2026-12-03
+
+- `orkestrator-gitlab-ci.yml`: GitLab.com ücretsiz planında project access token olmadığı için hedef repo hub'ın CI
+  iş token'ıyla salt okunur klonlanabilir (`HEDEF_REPO_KULLANICI: gitlab-ci-token`, `HEDEF_REPO_TOKEN: $CI_JOB_TOKEN`,
+  hedef projede job token izin listesine hub eklenir).
+
+## 0.25.0 — 2026-12-03
+
+Başsız mod ilk kez gerçekten çalıştırıldı (yerel `claude -p`, Claude Code 2.1.334).
+
+- Doğrulandı: `/nobetci:orkestrator` `claude -p` içinde açılır; olaysız `durum` 3 turda, ticket'ı olmayan `plan`
+  olayı (`bekleyen.md` yazıp çıkış) 21 turda ve ~0,6 $ ile tamamlandı.
+- Bulgu: skill'ler hem install.sh ile hem eklenti olarak aynı klasörden kuruluysa eklenti adı görünmez (model
+  `orkestrator`'e düşer). CI'da install.sh yoktur; yerel denemede eklentiyi ayrı bir kopyadan kur.
+- İzin listesi: ilk denemede 7 komut reddedildi (zincir, `KD=…` ataması, `cd`, `git -C`). orkestrator → "Başsız
+  çalışma": komutlar tek tek, araç tam yoluyla, hedef repo git'i `git -C <dizin>` ile; reddedilen komut zorlanmaz,
+  `bekleyen.md`'ye yazılır. Şablonlara `Bash(git -C *)`, `Bash(git remote *)`. İkinci denemede ret yok.
+- Kapalı koşuya `commit` / `deploy` gelirse: dal ucu son `dal_commit`'ten ilerlediyse koşu `hazirlik`'e yeniden açılır
+  (ör. bug düzeltmesi push edildi), aynıysa çıkış. `kosu-durumu.mjs`: `kapandi → hazirlik` yalnızca `--neden` ile.
+
+## 0.24.0 — 2026-12-03
+
+Ticket bazlı koşu filtresi ve dal koşusu değişkenleri (QA-101 koşusundan).
+
+- `--grep @ticket:<ID>` teardown / dependency projelerine (ör. `async`) uygulanmadığı için ticket dışı senaryolar da
+  koşuyordu. Scaffold'a `ONLY_TICKETS=<ID>[,<ID>]`: filtre her projenin kendi `grep`'ine konur (`grepFor()`).
+  feature-test, koşuyu ticket'a sınırlarken `--grep` yerine bunu kullanır.
+- Dal ayrı bir kopyadan çalışıyorsa o kopyaya bağlı değişkenler (`TEST_DB_FILE`, `async_trigger` `--prefix`) koşu
+  komutunda çevrilir; `.env` değiştirilmez, komut hub README'ye ticket başına yazılır.
+
+**Hub'a etkisi:** `playwright.config.ts`'e `ONLY_TICKETS` / `grepFor()` eklenir (scaffold-bootstrap.md → "Yalnızca bir
+ticket'ın senaryolarını koşmak"), projelerin `grep`'leri `grepFor(...)` olur; `.env.example`'a `ONLY_TICKETS=`.
+
+## 0.23.0 — 2026-12-03
+
+Orkestratör: ilk gerçek koşudan (qa-sandbox QA-101) çıkan düzeltmeler.
+
+- Bütçe sayacı çalışmıyordu: alt ajan olarak çalışan işçi kendi token kullanımını bilmediği için `harcanan` yazmıyordu.
+  Yeni `kosu-durumu.mjs harcama <koşu> --gorev N --token T --sure-dk M`: orkestratör Agent aracının bildirdiği
+  kullanımı yazar; işçi bildirdiyse ya da görev zaten ölçüldüyse reddeder (iki kez sayılmaz).
+- Triyaj: bu koşuda yazılmış senaryoda `kurulum` / `etkilesim` / `bilinmiyor` kırığı plan hatası adayıdır →
+  insan kararı (yeniden plan ya da senaryoyu çıkar). Önceden tabloda karşılığı yoktu.
+- Onay noktaları: "onayla birlikte küçük ek" (mevcut step'le tek satır; onay notuna ve `girdi.onayli_ek`'e yazılır,
+  plan yeniden yazılmaz) ve "öneriye bırakılan karar" (yalnızca önceden yazılmış öneri için; K13 öneriye bırakılamaz).
+- İşçi modu: planı engelleyen scaffold standardı eksiği giderilebilir, ama `oneri` olarak bildirilir ve insana sorulur.
+
+## 0.22.0 — 2026-12-03
+
+Orkestratör: Jira + GitLab tetikleme.
+
+- Plan olayının kaynağı seçilebilir: `projects.yaml` → `orkestrasyon.plan_olayi` (`jira` | `mr`; varsayılan
+  `gorev_kaynagi: jira` ise `jira`) ve `plan_durumu` (varsayılan "Ready for QA"). Jira modunda plan yalnızca ticket
+  "Ready for QA"ya geçince başlar; koşusu olmayan ticket için MR push'u ve deploy olayı Claude'u başlatmadan biter.
+- Koşu anahtarı ticket'tır: olaylar `NOBETCI_TICKET` taşır, MR/deploy olaylarında dal adından çıkarılır; ticket deseni
+  olmayan dallar tetiklemez. `resource_group` ticket başına.
+- `bekliyor` durumundaki koşu (dal/MR henüz yok) sonraki olayda hazırlıktan sürer.
+- Tetiklenmeyenler netleşti: taslak MR, ticket açılışı / In Progress, varsayılan dala birleşme (gece regresyonunun işi).
+- Varsayılan kurulum iç ağ: şablonda self-hosted runner `tags` zorunlu; proxy ve Bedrock/Vertex notları. Yeni
+  `orkestrator-kurulum.md`: çıkış izni, veri onayı (KVKK), Jira–GitLab erişimi, runner makinesi, ilk doğrulama.
+- Yeni şablon `orkestrator-jira-automation.md` (Jira Automation → GitLab pipeline trigger). `orkestrator-gitlab-ci.yml`
+  trigger API'siyle çalışır; hedef repo bloğu ticket'ı dal adından çıkaran curl çağrısına döndü.
+
+**Hub'a etkisi:** yok (alanlar isteğe bağlı). Jira + GitLab ile CI'da çalıştırılacak hub'da: `orkestrasyon.gorev_kaynagi:
+jira`, `.gitlab/nobetci.yml` şablondan yeniden alınır, Jira kuralı şablona göre kurulur.
+
+## 0.21.0 — 2026-12-03
+
+Orkestratör: tetikleyiciler ve başsız (CI) çalışma.
+
+- politika.md → "Tetikleyiciler ve başsız çalışma": üç olay (`plan`: MR açıldı / Ready for QA, `deploy`: dal test
+  ortamına deploy edildi, `commit`: açık MR'a push). Plan deploy beklemeden hazırlanıp onaylanır; testler ancak deploy
+  olayından ve Onay 2'den sonra koşar.
+- Yeni K18: onaylı plan hâlâ dalın koduna mı ait? Her `uygula` görevinden önce ve her `commit` olayında planın dal
+  commit'i güncel dalla karşılaştırılır; kod değiştiyse plan yeniden yazılır ve iki onay yeniden alınır. feature-test plan
+  sonucu `ciktilar.dal_commit` yazar; `kosu-durumu.mjs` K18'i kabul eder.
+- Başsız mod (`--basiz`): soru sorulmaz, onay yazılmaz; ilk insan noktasında `kosular/<koşu>/bekleyen.md` yazılır ve
+  çıkılır. Koşu ve yazılan test kodu hub'da `nobetci/<koşu>` dalına commit edilir; onaylar o dalda oturumla verilir,
+  test kodu varsayılan dala MR/PR ile girer.
+- Yeni şablonlar: `orkestrator-gitlab-ci.yml` (trigger ile), `orkestrator-github-actions.yml` (repository_dispatch ile);
+  hedef repoya eklenecek tetik blokları yorum olarak içlerinde. `bypassPermissions` kullanılmaz; izinli araçlar
+  listelenir. Plugin skill'inin `claude -p` içinde `/nobetci:orkestrator` olarak açıldığı ilk koşuda doğrulanmalı.
+
+**Hub'a etkisi:** Zorunlu değişiklik yok. CI'da orkestratör kullanılacaksa `projects.yaml` → `local_path` hub'a göre
+göreli olmalı (ör. `../<hedef-repo>`); iş hedef repoyu oraya klonlar.
+
+## 0.20.0 — 2026-12-03
+
+Orkestratör, 1. aşama: sözleşme ve kayıt. Bir görevi baştan sona yürüten karar verici ajan ve skill'ler arası geri
+bildirim döngüsü.
+
+- Yeni `orkestrator` skill'i: K1–K17 karar noktalarını işletir, diğer skill'leri alt ajan olarak işçi modunda
+  çalıştırır, kırmızıları `kirik-siniflandir` ve triyaj tablosuyla yönlendirir, insan kararlarını kanıt paketiyle
+  sorar. Onay vermez, hedef repoya yazmaz. Bu sürümde onaylar yalnızca oturumda alınır; Jira'ya otomatik yazma,
+  tetikleyiciler ve CI'da başsız çalışma sonraki aşamalarda.
+- Yeni `_shared/orkestrasyon/politika.md` (kararlar, durum makinesi, triyaj, onay noktaları, limitler) ve
+  `sozlesme.md` (görev/sonuç dosyaları, geri bildirim türleri, işçi modu kuralları); `gorev.schema.json`,
+  `sonuc.schema.json`.
+- Yeni `_shared/tools/kosu-durumu.mjs`: koşu klasörü, geçersiz durum geçişini reddeden durum makinesi, görev ve
+  sonuç dosyaları (sonuç sözleşmeye göre doğrulanır), kural kimlikli karar günlüğü, dosya özetine bağlı onay günlüğü
+  (yalnızca `insan:` onaylayıcı; Onay 2, Onay 1 olmadan yazılmaz; onaydan sonra değişen plan geçersiz), sayaçlar ve
+  bütçe (dolunca çıkış kodu 3).
+- İşçi modu: `feature-test`, `project-test` (`test-plan-approval.md` → "İşçi modu": plan ve uygula olarak iki göreve
+  bölünür, iki onay noktası korunur), `test-heal`, `hub-audit`, `project-onboarding` (yazılacak dosya listesi önce
+  onaylanır). Görev dosyası verilmediğinde skill'ler eskisi gibi sohbetle çalışır.
+- `projects.yaml` şemasına isteğe bağlı `orkestrasyon` alanı (görev kaynağı, onay kanalı, onaylayıcılar, manuel
+  koşucu, bütçe).
+
+**Hub'a etkisi:** Zorunlu değişiklik yok. Orkestratör kullanılacaksa hub'da `kosular/` klasörü oluşur;
+`kosular/*/kararlar.jsonl` ve `onaylar.jsonl` denetim izi olarak commit edilebilir.
 
 ## 0.19.0 — 2026-12-02
 

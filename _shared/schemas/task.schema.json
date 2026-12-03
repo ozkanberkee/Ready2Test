@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ozkanberkee/nobetci/_shared/schemas/task.schema.json",
+  "title": "Orchestrator task (runs/<run>/tasks/NN-<worker>.json)",
+  "description": "A task the orchestrator gives a worker skill. Meaning: _shared/orchestration/contract.md. Written by run-state.mjs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["run", "task", "worker", "mode", "input", "limits", "result_path", "created"],
+  "properties": {
+    "run": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
+    "task": { "type": "integer", "minimum": 1 },
+    "worker": { "enum": ["project-onboarding", "feature-test", "project-test", "test-heal", "hub-audit"] },
+    "mode": { "enum": ["plan", "apply"] },
+    "input": { "type": "object" },
+    "approved_plan": { "description": "Approved plan file, relative to the run folder.", "type": "string", "pattern": "^(?![A-Za-z]:|/)(?!.*\\.\\.)" },
+    "approval_digest": { "description": "sha256 digest of the approved plan.", "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fix_rounds": { "type": "integer", "minimum": 0 },
+        "minutes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "result_path": { "type": "string", "pattern": "^results/[0-9]{2,}-[a-z-]+\\.json$" },
+    "created": { "type": "string" }
+  }
+}
