@@ -70,6 +70,23 @@ Test senaryoları **Gherkin (Given/When/Then)** olarak yazılır ve `playwright-
      // projects[].grepInvert ya da kök grepInvert: grepInvertFor()
      ```
      `.env.example`'a `INCLUDE_TICKETS=` (değersiz, açıklamalı) eklenir.
+   - **Yalnızca bir ticket'ın senaryolarını koşmak** (feature-test E adımı, orkestratör): `ONLY_TICKETS=<ID>[,<ID>]`.
+     Komut satırındaki `--grep`, teardown ya da dependency olarak koşan projelere (ör. `async`) **uygulanmaz**; ticket
+     dışı senaryolar da koşar. Filtre bu yüzden her projenin kendi `grep`'ine konur:
+     ```ts
+     const ONLY_TICKETS = (process.env.ONLY_TICKETS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+     function grepFor(etiket?: string): RegExp | undefined {
+       const ticket = ONLY_TICKETS.length ? `(?=.*@ticket:(?:${ONLY_TICKETS.join('|')})(?:\\s|$))` : '';
+       if (!etiket && !ticket) return undefined;
+       return new RegExp(`^${ticket}${etiket ? `(?=.*${etiket})` : ''}`);
+     }
+     // projects[].grep: ana proje grepFor(), etiketli projeler grepFor('@async') vb.
+     ```
+     Dal koşusu: `INCLUDE_TICKETS=<ID> ONLY_TICKETS=<ID> npm test`. Doğrulama: `npx playwright test --list` yalnızca
+     ticket senaryolarını (ve setup'ı) listeler.
+   - **Dal koşusunda ortam değişkenleri:** dal ayrı bir kopyadan çalışıyorsa, o kopyaya bağlı her değişken
+     (`TEST_DB_FILE`, `async_trigger`'ın `--prefix`'i) koşu komutunda dalın kopyasına çevrilir; `.env` değiştirilmez.
+     Komut hub README'nin "Henüz birleşmemiş dallar" bölümüne ticket başına yazılır.
    - Reporter listesine `['json', { outputFile: 'reports/results.json' }]` eklenir (test panosu için, bkz. `test-board.md`); `reports/` `.gitignore`'a eklenir. Panoda senaryo başına ekran görüntüsü için `use: { screenshot: process.env.PW_SCREENSHOT === 'on' ? 'on' : 'off' }` eklenir (varsayılan kapalı; koşu `PW_SCREENSHOT=on` ile).
    - `.env.example` (`TEST_ENV_BASE_URL=`, gerekiyorsa auth credential env var adları — gerçek değerleri asla dosyaya yazma)
    - `README.md` — kısa çalıştırma talimatı + bu test projesinin hedef projenin reposundan ayrı, hub'da yaşadığına dair açık not + Gherkin/step konvansiyonu

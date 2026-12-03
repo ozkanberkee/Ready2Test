@@ -13,6 +13,19 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
 
+## 0.24.0 — 2026-12-03
+
+Ticket bazlı koşu filtresi ve dal koşusu değişkenleri (QA-101 koşusundan).
+
+- `--grep @ticket:<ID>` teardown / dependency projelerine (ör. `async`) uygulanmadığı için ticket dışı senaryolar da
+  koşuyordu. Scaffold'a `ONLY_TICKETS=<ID>[,<ID>]`: filtre her projenin kendi `grep`'ine konur (`grepFor()`).
+  feature-test, koşuyu ticket'a sınırlarken `--grep` yerine bunu kullanır.
+- Dal ayrı bir kopyadan çalışıyorsa o kopyaya bağlı değişkenler (`TEST_DB_FILE`, `async_trigger` `--prefix`) koşu
+  komutunda çevrilir; `.env` değiştirilmez, komut hub README'ye ticket başına yazılır.
+
+**Hub'a etkisi:** `playwright.config.ts`'e `ONLY_TICKETS` / `grepFor()` eklenir (scaffold-bootstrap.md → "Yalnızca bir
+ticket'ın senaryolarını koşmak"), projelerin `grep`'leri `grepFor(...)` olur; `.env.example`'a `ONLY_TICKETS=`.
+
 ## 0.23.0 — 2026-12-03
 
 Orkestratör: ilk gerçek koşudan (qa-sandbox QA-101) çıkan düzeltmeler.

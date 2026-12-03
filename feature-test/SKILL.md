@@ -228,7 +228,9 @@ ek bir şey gerekmez. Komut başka bir kopyayı çalıştırıyorsa kullanıcıd
 Bkz. `../_shared/test-plan-approval.md` (A→E adımları). Bağlam başlığı: `Diff Özeti — <TICKET_ID>`.
 E adımında koşudan önce Adım 7.5'teki ortam kontrolü tekrarlanır. Ortam dalı çalıştırmıyorsa koşu yapılmaz.
 "İki kez koşu" tüm suite içindir (`INCLUDE_TICKETS` ile); ölçüt, kırmızı kümesinin iki koşuda aynı olması ve yeni
-kırmızıların her birinin §10'a göre sınıflandırılmasıdır. Koşu çıktıları `<test_dir>/reports/` ya da scratch
+kırmızıların her birinin §10'a göre sınıflandırılmasıdır. Koşu yalnızca ticket senaryolarıyla sınırlanacaksa
+(orkestratör görevi kapsamı öyle verdiyse) `--grep` değil `ONLY_TICKETS=<TICKET_ID>` kullanılır: `--grep` teardown
+projelerine (`async`) uygulanmaz (scaffold-bootstrap.md). Hub'da `ONLY_TICKETS` yoksa ilk kez kurulur. Koşu çıktıları `<test_dir>/reports/` ya da scratch
 klasörüne yazılır, hiçbir zaman hub ve hedef repo dışındaki bir klasöre değil.
 
 **Dal birleşmeden yazılan senaryolar:** Ticket'ın senaryoları default branch'te henüz olmayan davranışı test ediyorsa
