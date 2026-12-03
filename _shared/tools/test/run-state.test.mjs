@@ -42,6 +42,13 @@ test('opening a run creates folders and empty logs; the same run cannot be opene
   throwsCode(() => openRun(h, '../escape'), 1, /invalid run name/);
 });
 
+test('after approval 2 a run can wait for the environment (R5) without an apply task', () => {
+  const dir = approvedRun();
+  transition(dir, 'waiting', { reason: 'R5: environment does not run the branch' });
+  transition(dir, 'preparing', { reason: 'deploy event' });
+  transition(dir, 'applying', { reason: 'R18 ok, R5 ok' });
+});
+
 test('the state machine rejects invalid transitions; any state can stop; closed is final except reopen', () => {
   const dir = openRun(hub(), 'K');
   throwsCode(() => transition(dir, 'applying'), 1, /received → applying/);

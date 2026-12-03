@@ -47,6 +47,7 @@ received → preparing → planning → awaiting-approval → applying → triag
                                                      human-decision ←┘
 Her durumdan → stopped → preparing | closed
 closed → preparing   (yeniden açılış: dal, koşunun son branch_commit'inden ilerledi)
+awaiting-approval → waiting   (Onay 2 alındı ama R18/R5 hazır değil: ortam dalı çalıştırmıyor)
 ```
 
 Geçiş tablosu `run-state.mjs` → `TRANSITIONS`. Araç geçersiz geçişi reddeder.

@@ -13,6 +13,12 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/version.test.mjs` denetler).
 
+## 0.27.1 — 2026-12-03
+
+- Kayıt aracı (`run-state.mjs`): `awaiting-approval → waiting` geçişi eklendi. Onay 2 alındığı hâlde ortam dalı
+  çalıştırmıyorsa (R5) koşu, apply görevi açmadan doğrudan bekler; önceden `applying` üzerinden geçmek gerekiyordu
+  (QA-102 koşusunda görüldü). `policy.md` → "Koşu durumları" ve testi güncellendi.
+
 ## 0.27.0 — 2026-12-03
 
 Kod dili İngilizce: Nöbetçi'nin kendi kodu ve ürettiği testler. Eski → yeni ad eşlemesi `docs/naming.md`'de.

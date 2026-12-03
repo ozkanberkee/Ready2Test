@@ -39,7 +39,7 @@ export const TRANSITIONS = {
   preparing: ['waiting', 'planning', 'applying', 'closed'],
   waiting: ['preparing'],
   planning: ['awaiting-approval', 'human-decision', 'waiting'],
-  'awaiting-approval': ['planning', 'applying', 'closed'],
+  'awaiting-approval': ['planning', 'applying', 'waiting', 'closed'], // waiting: approval 2 given but R18/R5 not ready
   applying: ['triage', 'reporting', 'waiting', 'human-decision'],
   triage: ['applying', 'planning', 'human-decision', 'reporting'],
   'human-decision': ['preparing', 'planning', 'applying', 'reporting', 'closed'],
