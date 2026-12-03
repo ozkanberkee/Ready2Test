@@ -3,16 +3,19 @@
 # Orkestratörü olaylarla başsız çalıştırır (politika.md → "Tetikleyiciler ve başsız çalışma").
 # Değiştirilecek yerler: <PLAYWRIGHT_VERSION>, <CLAUDE_CODE_VERSION>, <NOBETCI_VERSION>, runner tag'i, hedef repo adresi.
 #
-# Olaylar — hedef projenin pipeline'ı bu hub'ı trigger ile başlatır (aşağıdaki "Hedef projeye eklenecek" bloğu):
-#   NOBETCI_OLAY=plan    MR açıldı / taslaktan çıktı         → koşu açılır, plan hazırlanır, Onay 1'de durur
-#   NOBETCI_OLAY=deploy  dal test ortamına deploy edildi     → Onay 2 geçerliyse K18 + K5 + uygula + triyaj
-#   NOBETCI_OLAY=commit  açık MR'a yeni push                  → K18: onaylı plan eskidiyse yeniden plan
-#   Zorunlu: NOBETCI_DAL (kaynak dal), NOBETCI_PROJE (projects.yaml → name).
+# Olaylar hub'a pipeline trigger API'siyle gelir (Settings → CI/CD → Pipeline trigger tokens → NOBETCI_TRIGGER_TOKEN):
+#   NOBETCI_OLAY=plan    Jira: ticket "Ready for QA"ya geçti      → orkestrator-jira-automation.md
+#   NOBETCI_OLAY=commit  hedef repoda açık, taslak olmayan MR'a push → aşağıdaki "Hedef projeye eklenecek" bloğu
+#   NOBETCI_OLAY=deploy  dal test ortamına deploy edildi         → aynı blok, deploy işinden sonra
+#   Zorunlu: NOBETCI_TICKET (koşu adı), NOBETCI_PROJE (projects.yaml → name). İsteğe bağlı: NOBETCI_DAL (Jira olayında
+#   yoktur; orkestratör ticket'ın dalını K3 ile bulur).
+#   Jira modunda (`orkestrasyon.plan_olayi: jira`) koşusu olmayan ticket için commit/deploy olayı Claude'u hiç
+#   başlatmadan biter (aşağıdaki ön kontrol) — plan yalnızca Jira geçişiyle başlar.
 #
-# Durum: her iş hub'da `nobetci/<koşu>` dalını alır (yoksa varsayılan daldan açar), sonunda kosular/ ve yazılan test
-# kodunu o dala commit edip push eder. İnsan o dalda `/nobetci:orkestrator devam <koşu>` ile onay verir ve push eder.
+# Durum: her iş hub'da `nobetci/<TICKET>` dalını alır (yoksa varsayılan daldan açar), sonunda kosular/ ve yazılan test
+# kodunu o dala commit edip push eder. İnsan o dalda `/nobetci:orkestrator devam <TICKET>` ile onay verir ve push eder.
 # Test kodu varsayılan dala bu dalın MR'ıyla, inceleme sonrası girer. Koşu bekliyorsa ne beklendiği
-# kosular/<koşu>/bekleyen.md'dedir.
+# kosular/<TICKET>/bekleyen.md'dedir (pipeline log'unun sonunda da basılır).
 #
 # Gizli değerler (Settings → CI/CD → Variables, Masked + Protected):
 #   ANTHROPIC_API_KEY            Claude Console anahtarı (token başına ücret; önerilen). Alternatif: CLAUDE_CODE_OAUTH_TOKEN
@@ -21,6 +24,14 @@
 #   HEDEF_REPO_TOKEN             Hedef repoyu OKUYAN token (read_repository). Yazma yetkisi verilmez.
 #   tests/.env.example'daki değişkenler (test kullanıcıları, DB adresi) — mevcut hub CI'ıyla aynı.
 #
+# Runner: varsayılan kurulum iç ağdır — iş, test ortamına ve GitLab'a erişen self-hosted runner'da koşar (`tags`).
+# Sürekli açık bir Nöbetçi sunucusu yoktur; iş olayla başlar, durumu git'e yazar, biter. Kurulumdan önce:
+# orkestrator-kurulum.md (çıkış izni, veri onayı, Jira–GitLab erişimi, runner makinesi).
+#
+# Kurumsal ağ: proxy gerekiyorsa runner'a HTTPS_PROXY / NO_PROXY tanımlanır (NO_PROXY: test ortamı ve GitLab adresleri).
+# Claude'a Anthropic API yerine müşterinin bulut hesabından gidilecekse ANTHROPIC_API_KEY yerine
+# CLAUDE_CODE_USE_BEDROCK=1 (+ AWS kimliği, AWS_REGION) ya da CLAUDE_CODE_USE_VERTEX=1 (+ GCP kimliği) tanımlanır.
+#
 # projects.yaml: CI'da local_path hub'a göre göreli olmalıdır (ör. ../<hedef-repo>); iş hedef repoyu oraya klonlar.
 #
 # Doğrulanacak: plugin skill'inin `claude -p` içinde `/nobetci:orkestrator` olarak açıldığı ilk koşuda kontrol edilir
@@ -28,6 +39,7 @@
 
 variables:
   NOBETCI_OLAY: ""
+  NOBETCI_TICKET: ""
   NOBETCI_DAL: ""
   NOBETCI_PROJE: ""
   HEDEF_REPO: "<grup>/<hedef-repo>"            # gitlab.<şirket>/<grup>/<hedef-repo>
@@ -36,36 +48,46 @@ variables:
 nobetci:
   stage: nobetci
   image: mcr.microsoft.com/playwright:v<PLAYWRIGHT_VERSION>-noble   # Claude Code için Node 22+ gerekir
-  # tags: [<runner-tag>]                     # test ortamına ve hedef repoya erişen (iç ağ) runner
+  tags: [<runner-tag>]                       # iç ağdaki self-hosted runner: test ortamına ve hedef repoya erişir
   rules:
-    - if: $NOBETCI_OLAY =~ /^(plan|deploy|commit)$/ && $NOBETCI_DAL && $NOBETCI_PROJE
-  resource_group: nobetci-$NOBETCI_DAL       # aynı dal için tek koşu
+    - if: $CI_PIPELINE_SOURCE == "trigger" && $NOBETCI_OLAY =~ /^(plan|deploy|commit)$/ && $NOBETCI_TICKET =~ /^[A-Z][A-Z0-9]+-[0-9]+$/ && $NOBETCI_PROJE
+  resource_group: nobetci-$NOBETCI_TICKET    # aynı ticket için tek koşu
   timeout: 2h
   variables:
     GIT_DEPTH: 0
   before_script:
-    - KOSU=$(echo "$NOBETCI_DAL" | grep -oE '[A-Z][A-Z0-9]+-[0-9]+' | head -1); KOSU=${KOSU:-$(echo "$NOBETCI_DAL" | tr '/' '-')}
-    - echo "KOSU=$KOSU" >> nobetci.env
+    - KOSU="$NOBETCI_TICKET"; echo "KOSU=$KOSU" > nobetci.env
     - git config user.name "nobetci-bot" && git config user.email "nobetci-bot@noreply.invalid"
-    - git fetch origin "nobetci/$KOSU" 2>/dev/null && git switch -C "nobetci/$KOSU" FETCH_HEAD || git switch -c "nobetci/$KOSU"
+    - |
+      if git fetch -q origin "nobetci/$KOSU" 2>/dev/null; then
+        git switch -q -C "nobetci/$KOSU" FETCH_HEAD
+      else
+        # Koşu yok. Jira modunda plan yalnızca Jira geçişiyle başlar: commit/deploy olayı burada biter (Claude başlamaz).
+        if [ "$NOBETCI_OLAY" != plan ] && { grep -qE '^\s*plan_olayi:\s*jira' projects.yaml || \
+             { grep -qE '^\s*gorev_kaynagi:\s*jira' projects.yaml && ! grep -qE '^\s*plan_olayi:\s*mr' projects.yaml; }; }; then
+          echo "$KOSU için koşu yok; plan Jira 'Ready for QA' geçişini bekliyor. Çıkılıyor."; echo "ATLA=1" >> nobetci.env; exit 0
+        fi
+        git switch -q -c "nobetci/$KOSU"
+      fi
     - git clone --quiet "https://oauth2:${HEDEF_REPO_TOKEN}@${CI_SERVER_HOST}/${HEDEF_REPO}.git" "$HEDEF_DIZIN"
     - npm install -g @anthropic-ai/claude-code@<CLAUDE_CODE_VERSION>
     - claude plugin marketplace add "ozkanberkee/nobetci#v<NOBETCI_VERSION>"
     - claude plugin install nobetci@nobetci -y
     - for d in tests/*/; do [ -f "$d/package.json" ] && (cd "$d" && npm ci --no-audit --no-fund); done
   script:
+    - source nobetci.env; [ "${ATLA:-}" = 1 ] && exit 0
     - |
-      claude -p "/nobetci:orkestrator --olay $NOBETCI_OLAY --basiz $NOBETCI_DAL (proje: $NOBETCI_PROJE)" \
+      claude -p "/nobetci:orkestrator --olay $NOBETCI_OLAY --basiz $NOBETCI_TICKET ${NOBETCI_DAL:+dal: $NOBETCI_DAL }(proje: $NOBETCI_PROJE)" \
         --permission-mode acceptEdits \
         --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Skill" "Agent" \
           "Bash(node *)" "Bash(npm *)" "Bash(npx *)" "Bash(python *)" \
           "Bash(git fetch *)" "Bash(git diff *)" "Bash(git log *)" "Bash(git show *)" "Bash(git rev-parse *)" \
-          "Bash(git branch *)" "Bash(git merge-base *)" "Bash(git rev-list *)" "Bash(git worktree *)" \
+          "Bash(git branch *)" "Bash(git merge-base *)" "Bash(git rev-list *)" "Bash(git worktree *)" "Bash(git ls-remote *)" \
           "Bash(curl *)" "Bash(ls *)" "Bash(cat *)" "Bash(mkdir *)" \
         --max-turns 400 --output-format json > nobetci-cikti.json
   after_script:
     # İş kırmızı bitse de koşunun durumu kaybolmasın.
-    - source nobetci.env
+    - source nobetci.env; [ "${ATLA:-}" = 1 ] && exit 0
     - git add kosular/ tests/ ':!tests/*/reports' ':!tests/*/test-results' ':!tests/*/playwright-report'
     - git diff --cached --quiet || git commit -q -m "nobetci: $KOSU · $NOBETCI_OLAY · $CI_PIPELINE_ID"
     - git push -q "https://oauth2:${NOBETCI_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "HEAD:refs/heads/nobetci/$KOSU"
@@ -75,19 +97,34 @@ nobetci:
     paths: [nobetci-cikti.json, kosular/, tests/*/reports/, tests/*/playwright-report/]
     expire_in: 14 days
 
+# Hub'ın diğer işleri (lint, gece regresyonu) trigger pipeline'larında koşmasın:
+#   rules: [{ if: $CI_PIPELINE_SOURCE == "trigger", when: never }, …]
+
 # --- Hedef projeye eklenecek (hedef reponun .gitlab-ci.yml'i; ekibin kararıdır) --------------------------------------
-# nobetci-plan:
+# Değişkenler (hedef projede, Masked + Protected): NOBETCI_TRIGGER_TOKEN (hub'ın pipeline trigger token'ı).
+# <hub-proje-id>: hub → Settings → General → Project ID.  Ticket deseni taşımayan dallar tetiklemez.
+#
+# .nobetci-olay:
 #   stage: .post
+#   image: curlimages/curl:latest
+#   variables: { NOBETCI_PROJE: <proje> }
+#   script:
+#     - TICKET=$(echo "$DAL" | grep -oE '[A-Z][A-Z0-9]+-[0-9]+' | head -1)
+#     - |
+#       curl --fail -sS -X POST "$CI_API_V4_URL/projects/<hub-proje-id>/trigger/pipeline" \
+#         --form-string "token=$NOBETCI_TRIGGER_TOKEN" --form-string "ref=main" \
+#         --form-string "variables[NOBETCI_OLAY]=$OLAY" --form-string "variables[NOBETCI_TICKET]=$TICKET" \
+#         --form-string "variables[NOBETCI_DAL]=$DAL" --form-string "variables[NOBETCI_PROJE]=$NOBETCI_PROJE" > /dev/null
+#
+# nobetci-commit:                      # açık, taslak olmayan MR'a push
+#   extends: .nobetci-olay
 #   rules:
-#     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DRAFT != "true"
-#   variables: { NOBETCI_OLAY: commit, NOBETCI_DAL: $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME, NOBETCI_PROJE: <proje> }
-#   trigger: { project: <grup>/<hub>, branch: main }
-#   # İlk push'ta koşu yoktur; orkestratör `commit` olayını `plan` gibi işler.
+#     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DRAFT != "true" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /[A-Z][A-Z0-9]+-[0-9]+/
+#   variables: { OLAY: commit, DAL: $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME }
 #
 # nobetci-deploy:                      # test ortamına deploy işinden SONRA
-#   stage: .post
+#   extends: .nobetci-olay
 #   needs: [deploy-test]
 #   rules:
-#     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-#   variables: { NOBETCI_OLAY: deploy, NOBETCI_DAL: $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME, NOBETCI_PROJE: <proje> }
-#   trigger: { project: <grup>/<hub>, branch: main }
+#     - if: $CI_COMMIT_REF_NAME =~ /[A-Z][A-Z0-9]+-[0-9]+/ && $CI_COMMIT_REF_NAME != $CI_DEFAULT_BRANCH
+#   variables: { OLAY: deploy, DAL: $CI_COMMIT_REF_NAME }

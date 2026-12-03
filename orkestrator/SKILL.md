@@ -43,8 +43,9 @@ KD="node <skills>/_shared/tools/kosu-durumu.mjs"
   Proje adı verilmediyse ve `projects.yaml`'da tek proje varsa o; birden çoksa sor.
 - **Devam:** `devam <koşu>` — `kosular/<koşu>/` kaydından sürdür.
 - **Durum:** `durum <koşu>` — `$KD goster kosular/<koşu>` çıktısını özetle; hiçbir şey değiştirme.
-- **Olay (CI):** `--olay plan|deploy|commit --basiz <dal> (proje: <ad>)` — politika.md → "Tetikleyiciler ve başsız
-  çalışma". `--basiz` varken aşağıdaki "Başsız çalışma" bölümü her adımın önüne geçer.
+- **Olay (CI):** `--olay plan|deploy|commit --basiz <ticket> [dal: <dal>] (proje: <ad>)` — politika.md →
+  "Tetikleyiciler ve başsız çalışma". Koşu adı ticket'tır; dal verilmediyse (Jira olayı) K3 ile bulunur.
+  `--basiz` varken aşağıdaki "Başsız çalışma" bölümü her adımın önüne geçer.
 
 ## Adımlar
 
@@ -169,9 +170,11 @@ Flaky (K15): karantina önerisini kanıtla sun; onay gelirse `@quarantine` ve se
 
 Oturumda insan yoktur. politika.md → "Tetikleyiciler ve başsız çalışma" bağlayıcıdır; özet:
 
-- Olaya göre başla: `plan` → koşu yoksa aç, 1–3. adımlar; `deploy` → koşu yoksa `plan` gibi, varsa Onay 2'yi
+- `plan_olayi`'nı belirle (`orkestrasyon.plan_olayi`; yoksa `gorev_kaynagi: jira` → `jira`, değilse `mr`).
+- Olaya göre başla: `plan` → koşu yoksa aç, 1–3. adımlar (koşu varsa `commit` gibi); `deploy` → koşu yoksa
+  `plan_olayi: mr` ise `plan` gibi, `jira` ise tek satır çıktıyla çık (koşu açma, kayıt yazma); koşu varsa Onay 2'yi
   doğrula (`$KD onay-dogrula`), geçerliyse 4. adımın 6. maddesi (K18, K5, uygula) ve 5. adım; `commit` → koşu yoksa
-  `plan` gibi, varsa yalnızca K18.
+  `deploy`'daki gibi; varsa yalnızca K18. Koşu `bekliyor` durumundaysa olay ne olursa olsun 2. adımdan sürdür.
 - **İnsan gereken ilk noktada dur:** soru sorma, `$KD onay` çağırma. `kosular/<koşu>/bekleyen.md`'yi yaz:
   ```markdown
   # <koşu> — bekleniyor: <Onay 1 | Onay 2 | onarım onayı | K13 kararı | …>
@@ -187,5 +190,5 @@ Oturumda insan yoktur. politika.md → "Tetikleyiciler ve başsız çalışma" b
 - **Bütçe** yalnızca işçilerin bildirdiği harcamayı sayar. Kullanıcı "ne kadar harcadık" derse bunu söyle.
 - Bir koşu aynı anda tek bir açık görev taşır. Paralel çalışma (ör. iki domain için iki işçi) bu sürümde yok.
 - İşçi skill'ler orkestratörsüz de kullanılabilir; görev dosyası verilmediğinde eskisi gibi sohbetle çalışırlar.
-- Uzak onay kanalları (Jira/GitHub yorumu), tetikleyiciler ve CI'da başsız çalışma sonraki aşamadadır; bu sürümde
-  `onay_kanali` ne olursa olsun onaylar oturumda alınır ve bu kullanıcıya bir kez söylenir.
+- Uzak onay kanalları (Jira/MR yorumu) sonraki aşamadadır; bu sürümde `onay_kanali` ne olursa olsun onaylar oturumda
+  alınır ve bu kullanıcıya bir kez söylenir. Tetikleyici şablonları: `<skills>/_shared/templates/orkestrator-*`.

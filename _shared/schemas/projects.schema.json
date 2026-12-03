@@ -120,7 +120,9 @@
           "additionalProperties": false,
           "properties": {
             "gorev_kaynagi": { "enum": ["jira", "github"] },
-            "tetik": { "description": "Yeni görevleri bulan sorgu (JQL ya da GitHub arama). Tetikleyiciler sonraki aşamada.", "type": "string", "minLength": 1 },
+            "tetik": { "description": "Yeni görevleri bulan sorgu (JQL ya da GitHub arama); elle toplu çalışmada kullanılır.", "type": "string", "minLength": 1 },
+            "plan_olayi": { "description": "Plan olayının kaynağı (politika.md → Tetikleyiciler). jira: Jira'da 'Ready for QA' geçişi; mr: MR/PR açılışı. Yoksa gorev_kaynagi jira ise jira, değilse mr.", "enum": ["jira", "mr"] },
+            "plan_durumu": { "description": "plan_olayi jira iken planı başlatan Jira durumu. Varsayılan: Ready for QA.", "type": "string", "minLength": 1 },
             "onay_kanali": { "description": "Uzak kanallar sonraki aşamada; o zamana kadar onaylar oturumda alınır.", "enum": ["oturum", "jira", "github"] },
             "onaylayicilar": {
               "description": "Uzaktan onay verebilecek kişiler (Jira e-postası ya da GitHub kullanıcı adı). Yoksa uzaktan onay kapalı.",

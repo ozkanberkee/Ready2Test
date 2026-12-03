@@ -29,7 +29,7 @@ araçların birlikte kullanıldığı test standardına atıftır.
 | `_shared/orkestrasyon/` | Orkestratörün karar politikası (K1–K18, durumlar, triyaj, onay noktaları, tetikleyiciler, limitler) ve orkestratör ↔ işçi sözleşmesi. |
 | `_shared/tools/` | `hub-denetim.mjs` (statik hub denetimi), `kirik-siniflandir.mjs` (Playwright sonuçlarındaki kırıkları sınıflar ve gruplar), `izlenebilirlik.mjs` (bilgi tabanı maddesi → senaryo matrisi), `projects-dogrula.py` + `schemas/` (registry doğrulama), `openapi-zod.mjs` (OpenAPI 3.x → zod yanıt şemaları + sapma denetimi), `gherkin-anahtar.mjs` (TR+EN Gherkin anahtar sözcükleri), `kosu-durumu.mjs` (orkestratör koşusunun durumu, görev/sonuç dosyaları, karar ve onay günlüğü, bütçe), `locator-profili.mjs` (locator dayanıklılık profili), `surum.mjs` (kurulu sürüm). |
 | `_shared/test-board/` | Test panosu: senaryo kataloğu, koşu sonuçları, koşu karşılaştırması, kararsız test işareti, kapsama paneli. |
-| `_shared/templates/` | Hub şablonları: ortam ön kontrolü, kalan veri temizleyici (sweep), ESLint step kuralları, GitLab CI ve GitHub Actions; orkestratörü olaylarla başsız çalıştıran `orkestrator-gitlab-ci.yml` ve `orkestrator-github-actions.yml`. |
+| `_shared/templates/` | Hub şablonları: ortam ön kontrolü, kalan veri temizleyici (sweep), ESLint step kuralları, GitLab CI ve GitHub Actions; orkestratörü olaylarla başsız çalıştıran `orkestrator-gitlab-ci.yml`, `orkestrator-github-actions.yml` Jira "Ready for QA" kuralı `orkestrator-jira-automation.md` ve iç ağ kurulum kontrol listesi `orkestrator-kurulum.md`. |
 
 ## Kurulum
 

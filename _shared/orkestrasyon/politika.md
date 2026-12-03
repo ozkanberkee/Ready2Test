@@ -111,12 +111,23 @@ sona yürür. Şablonlar: `../templates/orkestrator-gitlab-ci.yml`, `../template
 
 | Olay | Nereden gelir | Orkestratör |
 |---|---|---|
-| `plan` | MR/PR açıldı ya da taslaktan çıktı; Jira'da "Ready for QA" geçişi | Koşu yoksa açar, K1–K4, `plan` görevi. İlk insan noktasında durur. Koşu zaten varsa `commit` gibi davranır. |
-| `deploy` | Dal test ortamına deploy edildi (deploy pipeline'ının son adımı; `build_probe` varsa ayrıca doğrulanır) | Koşu yoksa `plan` gibi davranır. Onay 2 geçerli değilse kararı (K5: ortam hazır) kaydeder ve durur. Geçerliyse K18 → K5 → `uygula` görevi → triyaj; ilk insan noktasında durur. |
-| `commit` | Açık MR/PR'a push (ilk push dahil) | Koşu yoksa `plan` gibi davranır. Varsa K18: plan eskidiyse yeni plan görevi; eskimediyse ya da henüz plan yoksa kayıt ve çıkış. |
+| `plan` | `plan_olayi: jira` → Jira'da ticket **"Ready for QA"** durumuna geçti (Jira Automation). `plan_olayi: mr` → MR/PR açıldı ya da taslaktan çıktı | Koşu yoksa açar, K3 (ticket'ın dalını bulur), K1–K4, `plan` görevi. İlk insan noktasında durur. Koşu zaten varsa `commit` gibi davranır. |
+| `deploy` | Dal test ortamına deploy edildi (deploy pipeline'ının son adımı; `build_probe` varsa ayrıca doğrulanır) | Koşu yoksa: `plan_olayi: mr` → `plan` gibi; `jira` → kayıt yok, çıkış ("ticket henüz Ready for QA değil"). Koşu varsa: Onay 2 geçerli değilse kararı (K5: ortam hazır) kaydeder ve durur; geçerliyse K18 → K5 → `uygula` görevi → triyaj; ilk insan noktasında durur. |
+| `commit` | Açık MR/PR'a push | Koşu yoksa: `plan_olayi: mr` → `plan` gibi; `jira` → çıkış (plan Jira geçişini bekler). Koşu varsa K18: onaylı plan varsa ve diff kapsamı değiştiyse yeni plan görevi; değişmediyse ya da henüz onaylı plan yoksa kayıt ve çıkış (sonraki deploy uygular). |
 
-Tetiklenmeyenler: taslak MR/PR, yalnızca belge değişikliği (K1 ayrıca eler), hub'ın kendi değişiklikleri.
-Aynı dal için aynı anda tek koşu çalışır (CI'da `resource_group` / `concurrency`).
+`plan_olayi` = `projects.yaml` → `orkestrasyon.plan_olayi`; yoksa `gorev_kaynagi: jira` ise `jira`, değilse `mr`.
+Jira modunda plan, geliştirici "bitti" dedikten sonra bir kez yapılır; ara push'lar insanı onaya çağırmaz.
+Koşu `bekliyor` durumundaysa (K3: dal/MR henüz yok, ya da ortam hazır değil) her olay koşuyu hazırlıktan sürdürür.
+
+**Koşu anahtarı ticket'tır.** Olay ticket anahtarıyla gelir (`NOBETCI_TICKET`); MR/deploy olaylarında anahtar dal
+adından çıkarılır (`[A-Z][A-Z0-9]+-[0-9]+`). Aynı ticket için aynı anda tek koşu çalışır (`resource_group`).
+
+Tetiklenmeyenler:
+- Taslak MR/PR; ticket deseni taşımayan dallar (koşu anahtarı yok).
+- Ticket açılışı ya da "In Progress" geçişleri (henüz kod yok).
+- Yalnızca belge / config değişikliği: tetiklenir ama K1 "test gerekmez" diye kapatır.
+- Varsayılan dala birleşme: feature-test'in değil, gece regresyonunun işi (`project-test` koşusu, kırıklar `test-heal`).
+- Hub'ın kendi değişiklikleri (`nobetci/<koşu>` dallarına push).
 
 **Başsız çalışma kuralları** (`--basiz`, oturumda insan yok):
 

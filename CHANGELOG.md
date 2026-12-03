@@ -13,6 +13,25 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
 
+## 0.22.0 — 2026-12-03
+
+Orkestratör: Jira + GitLab tetikleme.
+
+- Plan olayının kaynağı seçilebilir: `projects.yaml` → `orkestrasyon.plan_olayi` (`jira` | `mr`; varsayılan
+  `gorev_kaynagi: jira` ise `jira`) ve `plan_durumu` (varsayılan "Ready for QA"). Jira modunda plan yalnızca ticket
+  "Ready for QA"ya geçince başlar; koşusu olmayan ticket için MR push'u ve deploy olayı Claude'u başlatmadan biter.
+- Koşu anahtarı ticket'tır: olaylar `NOBETCI_TICKET` taşır, MR/deploy olaylarında dal adından çıkarılır; ticket deseni
+  olmayan dallar tetiklemez. `resource_group` ticket başına.
+- `bekliyor` durumundaki koşu (dal/MR henüz yok) sonraki olayda hazırlıktan sürer.
+- Tetiklenmeyenler netleşti: taslak MR, ticket açılışı / In Progress, varsayılan dala birleşme (gece regresyonunun işi).
+- Varsayılan kurulum iç ağ: şablonda self-hosted runner `tags` zorunlu; proxy ve Bedrock/Vertex notları. Yeni
+  `orkestrator-kurulum.md`: çıkış izni, veri onayı (KVKK), Jira–GitLab erişimi, runner makinesi, ilk doğrulama.
+- Yeni şablon `orkestrator-jira-automation.md` (Jira Automation → GitLab pipeline trigger). `orkestrator-gitlab-ci.yml`
+  trigger API'siyle çalışır; hedef repo bloğu ticket'ı dal adından çıkaran curl çağrısına döndü.
+
+**Hub'a etkisi:** yok (alanlar isteğe bağlı). Jira + GitLab ile CI'da çalıştırılacak hub'da: `orkestrasyon.gorev_kaynagi:
+jira`, `.gitlab/nobetci.yml` şablondan yeniden alınır, Jira kuralı şablona göre kurulur.
+
 ## 0.21.0 — 2026-12-03
 
 Orkestratör: tetikleyiciler ve başsız (CI) çalışma.
