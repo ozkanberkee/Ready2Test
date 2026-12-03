@@ -13,6 +13,17 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/version.test.mjs` denetler).
 
+## 0.27.2 — 2026-12-04
+
+- Başsız modda test koşusu: CI şablonları ticket filtresini (`INCLUDE_TICKETS`, `ONLY_TICKETS` = ticket) işin
+  ortamına koyar; Claude istemi ve `contract.md` kural 7 testlerin öneksiz `npm --prefix <test_dir> test` ile
+  koşulacağını söyler. Önceden işçi filtreyi ancak `env …` önekiyle verebiliyordu, bu da izin listesine takılıyordu
+  (QA-102 CI apply görevi, test koşulamadı).
+
+**Hub'a etkisi:** `.gitlab/nobetci.yml` (ya da `.github/workflows/nobetci.yml`) şablondaki iki değişikliği alır: Claude
+adımından önce `export INCLUDE_TICKETS="$NOBETCI_TICKET" ONLY_TICKETS="$NOBETCI_TICKET"` (GitHub: adımın `env`'i) ve
+istemin sonundaki test komutu cümlesi. `marketplace add` satırı `#v0.27.2`.
+
 ## 0.27.1 — 2026-12-03
 
 - Kayıt aracı (`run-state.mjs`): `awaiting-approval → waiting` geçişi eklendi. Onay 2 alındığı hâlde ortam dalı

@@ -91,8 +91,10 @@ nobetci:
   script:
     - source nobetci.env; [ "${SKIP:-}" = 1 ] && exit 0
     - echo "STARTED=1" >> nobetci.env
+    # Ticket filter for the test runs (playwright.config grep): the worker runs npm --prefix <test_dir> test as is.
+    - export INCLUDE_TICKETS="$NOBETCI_TICKET" ONLY_TICKETS="$NOBETCI_TICKET"
     - |
-      claude -p "/nobetci:orchestrator --event $NOBETCI_EVENT --headless $NOBETCI_TICKET ${NOBETCI_BRANCH:+branch: $NOBETCI_BRANCH }(project: $NOBETCI_PROJECT). Write replies, plans and reports in Turkish; code, Gherkin and file names in English." \
+      claude -p "/nobetci:orchestrator --event $NOBETCI_EVENT --headless $NOBETCI_TICKET ${NOBETCI_BRANCH:+branch: $NOBETCI_BRANCH }(project: $NOBETCI_PROJECT). Write replies, plans and reports in Turkish; code, Gherkin and file names in English. The job environment already sets INCLUDE_TICKETS and ONLY_TICKETS to the ticket: run tests as 'npm --prefix <test_dir> test', never with an env or VAR= prefix." \
         --permission-mode acceptEdits --add-dir "$TARGET_DIR" \
         --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Skill" "Agent" \
           "Bash(node *)" "Bash(npm *)" "Bash(npx *)" "Bash(python *)" "Bash(python3 *)" \
