@@ -132,13 +132,14 @@
             },
             "manuel_kosucu": { "description": "K8: manuel senaryoları kim koşar.", "enum": ["ajan", "uzman", "sor"] },
             "butce": {
-              "description": "Koşu başına tavan (K17). Varsayılan: 60 dk, 300000 token, 10 işçi çağrısı.",
+              "description": "Koşu başına tavan (K17). Varsayılan: 60 dk, 300000 token, 10 işçi çağrısı; dolar tavanı yok.",
               "type": "object",
               "additionalProperties": false,
               "properties": {
                 "sure_dk": { "type": "integer", "minimum": 1 },
                 "token": { "type": "integer", "minimum": 1 },
-                "isci_cagrisi": { "type": "integer", "minimum": 1 }
+                "isci_cagrisi": { "type": "integer", "minimum": 1 },
+                "usd": { "type": "number", "exclusiveMinimum": 0, "description": "İsteğe bağlı dolar tavanı (API liste fiyatıyla; maliyet-hesapla.mjs). Varsayılan yok." }
               }
             }
           }

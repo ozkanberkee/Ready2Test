@@ -10,7 +10,7 @@
  *   node kosu-durumu.mjs onay-dogrula <koşu-dizini> --konu <dosya|ad> --asama <aşama>
  *   node kosu-durumu.mjs gorev <koşu-dizini> --isci <işçi> --mod plan|uygula [--girdi <json>] [--onayli-plan <dosya>] [--duzeltme-turu N] [--sure-dk N]
  *   node kosu-durumu.mjs sonuc <koşu-dizini> <sonuc-yolu>
- *   node kosu-durumu.mjs harcama <koşu-dizini> --gorev <no> [--token N] [--sure-dk N]   (orkestratörün ölçtüğü)
+ *   node kosu-durumu.mjs harcama <koşu-dizini> --gorev <no> [--token N] [--sure-dk N] [--usd N]   (orkestratörün ölçtüğü)
  *   node kosu-durumu.mjs say <koşu-dizini> <sayaç> [--limit N]
  *   node kosu-durumu.mjs goster <koşu-dizini> [--json]
  *
@@ -78,7 +78,8 @@ function icYol(dir, yol) {
   }
   return join(dir, yol);
 }
-export const ozetAl = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
+/** Onaylanan dosyanın özeti. Satır sonu normalleştirilir: Windows'ta git CRLF ile çıkarınca onay geçersiz sayılmasın. */
+export const ozetAl = (p) => createHash('sha256').update(readFileSync(p, 'utf8').replace(/\r\n/g, '\n')).digest('hex');
 
 export function durumOku(dir) {
   const p = join(dir, 'durum.json');
@@ -153,7 +154,11 @@ export function onayGecerli(dir, konu, asama) {
   if (son.ozet) {
     const p = icYol(dir, konu);
     if (!existsSync(p)) return { gecerli: false, neden: `${konu} artık yok` };
-    if (ozetAl(p) !== son.ozet) return { gecerli: false, neden: `${konu} onaydan sonra değişti; yeniden onay gerekir` };
+    // 0.26.0 öncesi kayıtlar ham bayt özetiyle yazıldı; Windows'ta CRLF'li dosya CI'da (Linux) LF çıkar.
+    // Bu yüzden normalleştirilmiş içeriğin LF ve CRLF biçimlerinin özetleri de kabul edilir.
+    const lf = readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+    const adaylar = [lf, lf.replace(/\n/g, '\r\n')].map((m) => createHash('sha256').update(m).digest('hex'));
+    if (!adaylar.includes(son.ozet)) return { gecerli: false, neden: `${konu} onaydan sonra değişti; yeniden onay gerekir` };
   }
   return { gecerli: true, ozet: son.ozet, veren: son.veren };
 }
@@ -254,19 +259,28 @@ export function sonucKaydet(dir, yol) {
  * Orkestratörün ölçtüğü harcamayı (alt ajanın token ve süre kullanımı) görev kaydına ve bütçeye yazar.
  * İşçi sonuçta `harcanan` bildirdiyse ya da görev zaten ölçüldüyse reddeder: aynı harcama iki kez sayılmaz.
  */
-export function harcamaYaz(dir, no, { token, sureDk } = {}) {
-  for (const [ad, v] of [['token', token], ['sure-dk', sureDk]]) {
+export function harcamaYaz(dir, no, { token, sureDk, usd } = {}) {
+  for (const [ad, v] of [['token', token], ['sure-dk', sureDk], ['usd', usd]]) {
     if (v !== undefined && !(Number.isFinite(v) && v >= 0)) throw new KosuHatasi(`--${ad} negatif olmayan sayı olmalı`, 2);
   }
-  if (token === undefined && sureDk === undefined) throw new KosuHatasi('--token ya da --sure-dk gerekli', 2);
+  if (token === undefined && sureDk === undefined && usd === undefined) throw new KosuHatasi('--token, --sure-dk ya da --usd gerekli', 2);
   const d = durumOku(dir);
   const kayit = d.gorevler.find((g) => g.no === no);
   if (!kayit) throw new KosuHatasi(`görev yok: ${no}`);
   if (kayit.sonuc === null) throw new KosuHatasi(`görev ${no} açık; harcama sonuç kaydından sonra yazılır`);
-  if (kayit.harcanan) throw new KosuHatasi(`görev ${no} harcaması zaten kayıtlı (${kayit.harcanan.kaynak})`);
-  kayit.harcanan = { sure_dk: sureDk ?? 0, token: token ?? 0, kaynak: 'orkestrator' };
-  d.harcanan.sure_dk += sureDk ?? 0;
-  d.harcanan.token += token ?? 0;
+  const ekle = (u) => { kayit.harcanan.usd = u; d.harcanan.usd = Math.round(((d.harcanan.usd ?? 0) + u) * 1e4) / 1e4; };
+  if (kayit.harcanan) {
+    // Token/süre kaydı var ama dolar yoksa yalnızca dolar eklenebilir (maliyet-hesapla sonradan çalıştırıldıysa).
+    if (usd === undefined || token !== undefined || sureDk !== undefined || kayit.harcanan.usd !== undefined) {
+      throw new KosuHatasi(`görev ${no} harcaması zaten kayıtlı (${kayit.harcanan.kaynak})`);
+    }
+    ekle(usd);
+  } else {
+    kayit.harcanan = { sure_dk: sureDk ?? 0, token: token ?? 0, kaynak: 'orkestrator' };
+    d.harcanan.sure_dk += sureDk ?? 0;
+    d.harcanan.token += token ?? 0;
+    if (usd !== undefined) ekle(usd);
+  }
   durumYaz(dir, d);
   return { no, ...kayit.harcanan, toplam: { ...d.harcanan } };
 }
@@ -286,7 +300,8 @@ export function ozet(dir) {
   const d = durumOku(dir);
   const k = satirlar(join(dir, 'kararlar.jsonl'));
   const o = satirlar(join(dir, 'onaylar.jsonl'));
-  const b = Object.keys(d.butce).map((a) => `${a} ${d.harcanan[a]}/${d.butce[a]}`).join(' · ');
+  const b = Object.keys(d.butce).map((a) => `${a} ${d.harcanan[a] ?? 0}/${d.butce[a]}`).join(' · ') +
+    (d.harcanan.usd !== undefined && d.butce.usd === undefined ? ` · usd ${d.harcanan.usd}` : '');
   const satir = [`${d.kosu}${d.proje ? ` (${d.proje})` : ''} · durum: ${d.durum} · bütçe: ${b}`];
   for (const g of d.gorevler) satir.push(`  görev ${iki(g.no)} ${g.isci} [${g.mod}] → ${g.sonuc ?? 'açık'}`);
   if (Object.keys(d.sayaclar).length) satir.push(`  sayaçlar: ${Object.entries(d.sayaclar).map(([a, v]) => `${a}=${v}`).join(', ')}`);
@@ -317,7 +332,7 @@ function main() {
       '  onay-dogrula <koşu-dizini> --konu k --asama a',
       '  gorev <koşu-dizini> --isci i --mod plan|uygula [--girdi json] [--onayli-plan dosya] [--duzeltme-turu N] [--sure-dk N]',
       '  sonuc <koşu-dizini> <sonuc-yolu>',
-      '  harcama <koşu-dizini> --gorev <no> [--token N] [--sure-dk N]',
+      '  harcama <koşu-dizini> --gorev <no> [--token N] [--sure-dk N] [--usd N]',
       '  say <koşu-dizini> <sayaç> [--limit N]',
       '  goster <koşu-dizini> [--json]',
       'json: doğrudan JSON ya da @dosya. Çıkış: 0 tamam · 1 doğrulama · 2 kullanım · 3 limit/bütçe.',
@@ -352,9 +367,10 @@ function main() {
       case 'harcama': {
         const no = sayiArg(arg(a, '--gorev'));
         if (!no) kullanim();
-        const sd = arg(a, '--sure-dk');
-        const h = harcamaYaz(dir, no, { token: sayiArg(arg(a, '--token')), sureDk: sd === undefined ? undefined : Number(sd) });
-        console.log(`görev ${h.no}: +${h.token} token, +${h.sure_dk} dk → toplam ${h.toplam.token} token, ${h.toplam.sure_dk} dk`);
+        const sayi = (v) => (v === undefined ? undefined : Number(v));
+        const h = harcamaYaz(dir, no, { token: sayiArg(arg(a, '--token')), sureDk: sayi(arg(a, '--sure-dk')), usd: sayi(arg(a, '--usd')) });
+        const usd = (x) => (x === undefined ? '' : `, ${x} $`);
+        console.log(`görev ${h.no}: +${h.token} token, +${h.sure_dk} dk${usd(h.usd)} → toplam ${h.toplam.token} token, ${h.toplam.sure_dk} dk${usd(h.toplam.usd)}`);
         break;
       }
       case 'say': { if (!a[0]) kullanim(); const s = say(dir, a[0], sayiArg(arg(a, '--limit'))); console.log(`${s.ad} = ${s.deger}${s.limit !== null ? `/${s.limit}` : ''}`); break; }

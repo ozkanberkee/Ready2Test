@@ -93,7 +93,8 @@ değiştirilen senaryo kimlikleri; K12 bu listeyle "bu koşuda yazıldı" ile "�
 
 `harcanan`: işçinin bildiği kadarıyla süre (dakika) ve token. Bilinmiyorsa alan yazılmaz; uydurulmaz. Alt ajan
 olarak çalışan işçi kendi token kullanımını genelde bilmez; o zaman orkestratör ölçülen kullanımı
-`kosu-durumu.mjs harcama` ile yazar (bir görev bir kez sayılır).
+`kosu-durumu.mjs harcama` ile yazar (bir görev bir kez sayılır). `usd` (isteğe bağlı): `maliyet-hesapla.mjs` ile alt
+ajanın kayıt dosyasından hesaplanan API liste fiyatı karşılığı; token/süre kaydı olan göreve sonradan bir kez eklenebilir.
 
 `girdi.onayli_ek` (yalnızca `uygula`): onayla birlikte kabul edilmiş küçük ek (politika.md → "Onay noktaları"). İşçi
 onu onaylı planın parçası gibi uygular; başka plan dışı değişiklik yapmaz.

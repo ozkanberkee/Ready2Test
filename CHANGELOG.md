@@ -13,6 +13,24 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
 
+## 0.26.0 — 2026-12-03
+
+Koşu harcamasının dolar karşılığı ve Windows'ta yazılan onayların CI'da geçerli kalması.
+
+- `_shared/tools/maliyet-hesapla.mjs`: Claude Code kayıt dosyasından (alt ajan `.jsonl`) model başına token dökümü
+  (girdi, çıktı, 5 dk / 1 sa önbellek yazma, önbellek okuma) ve API liste fiyatıyla dolar; `claude -p` çıktısında
+  `total_cost_usd`. Fiyatlar tarihli `_shared/orkestrasyon/fiyatlar.json`'da; tabloda olmayan model hata verir.
+- `kosu-durumu.mjs harcama … --usd N`: görev ve koşu toplamına dolar; token/süre kaydı olan göreve sonradan bir kez
+  eklenebilir. `orkestrasyon.butce.usd` (isteğe bağlı dolar tavanı, K17).
+- Onay özeti satır sonundan bağımsız: Windows'ta CRLF ile yazılmış plan dosyası git'te LF saklanır; CI'da (Linux)
+  onay "dosya değişti" diye geçersiz sayılıyordu. Eski ham özetli kayıtlar LF ya da CRLF biçimiyle eşleşirse geçerli.
+- CI şablonu iş sonunda `total_cost_usd`'yi ve tur sayısını günlüğe yazar.
+
+### Hub'a etkisi
+
+İsteğe bağlı: `projects.yaml` → `orkestrasyon.butce.usd`. CI işini şablondan kurduysan `after_script`'teki maliyet
+satırını kendi dosyana ekle.
+
 ## 0.25.3 — 2026-12-03
 
 QA-102 ile CI'da ilk gerçek işçi koşusundan (plan olayı → feature-test planı, 29 tur, ~0,66 $):

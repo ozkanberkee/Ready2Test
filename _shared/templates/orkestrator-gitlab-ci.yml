@@ -106,6 +106,7 @@ nobetci:
     - 'git diff --cached --quiet || git commit -q -m "nobetci $KOSU · $NOBETCI_OLAY · $CI_PIPELINE_ID"'
     - git push -q "https://oauth2:${NOBETCI_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "HEAD:refs/heads/nobetci/$KOSU"
     - cat "kosular/$KOSU/bekleyen.md" 2>/dev/null || true
+    - 'node -e "try{const d=require(\"./nobetci-cikti.json\");console.log(\"Maliyet (API liste fiyatı karşılığı): \"+d.total_cost_usd+\" $ · \"+d.num_turns+\" tur\")}catch(e){}"'
   artifacts:
     when: always
     paths: [nobetci-cikti.json, kosular/, tests/*/reports/, tests/*/playwright-report/]

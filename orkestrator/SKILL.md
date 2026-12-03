@@ -100,7 +100,10 @@ değil). Sonuç dosyası yoksa ya da doğrulanmıyorsa 1. adımdaki "yarım kala
 
 **Harcama:** işçi kendi token kullanımını bilemez; Agent aracının bitiş bildirimi alt ajanın token ve süre kullanımını
 verir. Sonuç `harcanan` taşımıyorsa bunu yaz (dakikaya yuvarla):
-`$KD harcama kosular/<koşu> --gorev <no> --token <alt ajan token> --sure-dk <süre>`. Araç aynı görevi iki kez saymaz.
+`$KD harcama kosular/<koşu> --gorev <no> --token <alt ajan token> --sure-dk <süre> --usd <dolar>`. Araç aynı görevi iki
+kez saymaz. Dolar karşılığı alt ajanın kayıt dosyasından hesaplanır (oturum kayıt dizini → `subagents/agent-<id>.jsonl`):
+`node <skills>/_shared/tools/maliyet-hesapla.mjs <kayıt.jsonl>`. Kayıt bulunamazsa `--usd` yazılmaz; tahmin edilmez.
+Başsız modda (CI) işin toplamı `claude -p` çıktısındaki `total_cost_usd`'dir; CI şablonu bunu iş günlüğüne yazar.
 
 Sonucu `politika.md` → "Sonuç → sıradaki adım" tablosuna göre yönlendir.
 
@@ -199,7 +202,9 @@ Oturumda insan yoktur. politika.md → "Tetikleyiciler ve başsız çalışma" b
 
 ## Notlar
 
-- **Bütçe** yalnızca işçilerin bildirdiği harcamayı sayar. Kullanıcı "ne kadar harcadık" derse bunu söyle.
+- **Bütçe** yalnızca işçilerin bildirdiği ve ölçülen harcamayı sayar; orkestratörün kendi turları dahil değildir. Kullanıcı
+  "ne kadar harcadık" derse bunu söyle. Dolar tutarları API liste fiyatıdır (`_shared/orkestrasyon/fiyatlar.json`,
+  tarihli); abonelikle çalışırken fatura değil, karşılıktır.
 - Bir koşu aynı anda tek bir açık görev taşır. Paralel çalışma (ör. iki domain için iki işçi) bu sürümde yok.
 - İşçi skill'ler orkestratörsüz de kullanılabilir; görev dosyası verilmediğinde eskisi gibi sohbetle çalışırlar.
 - Uzak onay kanalları (Jira/MR yorumu) sonraki aşamadadır; bu sürümde `onay_kanali` ne olursa olsun onaylar oturumda

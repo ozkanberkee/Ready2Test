@@ -162,7 +162,7 @@ Tetiklenmeyenler:
 | `yeniden_plan` | 2 / koşu | `say` | K17 |
 | `ortam_kontrol` | 4 / koşu | `say` | İnsana |
 | `on_kontrol_tekrar` | 1 / koşu | `say` | `bekliyor`, ortam sahibine bildirim |
-| `butce.sure_dk` · `token` · `isci_cagrisi` | 60 · 300000 · 10 | `projects.yaml` → `orkestrasyon.butce` | K17 |
+| `butce.sure_dk` · `token` · `isci_cagrisi` · `usd` | 60 · 300000 · 10 · — | `projects.yaml` → `orkestrasyon.butce` | K17 |
 
 Varsayılanlar ilk ölçümlere göre konmuştur (Bagisto pilotunda tam suite yazımı ~100 dk, ~500 bin token) ve açık
 kaynak doğrulamasında kalibre edilecektir. Bütçe yalnızca işçilerin bildirdiği `harcanan` kadar doğrudur;

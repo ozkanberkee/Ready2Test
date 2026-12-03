@@ -5,6 +5,7 @@ import { mkdtempSync, writeFileSync, readFileSync, appendFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {
   kosuAc, gecis, kararYaz, onayYaz, onayGecerli, gorevYaz, sonucKaydet, sonucDogrula, say, durumOku, harcamaYaz,
@@ -198,4 +199,26 @@ test('harcama: orkestratör ölçümü bir kez sayılır, işçi bildirdiyse red
   hataKodu(() => harcamaYaz(dir, 2, { token: 1 }), 1, /zaten kayıtlı \(isci\)/);
   assert.equal(durumOku(dir).harcanan.token, 98500);
   hataKodu(() => harcamaYaz(dir, 1, {}), 2);
+  hataKodu(() => harcamaYaz(dir, 1, { usd: -1 }), 2);
+  // Dolar sonradan eklenebilir, bir kez; token/süre ikinci kez yazılamaz.
+  assert.equal(harcamaYaz(dir, 1, { usd: 0.49 }).toplam.usd, 0.49);
+  hataKodu(() => harcamaYaz(dir, 1, { usd: 0.1 }), 1, /zaten kayıtlı/);
+  assert.equal(harcamaYaz(dir, 2, { usd: 0.25 }).toplam.usd, 0.74);
+});
+
+test('onay özeti satır sonundan bağımsız (CRLF checkout onayı bozmaz)', () => {
+  const dir = kosuAc(hub(), 'PROJ-8', { proje: 'shop-api' });
+  writeFileSync(join(dir, 'plan-v1.md'), '# Plan\n- A1\n');
+  onayYaz(dir, { konu: 'plan-v1.md', asama: 'onay1', karar: 'onay', veren: 'insan:test', kanal: 'oturum' });
+  writeFileSync(join(dir, 'plan-v1.md'), '# Plan\r\n- A1\r\n');
+  assert.equal(onayGecerli(dir, 'plan-v1.md', 'onay1').gecerli, true);
+  writeFileSync(join(dir, 'plan-v1.md'), '# Plan\r\n- A2\r\n');
+  assert.equal(onayGecerli(dir, 'plan-v1.md', 'onay1').gecerli, false);
+
+  // Eski kayıt: CRLF dosyanın ham bayt özeti; CI'da dosya LF çıkar.
+  const crlf = '# Plan\r\n- B1\r\n';
+  const eski = createHash('sha256').update(crlf).digest('hex');
+  appendFileSync(join(dir, 'onaylar.jsonl'), JSON.stringify({ konu: 'plan-v2.md', asama: 'onay2', karar: 'onay', veren: 'insan:test', kanal: 'oturum', ozet: eski }) + '\n');
+  writeFileSync(join(dir, 'plan-v2.md'), crlf.replace(/\r\n/g, '\n'));
+  assert.equal(onayGecerli(dir, 'plan-v2.md', 'onay2').gecerli, true);
 });
