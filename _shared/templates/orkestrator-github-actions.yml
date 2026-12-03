@@ -69,7 +69,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          claude -p "/nobetci:orkestrator --olay $OLAY --basiz $DAL (proje: $PROJE)" \
+          claude -p "/nobetci:orkestrator --olay $OLAY --basiz $DAL (proje: $PROJE). Yanıtlarını ve yazdığın dosyaları Türkçe yaz." \
             --permission-mode acceptEdits \
             --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Skill" "Agent" \
               "Bash(node *)" "Bash(npm *)" "Bash(npx *)" "Bash(python *)" \

@@ -13,6 +13,17 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
 
+## 0.25.2 — 2026-12-03
+
+İlk gerçek GitLab CI koşusundan (gitlab.com, yerel Docker runner, abonelik token'ı): tetik → klon → kurulum →
+`/nobetci:orkestrator` başsız → hub'a push zinciri uçtan uca çalıştı.
+
+- `orkestrator-gitlab-ci.yml`: `git commit -m "nobetci: …"` satırı YAML'da anahtar–değer sayılıyordu (trigger 422
+  dönüyordu); satır tırnaklandı.
+- CI prompt'u Türkçe yanıt ister (başsız oturumda dil bağlamı yok, yanıt İngilizce geliyordu).
+- Bilinen: yeni npm sürümleri kurulum script'lerini çalıştırmıyor (`better-sqlite3` derlenmez); test koşan CI işinde
+  `npm ci` için izin gerekecek.
+
 ## 0.25.1 — 2026-12-03
 
 - `orkestrator-gitlab-ci.yml`: GitLab.com ücretsiz planında project access token olmadığı için hedef repo hub'ın CI

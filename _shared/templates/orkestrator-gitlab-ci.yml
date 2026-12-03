@@ -85,7 +85,7 @@ nobetci:
   script:
     - source nobetci.env; [ "${ATLA:-}" = 1 ] && exit 0
     - |
-      claude -p "/nobetci:orkestrator --olay $NOBETCI_OLAY --basiz $NOBETCI_TICKET ${NOBETCI_DAL:+dal: $NOBETCI_DAL }(proje: $NOBETCI_PROJE)" \
+      claude -p "/nobetci:orkestrator --olay $NOBETCI_OLAY --basiz $NOBETCI_TICKET ${NOBETCI_DAL:+dal: $NOBETCI_DAL }(proje: $NOBETCI_PROJE). Yanıtlarını ve yazdığın dosyaları Türkçe yaz." \
         --permission-mode acceptEdits \
         --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Skill" "Agent" \
           "Bash(node *)" "Bash(npm *)" "Bash(npx *)" "Bash(python *)" \
@@ -98,7 +98,7 @@ nobetci:
     # İş kırmızı bitse de koşunun durumu kaybolmasın.
     - source nobetci.env; [ "${ATLA:-}" = 1 ] && exit 0
     - git add kosular/ tests/ ':!tests/*/reports' ':!tests/*/test-results' ':!tests/*/playwright-report'
-    - git diff --cached --quiet || git commit -q -m "nobetci: $KOSU · $NOBETCI_OLAY · $CI_PIPELINE_ID"
+    - 'git diff --cached --quiet || git commit -q -m "nobetci $KOSU · $NOBETCI_OLAY · $CI_PIPELINE_ID"'
     - git push -q "https://oauth2:${NOBETCI_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "HEAD:refs/heads/nobetci/$KOSU"
     - cat "kosular/$KOSU/bekleyen.md" 2>/dev/null || true
   artifacts:
