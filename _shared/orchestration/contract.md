@@ -104,6 +104,9 @@ dosyasından hesaplanan API liste fiyatı karşılığı; token/süre kaydı ola
 `input.approved_extra` (yalnızca `apply`): onayla birlikte kabul edilmiş küçük ek (policy.md → "Onay noktaları"). İşçi
 onu onaylı planın parçası gibi uygular; başka plan dışı değişiklik yapmaz.
 
+`input.refresh` / `input.drift` (`project-onboarding`): bilgi tabanı yenilemesi (onboarding 5.6). `drift`, koşu
+klasöründeki `kb-drift.mjs --json` çıktısının yoludur; kapsam onunla sınırlıdır (`stale` kapsamlar, `unmapped` dosyalar).
+
 ## Geri bildirim türleri
 
 | `type` | Gönderen | Anlamı | Zorunlu alanlar |

@@ -59,8 +59,10 @@ emin olmadığını "şüpheli" diye işaretle:
 5. **Önek:** Senaryoların yarattığı kayıtlarda insan-okunur bir alan `test-` önekli mi (builder'lar; §7 kural 9).
 6. **`@manual` senaryolar:** Tetikleme notu ve somut beklenen sonuç var mı (§2.2).
 7. **İzlenebilirlik:** `node <skills>/_shared/tools/traceability.mjs` ile kapsama oranı, açık maddeler ve sahipsiz `@kb` etiketleri (KB değişmiş). Hub'da hiç `@kb` etiketi yoksa "eski hub: izlenebilirlik ölçülemiyor" uyarısı.
-8. **Bilgi tabanı güncelliği:** Hedef projede `knowledge/.meta.json` var mı, kaç commit geride
-   (`../_shared/kb-freshness.md`).
+8. **Bilgi tabanı güncelliği:** `node <skills>/_shared/tools/kb-drift.mjs <local_path> --hub . --project <ad>`
+   (`../_shared/kb-freshness.md`). Rapora kapsam başına durum (`stale` / `check` / `unknown`), değişen dosyalar,
+   `unmapped` listesi ve birleşmiş koşu ipuçları yazılır. `stale` kapsam uyarıdır; hub'da `merge` olayı işi
+   (`nobetci-kb`) yoksa bilgi olarak "bayatlık yalnızca test yazılırken yakalanıyor" eklenir.
 
 ### 4. Rapor
 

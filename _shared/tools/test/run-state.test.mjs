@@ -69,10 +69,11 @@ test('a decision needs a rule id, a rationale and who decided', () => {
   const d = decide(dir, { rule: 'R12', decision: 'route-red', choice: 'human', rationale: 'assertion', by: 'tool', evidence: ['reports/results.json#A4'] });
   assert.equal(d.state, 'received');
   assert.equal(decide(dir, { rule: 'R18', decision: 'plan-current', choice: 'continue', rationale: 'branch unchanged', by: 'tool' }).rule, 'R18');
-  throwsCode(() => decide(dir, { rule: 'R19', decision: 'x', choice: 'y', rationale: 'z', by: 'tool' }), 1, /R1–R18/);
+  assert.equal(decide(dir, { rule: 'R19', decision: 'kb-drift', choice: 'refresh', rationale: 'orders stale', by: 'tool' }).rule, 'R19');
+  throwsCode(() => decide(dir, { rule: 'R20', decision: 'x', choice: 'y', rationale: 'z', by: 'tool' }), 1, /R1–R19/);
   throwsCode(() => decide(dir, { rule: 'R1', decision: 'x', choice: 'y', rationale: '', by: 'tool' }), 1, /rationale/);
   throwsCode(() => decide(dir, { rule: 'R1', decision: 'x', choice: 'y', rationale: 'z', by: 'agent' }), 1, /by/);
-  assert.equal(readFileSync(join(dir, 'decisions.jsonl'), 'utf8').trim().split('\n').length, 2);
+  assert.equal(readFileSync(join(dir, 'decisions.jsonl'), 'utf8').trim().split('\n').length, 3);
 });
 
 test('only a human approves; approval 2 needs approval 1', () => {

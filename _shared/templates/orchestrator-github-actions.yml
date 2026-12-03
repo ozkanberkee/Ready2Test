@@ -4,6 +4,7 @@
 #
 # Events — the target repo's workflow sends a repository_dispatch to this hub (the "Add to the target repo" block below):
 #   event_type nobetci-plan | nobetci-deploy | nobetci-commit,  client_payload: { branch, project }
+#   event_type nobetci-merge (push to the target's default branch) → the `kb` job: knowledge base refresh (policy.md R19)
 #   By hand: Actions → nobetci → Run workflow (event, branch, project).
 #
 # State: the `nobetci/<run>` branch (as in the GitLab template). A human approves on that branch with
@@ -20,10 +21,10 @@ name: nobetci
 
 on:
   repository_dispatch:
-    types: [nobetci-plan, nobetci-deploy, nobetci-commit]
+    types: [nobetci-plan, nobetci-deploy, nobetci-commit, nobetci-merge]
   workflow_dispatch:
     inputs:
-      event: { description: "plan | deploy | commit", required: true, default: plan }
+      event: { description: "plan | deploy | commit | merge", required: true, default: plan }
       branch: { description: "Source branch in the target repo", required: true }
       project: { description: "projects.yaml → name", required: true }
 
@@ -44,6 +45,7 @@ concurrency:
 
 jobs:
   orchestrator:
+    if: ${{ github.event.action != 'nobetci-merge' && inputs.event != 'merge' }}
     runs-on: ubuntu-latest   # for the internal network: [self-hosted, <label>]
     container: mcr.microsoft.com/playwright:v<PLAYWRIGHT_VERSION>-noble   # needs Node 22+
     timeout-minutes: 120
@@ -100,6 +102,40 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  # Knowledge base refresh on a merge (kb-freshness.md → "Birleşmede yenileme"). Optional: leave it out if the team does
+  # not want Nöbetçi to push branches to the target repo. kb-drift.mjs runs first without Claude; only a stale knowledge
+  # base installs Claude. The result is a PR from `nobetci/kb-refresh`; merging it is the approval.
+  # Secret: TARGET_KB_PUSH_TOKEN — fine-grained token on the target repo with contents:write and pull_requests:write;
+  # protect the default branch (branch protection) so the token cannot push to it.
+  kb:
+    if: ${{ github.event.action == 'nobetci-merge' || inputs.event == 'merge' }}
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v<PLAYWRIGHT_VERSION>-noble
+    timeout-minutes: 60
+    concurrency: { group: "nobetci-kb-${{ github.event.client_payload.project || inputs.project }}", cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh if stale
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GH_TOKEN: ${{ secrets.TARGET_KB_PUSH_TOKEN }}
+        run: |
+          git config --global --add safe.directory '*'
+          rm -rf "$TARGET_DIR" ../nobetci-tools
+          git clone --quiet "https://x-access-token:${GH_TOKEN}@github.com/${TARGET_REPO}.git" "$TARGET_DIR"
+          git clone --quiet --depth 1 --branch "v<NOBETCI_VERSION>" https://github.com/ozkanberkee/nobetci.git ../nobetci-tools
+          TARGET_DIR="$TARGET_DIR" PROJECT="$PROJECT" HUB_DIR=. NOBETCI_TOOLS=../nobetci-tools PLATFORM=github             CLAUDE_CODE_VERSION=<CLAUDE_CODE_VERSION> NOBETCI_VERSION=<NOBETCI_VERSION> bash ../nobetci-tools/_shared/tools/kb-refresh.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nobetci-kb-${{ github.run_id }}
+          path: |
+            kb-drift.json
+            kb-summary.md
+            nobetci-kb-output.json
+          retention-days: 14
+          if-no-files-found: ignore
+
 # --- Add to the target repo (the target repo's workflow; the team's decision) ----------------------------------------
 # on: { pull_request: { types: [opened, ready_for_review, synchronize] } }
 # jobs:
@@ -112,3 +148,6 @@ jobs:
 #             -F "client_payload[branch]=${{ github.head_ref }}" -F "client_payload[project]=<project>"
 #         env: { GH_TOKEN: "${{ secrets.HUB_DISPATCH_TOKEN }}" }   # dispatch permission on the hub only
 # The deploy workflow's last step makes the same call with event_type=nobetci-deploy.
+# Knowledge base refresh: on push to the default branch (on: { push: { branches: [main] } }) the same call with
+# event_type=nobetci-merge and client_payload[branch]=main. gh pr create in the hub job needs the gh CLI in the image
+# (the Playwright image does not ship it: add `apt-get install -y gh` or use a gh-enabled runner image).

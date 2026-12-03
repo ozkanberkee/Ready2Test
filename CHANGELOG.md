@@ -13,6 +13,33 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/version.test.mjs` denetler).
 
+## 0.28.0 — 2026-12-04
+
+Bilgi tabanının bayatlaması artık ölçülüyor ve kod birleşince yenileme MR'ı olarak geliyor. Önceden bayatlık yalnızca
+test planı yazılırken bir uyarıydı; çoğu zaman ancak bir test kırılınca fark ediliyordu (qa-sandbox'ta O22 kırmızısı,
+bilgi tabanında karşılığı olmayan bir çelişkiydi).
+
+- **`kb-drift.mjs`** (yeni araç, LLM yok): `knowledge/.meta.json`'daki domain commit'lerinden bu yana değişen dosyaları
+  bilgi tabanındaki dosya referanslarıyla kapsamlara (`orders`, `ui/admin`, `infrastructure` …) bağlar. Kapsam başına
+  `current` / `check` / `stale` / `unknown`, ayrıca bilgi tabanında karşılığı olmayan dosyalar (`unmapped`) ve `--hub`
+  ile birleşmiş koşuların ipuçları (son plan, `kb-stale` geri bildirimleri). `kb-freshness.md` → "Kontrol" düzyazı
+  prosedürün yerine bu aracı kullanır; R4, hub-audit madde 8 ve onboarding yenilemesi de.
+- **Birleşmede yenileme (R19, `merge` olayı):** hedef reponun varsayılan dalına push hub'a `NOBETCI_EVENT=merge`
+  gönderir. Şablonlardaki yeni `nobetci-kb` (GitLab) / `kb` (GitHub) işi önce `kb-drift.mjs` çalıştırır; bayatlık yoksa
+  Claude kurulmadan biter. Varsa `project-onboarding` başsız yenileme modunda yalnızca bayat kapsamları yeniler ve hedef
+  repoda `nobetci/kb-refresh` dalından MR/PR açar; MR'ı birleştirmek onaydır. Adımlar `_shared/tools/kb-refresh.sh`'de.
+- **Oturumda:** `/nobetci:orchestrator kb <proje>` aynı ölçümü yapar ve yenilemeyi `kb-refresh` onayıyla yürütür.
+- `project-onboarding`: yeni 5.6 "Yenileme" adımı (drift ile başlar, ipuçlarını okur, sonda yeniden ölçer) ve
+  "Başsız yenileme" modu (`--headless --refresh --drift --summary`).
+- `.meta.json` anahtarları `docs/naming.md`'deki İngilizce adlara geçti (`sourceCommit`, `scope`, `domains` …) ve domain
+  başına commit (`domains`) belgelendi. Eski anahtarlar okunmaya devam eder.
+- `run-state.mjs`: R19 geçerli kural kimliği.
+
+**Hub'a etkisi:** İsteğe bağlı. Birleşmede yenileme isteniyorsa `.gitlab/nobetci.yml` şablondaki `nobetci-kb` işini
+alır ve hub'a `TARGET_KB_PUSH_TOKEN` (hedef repoda dal yazma; varsayılan dal korumalı) eklenir; hedef reponun CI'ına
+`nobetci-merge` işi eklenir (GitHub: `kb` işi ve `nobetci-merge` dispatch'i). `marketplace add` satırı `#v0.28.0`.
+Eklenmezse bayatlık yine test yazılırken ve hub-audit raporunda görünür.
+
 ## 0.27.2 — 2026-12-04
 
 - Başsız modda test koşusu: CI şablonları ticket filtresini (`INCLUDE_TICKETS`, `ONLY_TICKETS` = ticket) işin
