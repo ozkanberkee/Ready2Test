@@ -116,7 +116,7 @@ export function kararYaz(dir, k) {
   const d = durumOku(dir);
   const eksik = ['kural', 'karar', 'secim', 'gerekce', 'veren'].filter((a) => typeof k[a] !== 'string' || !k[a].trim());
   if (eksik.length) throw new KosuHatasi(`karar alanları eksik: ${eksik.join(', ')}`);
-  if (!/^K([1-9]|1[0-7])$/.test(k.kural)) throw new KosuHatasi(`kural K1–K17 olmalı (politika.md): ${k.kural}`);
+  if (!/^K([1-9]|1[0-8])$/.test(k.kural)) throw new KosuHatasi(`kural K1–K18 olmalı (politika.md): ${k.kural}`);
   if (!VEREN.test(k.veren)) throw new KosuHatasi(`veren: arac | orkestrator | insan:<ad> — ${k.veren}`);
   if (k.kanit !== undefined && !(Array.isArray(k.kanit) && k.kanit.every((x) => typeof x === 'string'))) throw new KosuHatasi('kanit bir metin listesi olmalı');
   const satir = { zaman: simdi(), kosu: d.kosu, durum: d.durum, ...k };

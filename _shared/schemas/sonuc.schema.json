@@ -16,6 +16,7 @@
       "type": "object",
       "properties": {
         "plan": { "type": "string" },
+        "dal_commit": { "description": "Planın dayandığı dal commit'i (politika K18).", "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
         "sonuclar": { "type": "string" },
         "kiriklar": { "type": "string" },
         "rapor": { "type": "string" },

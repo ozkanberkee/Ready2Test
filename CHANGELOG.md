@@ -13,6 +13,26 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
 
+## 0.21.0 — 2026-12-03
+
+Orkestratör: tetikleyiciler ve başsız (CI) çalışma.
+
+- politika.md → "Tetikleyiciler ve başsız çalışma": üç olay (`plan`: MR açıldı / Ready for QA, `deploy`: dal test
+  ortamına deploy edildi, `commit`: açık MR'a push). Plan deploy beklemeden hazırlanıp onaylanır; testler ancak deploy
+  olayından ve Onay 2'den sonra koşar.
+- Yeni K18: onaylı plan hâlâ dalın koduna mı ait? Her `uygula` görevinden önce ve her `commit` olayında planın dal
+  commit'i güncel dalla karşılaştırılır; kod değiştiyse plan yeniden yazılır ve iki onay yeniden alınır. feature-test plan
+  sonucu `ciktilar.dal_commit` yazar; `kosu-durumu.mjs` K18'i kabul eder.
+- Başsız mod (`--basiz`): soru sorulmaz, onay yazılmaz; ilk insan noktasında `kosular/<koşu>/bekleyen.md` yazılır ve
+  çıkılır. Koşu ve yazılan test kodu hub'da `nobetci/<koşu>` dalına commit edilir; onaylar o dalda oturumla verilir,
+  test kodu varsayılan dala MR/PR ile girer.
+- Yeni şablonlar: `orkestrator-gitlab-ci.yml` (trigger ile), `orkestrator-github-actions.yml` (repository_dispatch ile);
+  hedef repoya eklenecek tetik blokları yorum olarak içlerinde. `bypassPermissions` kullanılmaz; izinli araçlar
+  listelenir. Plugin skill'inin `claude -p` içinde `/nobetci:orkestrator` olarak açıldığı ilk koşuda doğrulanmalı.
+
+**Hub'a etkisi:** Zorunlu değişiklik yok. CI'da orkestratör kullanılacaksa `projects.yaml` → `local_path` hub'a göre
+göreli olmalı (ör. `../<hedef-repo>`); iş hedef repoyu oraya klonlar.
+
 ## 0.20.0 — 2026-12-03
 
 Orkestratör, 1. aşama: sözleşme ve kayıt. Bir görevi baştan sona yürüten karar verici ajan ve skill'ler arası geri

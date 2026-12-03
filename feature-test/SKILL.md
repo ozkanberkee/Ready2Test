@@ -29,7 +29,8 @@ geçerlidir. Bu skill'e özgü eşlemeler: belirsiz MR/PR numarası ya da birden
 (`sorular`'da adaylar); dal ya da ref yok → `bekliyor`; `.env` / registry / bilgi tabanı eksik → `on-kosul-eksik`,
 `basarisiz`; bilgi tabanı kapsamı etkileyen commit'lerin gerisinde → `kb-eski` (plan yine yazılır); Adım 7.5'te ortam
 doğrulanamadı → `ortam-uyumsuz` (`plan` modunda plan yine yazılır; `uygula` modunda koşu yapılmaz, sonuç `bekliyor`);
-iş kaynakları çelişiyor → `kapsam-belirsiz`.
+iş kaynakları çelişiyor → `kapsam-belirsiz`. `plan` modunun sonucu `ciktilar.dal_commit`'e planın dayandığı
+`origin/<branch>` commit'ini (tam hash) yazar; orkestratör onaylı planın eskiyip eskimediğini bununla anlar (K18).
 
 ## Ön koşullar
 

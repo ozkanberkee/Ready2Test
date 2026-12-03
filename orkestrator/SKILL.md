@@ -12,7 +12,7 @@ işi işçi skill'e verir, sonucu okur, sıradaki adımı seçer. Hub = bu skill
 `<skills>` = bu skill klasörünün bir üstü (install.sh ile `~/.claude/skills`, plugin olarak kurulduysa plugin kökü).
 
 **Bağlayıcı belgeler — başlamadan oku:**
-- `<skills>/_shared/orkestrasyon/politika.md` — K1–K17, durumlar, triyaj, onay noktaları, limitler.
+- `<skills>/_shared/orkestrasyon/politika.md` — K1–K18, durumlar, triyaj, onay noktaları, tetikleyiciler, limitler.
 - `<skills>/_shared/orkestrasyon/sozlesme.md` — görev ve sonuç dosyaları, geri bildirim türleri, işçi modu.
 
 **Kayıt aracı** (aşağıda `KD`):
@@ -43,6 +43,8 @@ KD="node <skills>/_shared/tools/kosu-durumu.mjs"
   Proje adı verilmediyse ve `projects.yaml`'da tek proje varsa o; birden çoksa sor.
 - **Devam:** `devam <koşu>` — `kosular/<koşu>/` kaydından sürdür.
 - **Durum:** `durum <koşu>` — `$KD goster kosular/<koşu>` çıktısını özetle; hiçbir şey değiştirme.
+- **Olay (CI):** `--olay plan|deploy|commit --basiz <dal> (proje: <ad>)` — politika.md → "Tetikleyiciler ve başsız
+  çalışma". `--basiz` varken aşağıdaki "Başsız çalışma" bölümü her adımın önüne geçer.
 
 ## Adımlar
 
@@ -108,7 +110,9 @@ Bir plan `onay-bekliyor` döndüğünde:
    (`girdi.ek_senaryolar`), yeni plan dosyası tamamen gösterilir.
 5. **Onay 2:** son plan dosyası için ayrı ve açık bir onay sorusu (eklenti olmasa bile). Kayıt:
    `$KD onay kosular/<koşu> --konu plan-vN.md --asama onay2 --karar onay --veren insan:<ad> --kanal oturum`.
-6. `$KD gecis … uygulama` ve `uygula` görevi `--onayli-plan plan-vN.md` ile.
+6. **K18** (planın dal commit'i ile güncel `origin/<dal>`) ve **K5** (ortam bu commit'i çalıştırıyor mu) kontrol edilip
+   kaydedilir. Plan eskidiyse yeni plan görevi; ortam hazır değilse `bekliyor`. İkisi de tamamsa `$KD gecis … uygulama`
+   ve `uygula` görevi `--onayli-plan plan-vN.md` ile.
 
 Onarım planı (`onarim`), `kb-yenile`, `manuel`, `bug`, `karantina`, `yayin` onayları aynı biçimde: içeriği tamamen göster,
 açık yanıt al, kaydet. Onay soruları birbirine bağlı değilse (ör. iki ayrı bug taslağı) tek mesajda toplanabilir;
@@ -160,6 +164,23 @@ Flaky (K15): karantina önerisini kanıtla sun; onay gelirse `@quarantine` ve se
 2. **K16:** "Sonuçları panoya ve ticket'a yazayım mı?" Onaylanırsa pano `<skills>/_shared/test-board.md`'ye göre
    güncellenir. Ticket yorumu bu aşamada otomatik yazılmaz: yorum metni hazırlanıp kullanıcıya verilir.
 3. `$KD gecis … kapandi` ve kullanıcıya rapor yolu ile tek paragraf özet.
+
+## Başsız çalışma (`--basiz`, CI)
+
+Oturumda insan yoktur. politika.md → "Tetikleyiciler ve başsız çalışma" bağlayıcıdır; özet:
+
+- Olaya göre başla: `plan` → koşu yoksa aç, 1–3. adımlar; `deploy` → koşu yoksa `plan` gibi, varsa Onay 2'yi
+  doğrula (`$KD onay-dogrula`), geçerliyse 4. adımın 6. maddesi (K18, K5, uygula) ve 5. adım; `commit` → koşu yoksa
+  `plan` gibi, varsa yalnızca K18.
+- **İnsan gereken ilk noktada dur:** soru sorma, `$KD onay` çağırma. `kosular/<koşu>/bekleyen.md`'yi yaz:
+  ```markdown
+  # <koşu> — bekleniyor: <Onay 1 | Onay 2 | onarım onayı | K13 kararı | …>
+  - Dosyalar: <plan-vN.md, kanıt paketi, bug taslağı>
+  - Sürdürmek için: hub'da `git switch nobetci/<koşu>` → `/nobetci:orkestrator devam <koşu>` → push
+  - Sonraki olay: <ör. onaydan sonra deploy olayı uygula görevini başlatır>
+  ```
+  Bekleme kararını kaydet ve çık. Koşu durumu (`onay-bekliyor`, `insan-karari`, `bekliyor`) olduğu gibi kalır.
+- Commit ve push CI işinin işidir (şablonlar); orkestratör git'e dokunmaz.
 
 ## Notlar
 

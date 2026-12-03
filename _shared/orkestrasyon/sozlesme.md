@@ -85,7 +85,8 @@ Her koşu hub'da kendi klasörünü alır (`<hub>` = hub kökü, `projects.yaml`
 | `bekliyor` | Dış bir koşul eksik: dal push edilmemiş, ortam dalı çalıştırmıyor. | Koşuyu `bekliyor`a alır. |
 | `basarisiz` | İşçi işini yapamadı (ön koşul, araç hatası, bütçe). | `geri_bildirim`'e göre; yoksa insana. |
 
-`ciktilar` serbesttir, ama şu anahtarlar tanınır: `plan` (koşu klasörüne göre plan dosyası), `sonuclar`
+`ciktilar` serbesttir, ama şu anahtarlar tanınır: `plan` (koşu klasörüne göre plan dosyası), `dal_commit` (planın
+dayandığı dal commit'i, tam hash; K18 bununla karşılaştırır), `sonuclar`
 (Playwright JSON), `kiriklar` (`kirik-siniflandir.mjs --json` çıktısı), `yazilan_senaryolar` (bu görevde yazılan ya da
 değiştirilen senaryo kimlikleri; K12 bu listeyle "bu koşuda yazıldı" ile "önceden vardı"yı ayırır), `rapor`
 (heal/denetim raporu), `pano` (pano URL'si, yalnızca yayın onayından sonra).

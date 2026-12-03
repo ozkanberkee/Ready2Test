@@ -56,10 +56,11 @@ test('karar kural kimliği, gerekçe ve veren ister', () => {
   const dir = kosuAc(hub(), 'K');
   const k = kararYaz(dir, { kural: 'K12', karar: 'kirmizi-yonlendir', secim: 'insan', gerekce: 'assertion', veren: 'arac', kanit: ['reports/results.json#A4'] });
   assert.equal(k.durum, 'alindi');
-  hataKodu(() => kararYaz(dir, { kural: 'K18', karar: 'x', secim: 'y', gerekce: 'z', veren: 'arac' }), 1, /K1–K17/);
+  assert.equal(kararYaz(dir, { kural: 'K18', karar: 'plan-guncel', secim: 'devam', gerekce: 'dal değişmedi', veren: 'arac' }).kural, 'K18');
+  hataKodu(() => kararYaz(dir, { kural: 'K19', karar: 'x', secim: 'y', gerekce: 'z', veren: 'arac' }), 1, /K1–K18/);
   hataKodu(() => kararYaz(dir, { kural: 'K1', karar: 'x', secim: 'y', gerekce: '', veren: 'arac' }), 1, /gerekce/);
   hataKodu(() => kararYaz(dir, { kural: 'K1', karar: 'x', secim: 'y', gerekce: 'z', veren: 'ajan' }), 1, /veren/);
-  assert.equal(readFileSync(join(dir, 'kararlar.jsonl'), 'utf8').trim().split('\n').length, 1);
+  assert.equal(readFileSync(join(dir, 'kararlar.jsonl'), 'utf8').trim().split('\n').length, 2);
 });
 
 test('onayı yalnızca insan verir; Onay 2, Onay 1 olmadan kaydedilmez', () => {

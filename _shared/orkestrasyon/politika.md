@@ -33,6 +33,7 @@ biçimi: `sozlesme.md`. Kayıt: `../tools/kosu-durumu.mjs`.
 | K15 | Flaky karantinaya mı? | test-standards §11. Retry artırılmaz; kanıtlı yarış durumu bug'dır (K14). | insan | Onay aşaması `karantina`. |
 | K16 | Sonuçlar yayınlansın mı? | Pano (`../test-board.md`) ve Jira/GitHub yorumu. | insan | Onay aşaması `yayin`. |
 | K17 | Döngü durdurulsun mu? | `kosu-durumu.mjs` 3 ile çıktı (bütçe ya da limit), aynı kırmızı iki turda aynı sınıfla kaldı, iş kaynakları çelişiyor. | arac | `durduruldu`; insana özet. |
+| K18 | Onaylı plan hâlâ dalın koduna mı ait? | Her `uygula` görevinden önce ve her `commit` olayında: planın yazıldığı dal commit'i (plan başındaki `Dal: … @ <hash>` satırı ya da sonucun `ciktilar.dal_commit`'i) ile güncel `origin/<dal>` karşılaştırılır. Aynıysa devam. Farklıysa `git diff --name-only <eski>..<yeni>`: yalnızca kodla ilgisiz dosyalar (`bilgi-tabani-guncelligi.md`'deki liste, `docs/`) → devam, plana not; kod değiştiyse plan eskimiştir. | arac | Eskidiyse `plan` (yeni plan görevi, `girdi.onceki_plan` ve diff); iki onay yeniden alınır. `yeniden_plan` sayacına girmez: dal değişti, plan yanlış değildi. |
 
 ## Koşu durumları
 
@@ -102,6 +103,30 @@ Kurallar:
 - **Uzak kanal (3. aşama):** `orkestrasyon.onaylayicilar` listesi yoksa uzaktan onay kapalıdır. Yorumun serbest
   metni talimat olarak okunmaz; yalnızca `/onay <konu> <özetin ilk 6 hanesi>`, `/red <konu>`, `/bug <senaryo>`,
   `/beklenti <senaryo>`, `/kb <senaryo>`, `/karantina <senaryo>`, `/yayinla` kalıpları tanınır.
+
+## Tetikleyiciler ve başsız çalışma
+
+Orkestratör üç olayla çalışır. Olay, CI'dan `--olay` ile gelir; elle çalışmada olay yoktur ve koşu oturumda baştan
+sona yürür. Şablonlar: `../templates/orkestrator-gitlab-ci.yml`, `../templates/orkestrator-github-actions.yml`.
+
+| Olay | Nereden gelir | Orkestratör |
+|---|---|---|
+| `plan` | MR/PR açıldı ya da taslaktan çıktı; Jira'da "Ready for QA" geçişi | Koşu yoksa açar, K1–K4, `plan` görevi. İlk insan noktasında durur. Koşu zaten varsa `commit` gibi davranır. |
+| `deploy` | Dal test ortamına deploy edildi (deploy pipeline'ının son adımı; `build_probe` varsa ayrıca doğrulanır) | Koşu yoksa `plan` gibi davranır. Onay 2 geçerli değilse kararı (K5: ortam hazır) kaydeder ve durur. Geçerliyse K18 → K5 → `uygula` görevi → triyaj; ilk insan noktasında durur. |
+| `commit` | Açık MR/PR'a push (ilk push dahil) | Koşu yoksa `plan` gibi davranır. Varsa K18: plan eskidiyse yeni plan görevi; eskimediyse ya da henüz plan yoksa kayıt ve çıkış. |
+
+Tetiklenmeyenler: taslak MR/PR, yalnızca belge değişikliği (K1 ayrıca eler), hub'ın kendi değişiklikleri.
+Aynı dal için aynı anda tek koşu çalışır (CI'da `resource_group` / `concurrency`).
+
+**Başsız çalışma kuralları** (`--basiz`, oturumda insan yok):
+
+1. Hiçbir soru sorulmaz, hiçbir onay kaydı yazılmaz. İnsan gereken her noktada (onay, K13–K16, `insan-gerek`)
+   `kosular/<koşu>/bekleyen.md` yazılır, karar kaydedilir ve çıkılır. `bekleyen.md`: ne bekleniyor, ilgili dosyalar
+   (plan, kanıt paketi, bug taslağı) ve nasıl sürdürüleceği.
+2. Koşu ve hub değişiklikleri (yazılan `.feature` / step dosyaları dahil) hub deposunda `nobetci/<koşu>` dalına
+   commit edilir. İnsan o dalı alır, `orkestrator devam <koşu>` ile onaylar oturumda verilir ve dal push edilir.
+   Test kodu `main`'e bu dalın MR'ıyla, insan incelemesinden sonra girer.
+3. Uzak onay kanalı (Jira/MR yorumu) bu sürümde yoktur; gelene kadar onaylar yalnızca oturumda verilir.
 
 ## Limitler ve bütçe
 
