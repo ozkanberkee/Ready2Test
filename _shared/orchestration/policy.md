@@ -19,7 +19,7 @@ biçimi: `contract.md`. Kayıt: `../tools/run-state.mjs`. Durum, aşama ve alan 
 | R1 | Task test gerektiriyor mu? | Dalın diff'i yalnızca belge (`*.md`, `docs/`), yorum ya da test-dışı yapılandırma içeriyorsa test yazılmaz. Kod değişikliği varsa gerekir. Emin değilsen gerekir say. | orchestrator | Gerekmiyorsa gerekçeyle `closed`. |
 | R2 | Hangi akış? | Ticket / dal / MR → `feature-test`. Proje ya da domain kapsamı → `project-test`. "Testler kırıldı, onar" → `test-heal`. Sağlık kontrolü → `hub-audit`. Belirsizse insana sor. | orchestrator | İlk görevin işçisi. |
 | R3 | Dal hazır mı? | Hedef repoda `git fetch` sonrası `origin/<dal>` ya da MR/PR ref'i var mı (feature-test Adım 1, 3). Birden çok eşleşme → insana. | tool | Yoksa `waiting`. |
-| R4 | Bilgi tabanı yeterince güncel mi? | `../kb-freshness.md` → "Kontrol". Kapsamı etkileyen geride kalmış commit varsa yenileme **önerilir**; işçinin `kb-stale` geri bildirimi de bu karara gelir. | tool ölçer, insan onaylar | Kabul → `project-onboarding` plan görevi; dosya listesi (`kb-plan-vN.md`) onaylanınca (aşama `kb-refresh`) apply görevi. Ret → uyarıyla devam, plana not. |
+| R4 | Bilgi tabanı yeterince güncel mi? | `../tools/kb-drift.mjs` (`../kb-freshness.md` → "Kontrol"). Kapsamdaki bir domain `stale` ya da `unmapped` doluysa yenileme **önerilir**; işçinin `kb-stale` geri bildirimi de bu karara gelir. | tool ölçer, insan onaylar | Kabul → `project-onboarding` plan görevi; dosya listesi (`kb-plan-vN.md`) onaylanınca (aşama `kb-refresh`) apply görevi. Ret → uyarıyla devam, plana not. |
 | R5 | Ortam bu dalı çalıştırıyor mu? | feature-test 7.5 (işçi uygular). `env-mismatch` geri bildirimi bu karara gelir. | tool; sonuçsuzsa insan | `waiting`; sayaç `env_check`. |
 | R6 | UI mı API mı? | test-standards §2. İşçi planda senaryo başına yazar. | işçi (insan planda görür) | — |
 | R7 | Otomatik mi `@manual` mı? | test-standards §2.2. İşçi planda gerekçesiyle yazar. | işçi (insan planda görür) | — |
@@ -34,6 +34,8 @@ biçimi: `contract.md`. Kayıt: `../tools/run-state.mjs`. Durum, aşama ve alan 
 | R16 | Sonuçlar yayınlansın mı? | Pano (`../test-board.md`) ve Jira/GitHub yorumu. | insan | Onay aşaması `publish`. |
 | R17 | Döngü durdurulsun mu? | `run-state.mjs` 3 ile çıktı (bütçe ya da limit), aynı kırmızı iki turda aynı sınıfla kaldı, iş kaynakları çelişiyor. | tool | `stopped`; insana özet. |
 | R18 | Onaylı plan hâlâ dalın koduna mı ait? | Her `apply` görevinden önce ve her `commit` olayında: planın yazıldığı dal commit'i (plan başındaki `Branch: … @ <hash>` satırı ya da sonucun `outputs.branch_commit`'i) ile güncel `origin/<dal>` karşılaştırılır. Aynıysa devam. Farklıysa `git diff --name-only <eski>..<yeni>`: yalnızca kodla ilgisiz dosyalar (`kb-freshness.md`'deki liste, `docs/`) → devam, plana not; kod değiştiyse plan eskimiştir. | tool | Eskidiyse `planning` (yeni plan görevi, `input.previous_plan` ve diff); iki onay yeniden alınır. `replan` sayacına girmez: dal değişti, plan yanlış değildi. |
+
+| R19 | Varsayılan dala birleşen kod bilgi tabanını bayatlattı mı? | `merge` olayı: `kb-drift.mjs --hub . --project <ad>`. Yalnızca `current` / `check` → çıkış. `stale` ya da `unmapped` → `project-onboarding` başsız yenileme. Oturumda (`kb <proje>`) aynı ölçüm, yenileme önerisi insana. | tool ölçer; onay = yenileme MR'ının birleştirilmesi (CI) ya da `kb-refresh` (oturum) | CI: hedef repoda `nobetci/kb-refresh` MR'ı. Oturum: R4'teki plan → `kb-refresh` onayı → apply. |
 
 0.27.0 öncesi kayıtlardaki `K1`–`K18` kimlikleri aynı kuralları gösterir (`migrate-hub.mjs` bunları `R` olarak yazar).
 
@@ -120,13 +122,14 @@ Kurallar:
 
 ## Tetikleyiciler ve başsız çalışma
 
-Orkestratör üç olayla çalışır. Olay, CI'dan `--event` ile gelir; elle çalışmada olay yoktur ve koşu oturumda baştan
+Orkestratör üç olayla çalışır; dördüncü olay (`merge`) bilgi tabanı yenilemesini başlatır. Olay, CI'dan `--event` ile gelir; elle çalışmada olay yoktur ve koşu oturumda baştan
 sona yürür. Şablonlar: `../templates/orchestrator-gitlab-ci.yml`, `../templates/orchestrator-github-actions.yml`.
 
 | Olay | Nereden gelir | Orkestratör |
 |---|---|---|
 | `plan` | `plan_event: jira` → Jira'da ticket **"Ready for QA"** durumuna geçti (Jira Automation). `plan_event: mr` → MR/PR açıldı ya da taslaktan çıktı | Koşu yoksa açar, R3 (ticket'ın dalını bulur), R1–R4, `plan` görevi. İlk insan noktasında durur. Koşu zaten varsa `commit` gibi davranır. |
 | `deploy` | Dal test ortamına deploy edildi (deploy pipeline'ının son adımı; `build_probe` varsa ayrıca doğrulanır) | Koşu yoksa: `plan_event: mr` → `plan` gibi; `jira` → kayıt yok, çıkış ("ticket henüz Ready for QA değil"). Koşu varsa: Onay 2 geçerli değilse kararı (R5: ortam hazır) kaydeder ve durur; geçerliyse R18 → R5 → `apply` görevi → triyaj; ilk insan noktasında durur. |
+| `merge` | Hedef reponun varsayılan dalına push (birleşme) | Ticket koşusu açılmaz; hub'daki `nobetci-kb` işi R19'u uygular (`../kb-freshness.md` → "Birleşmede yenileme"). Bayatlık yoksa Claude başlamaz. |
 | `commit` | Açık MR/PR'a push | Koşu yoksa: `plan_event: mr` → `plan` gibi; `jira` → çıkış (plan Jira geçişini bekler). Koşu varsa R18: onaylı plan varsa ve diff kapsamı değiştiyse yeni plan görevi; değişmediyse ya da henüz onaylı plan yoksa kayıt ve çıkış (sonraki deploy uygular). |
 
 `plan_event` = `projects.yaml` → `orchestration.plan_event`; yoksa `task_source: jira` ise `jira`, değilse `mr`.
@@ -143,7 +146,7 @@ Tetiklenmeyenler:
 - Taslak MR/PR; ticket deseni taşımayan dallar (koşu anahtarı yok).
 - Ticket açılışı ya da "In Progress" geçişleri (henüz kod yok).
 - Yalnızca belge / config değişikliği: tetiklenir ama R1 "test gerekmez" diye kapatır.
-- Varsayılan dala birleşme: feature-test'in değil, gece regresyonunun işi (`project-test` koşusu, kırıklar `test-heal`).
+- Varsayılan dala birleşme için ticket koşusu: testler gece regresyonunun işi (`project-test` koşusu, kırıklar `test-heal`); birleşme yalnızca `merge` olayıyla bilgi tabanı yenilemesini (R19) tetikler.
 - Hub'ın kendi değişiklikleri (`nobetci/<run>` dallarına push).
 
 **Başsız çalışma kuralları** (`--headless`, oturumda insan yok):

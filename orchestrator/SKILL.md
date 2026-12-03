@@ -12,7 +12,7 @@ işi işçi skill'e verir, sonucu okur, sıradaki adımı seçer. Hub = bu skill
 `<skills>` = bu skill klasörünün bir üstü (install.sh ile `~/.claude/skills`, plugin olarak kurulduysa plugin kökü).
 
 **Bağlayıcı belgeler — başlamadan oku:**
-- `<skills>/_shared/orchestration/policy.md` — R1–R18, durumlar, triyaj, onay noktaları, tetikleyiciler, limitler.
+- `<skills>/_shared/orchestration/policy.md` — R1–R19, durumlar, triyaj, onay noktaları, tetikleyiciler, limitler.
 - `<skills>/_shared/orchestration/contract.md` — görev ve sonuç dosyaları, geri bildirim türleri, işçi modu.
 
 Kod dili İngilizcedir (`docs/naming.md`): koşu dosyaları, JSON anahtarları, durumlar, Gherkin ve test kodu. Kullanıcıya
@@ -48,6 +48,8 @@ RS="node <skills>/_shared/tools/run-state.mjs"
   Proje adı verilmediyse ve `projects.yaml`'da tek proje varsa o; birden çoksa sor.
 - **Sürdür:** `resume <run>` (ya da `devam <run>`) — `runs/<run>/` kaydından sürdür.
 - **Durum:** `status <run>` (ya da `durum <run>`) — `$RS show runs/<run>` çıktısını özetle; hiçbir şey değiştirme.
+- **Bilgi tabanı:** `kb <project>` — R19'un oturum hâli: bilgi tabanı bayatlığını ölç, gerekiyorsa yenileme öner
+  (aşağıda "Bilgi tabanı yenilemesi"). Ticket koşusu açılmaz; koşu adı `kb-<YYYYMMDD>`.
 - **Olay (CI):** `--event plan|deploy|commit --headless <ticket> [branch: <branch>] (project: <name>)` — policy.md →
   "Tetikleyiciler ve başsız çalışma". Koşu adı ticket'tır; dal verilmediyse (Jira olayı) R3 ile bulunur.
   `--headless` varken aşağıdaki "Başsız çalışma" bölümü her adımın önüne geçer. 0.27.0 öncesi biçim
@@ -77,12 +79,27 @@ RS="node <skills>/_shared/tools/run-state.mjs"
    3'teki yöntemlerle, salt okunur). Yoksa `waiting`.
 3. **R1:** `git diff --stat origin/<default>...origin/<dal>` ile değişen dosya türlerine bak. Test gerekmiyorsa
    gerekçeyi kaydet, kullanıcıya söyle ve `closed`.
-4. **R4:** `<skills>/_shared/kb-freshness.md` → "Kontrol". Kapsamı etkileyen geride kalma varsa kullanıcıya
+4. **R4:** `node <skills>/_shared/tools/kb-drift.mjs <local_path> --hub . --project <project> [--ref <merge-base>]`
+   (`<skills>/_shared/kb-freshness.md` → "Kontrol"). Kapsamdaki domain `stale` ya da `unmapped` doluysa kullanıcıya
    yenilemeyi öner (maliyetini söyle: onboarding hedef repoda `knowledge/`'ı yeniden yazar). Kabul → `project-onboarding`
    plan görevi (`input.local_path`, yenilenecek domain'ler); dönen dosya listesi (`kb-plan-vN.md`) onaylanınca
    (`--stage kb-refresh`) apply görevi. Ret → kararı kaydet, uyarıyla devam.
 
 Her adımın kararı `$RS decide` ile yazılır.
+
+### Bilgi tabanı yenilemesi (`kb <project>`, R19)
+
+1. `$RS open . kb-<YYYYMMDD> --project <project> --input '{"kb":true}'`, `preparing`.
+2. `node <skills>/_shared/tools/kb-drift.mjs <local_path> --hub . --project <project> --json runs/<run>/kb-drift.json`.
+   Kararı R19 olarak kaydet (`by: tool`, kanıt: `kb-drift.json`). Bayatlık yoksa kullanıcıya tek satır söyle, `closed`.
+3. Varsa kullanıcıya göster: `stale` kapsamlar ve değişen dosyaları, `unmapped` dosyalar, birleşmiş koşuların ipuçları
+   (`hints`: plan dosyası, `kb-stale` sayısı). Yenilemeyi öner; onboarding hedef repoda `knowledge/`'a yazar.
+4. Kabul → `project-onboarding` plan görevi (`input.local_path`, `input.refresh: true`, `input.drift: "kb-drift.json"`);
+   `kb-plan-vN.md` tamamen gösterilir, `--stage kb-refresh` onayından sonra apply görevi. Ret → kaydet, `closed`.
+5. Apply bitince `kb-drift.mjs` yeniden çalıştırılır; yenilenen kapsamlar `current` değilse kullanıcıya söylenir.
+   Commit ve push kullanıcınındır: onboarding git işlemi yapmaz, orkestratör hedef repoya yazmaz (Mutlak kurallar).
+
+CI'da bu akışı orkestratör değil `nobetci-kb` işi yürütür (`<skills>/_shared/kb-freshness.md` → "Birleşmede yenileme").
 
 ### 3. Görev ver, sonucu al
 

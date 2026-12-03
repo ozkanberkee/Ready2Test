@@ -7,6 +7,7 @@
 #   NOBETCI_EVENT=plan    Jira: the ticket moved to "Ready for QA"      → orchestrator-jira-automation.md
 #   NOBETCI_EVENT=commit  push to an open, non-draft MR in the target   → the "Add to the target project" block below
 #   NOBETCI_EVENT=deploy  the branch was deployed to the test env       → same block, after the deploy job
+#   NOBETCI_EVENT=merge   push to the target's default branch           → nobetci-kb job (knowledge base refresh, R19)
 #   Required: NOBETCI_TICKET (run name), NOBETCI_PROJECT (projects.yaml → name). Optional: NOBETCI_BRANCH (absent on the
 #   Jira event; the orchestrator finds the ticket's branch with R3).
 #   In Jira mode (`orchestration.plan_event: jira`) a commit/deploy event for a ticket without a run ends without
@@ -116,6 +117,34 @@ nobetci:
     paths: [nobetci-output.json, runs/, tests/*/reports/, tests/*/playwright-report/]
     expire_in: 14 days
 
+# Knowledge base refresh on a merge (kb-freshness.md → "Birleşmede yenileme", policy.md R19). Optional: leave it out if the
+# team does not want Nöbetçi to push branches to the target repo; staleness is then caught when tests are written.
+# kb-drift.mjs runs first without Claude; only a stale knowledge base installs Claude and refreshes it. The result is an
+# MR from `nobetci/kb-refresh` in the target repo — merging it is the approval. Nöbetçi never writes the default branch.
+# Secret: TARGET_KB_PUSH_TOKEN — writes branches of the target repo (write_repository); protect the default branch so the
+# token cannot push to it. Free plan: a personal token with write_repository, short-lived.
+nobetci-kb:
+  stage: nobetci
+  image: mcr.microsoft.com/playwright:v<PLAYWRIGHT_VERSION>-noble
+  tags: [<runner-tag>]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "trigger" && $NOBETCI_EVENT == "merge" && $NOBETCI_PROJECT
+  resource_group: nobetci-kb-$NOBETCI_PROJECT    # one refresh per project at a time
+  timeout: 1h
+  variables:
+    GIT_DEPTH: 0
+    KB_BRANCH: nobetci/kb-refresh
+  script:
+    - rm -rf "$TARGET_DIR" ../nobetci-tools
+    - git clone --quiet "https://oauth2:${TARGET_KB_PUSH_TOKEN}@${CI_SERVER_HOST}/${TARGET_REPO}.git" "$TARGET_DIR"
+    - git clone --quiet --depth 1 --branch "v<NOBETCI_VERSION>" https://github.com/ozkanberkee/nobetci.git ../nobetci-tools
+    - TARGET_DIR="$TARGET_DIR" PROJECT="$NOBETCI_PROJECT" HUB_DIR=. NOBETCI_TOOLS=../nobetci-tools PLATFORM=gitlab
+      CLAUDE_CODE_VERSION=<CLAUDE_CODE_VERSION> NOBETCI_VERSION=<NOBETCI_VERSION> bash ../nobetci-tools/_shared/tools/kb-refresh.sh
+  artifacts:
+    when: always
+    paths: [kb-drift.json, kb-summary.md, nobetci-kb-output.json]
+    expire_in: 14 days
+
 # Keep the hub's other jobs (lint, nightly regression) out of trigger pipelines:
 #   rules: [{ if: $CI_PIPELINE_SOURCE == "trigger", when: never }, …]
 
@@ -140,6 +169,13 @@ nobetci:
 #   rules:
 #     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DRAFT != "true" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /[A-Z][A-Z0-9]+-[0-9]+/
 #   variables: { EVENT: commit, BRANCH: $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME }
+#
+# nobetci-merge:                       # push to the default branch (a merged MR) → knowledge base drift check
+#   extends: .nobetci-event
+#   rules:
+#     - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+#   variables: { EVENT: merge, BRANCH: $CI_DEFAULT_BRANCH }
+#   (TICKET is empty for merge; the refresh MR's own merge triggers it again and ends at "current" without Claude.)
 #
 # nobetci-deploy:                      # AFTER the deploy job to the test env
 #   extends: .nobetci-event

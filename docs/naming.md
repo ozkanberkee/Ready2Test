@@ -91,7 +91,7 @@ Decision: `zaman` · `kural` · `karar` · `secim` · `gerekce` · `veren` · `k
 | `known-bugs` items { `anahtar` · `baslik` · `kapsam` · `belirti` · `kanit` } | { `key` · `title` · `scope` · `symptom` · `evidence` } |
 | `@kb:` transition key `yasak:` | `illegal:` |
 | tags `@gorsel` · `@performans` | `@visual` · `@performance` |
-| `knowledge/.meta.json` `kaynakCommit` · `kaynakDal` · `uretildi` · `kapsam` | `sourceCommit` · `sourceBranch` · `generated` · `scope` |
+| `knowledge/.meta.json` `kaynakCommit` · `kaynakDal` · `uretildi` · `kapsam` · `domainler` · `domainIdKurali` · `kirliCalismaAgaci`; values `tam` · `kismi:` | `sourceCommit` · `sourceBranch` · `generated` · `scope` · `domains` · `domainIdRule` · `dirtyWorkTree`; `full` · `partial:` |
 | support `gorselKarsilastir` · `sureOlc` · `sayfaYuklemeSuresi` · `erisilebilirlikDenetle` | `compareScreenshot` · `measureDuration` · `pageLoadTime` · `checkAccessibility` |
 | env `GORSEL_IZINLI_PIKSEL` · `PERF_TEKRAR` · `A11Y_ESIK` | `VISUAL_MAX_DIFF_PIXELS` · `PERF_REPEAT` · `A11Y_THRESHOLD` |
 | scripts `test:gorsel` · `test:performans` · `schemas:kontrol`; `sweep -- --uygula` · `--yassiz` | `test:visual` · `test:performance` · `schemas:check`; `sweep -- --apply` · `--no-age` |

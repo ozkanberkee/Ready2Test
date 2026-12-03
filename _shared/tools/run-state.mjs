@@ -121,7 +121,7 @@ export function decide(dir, d) {
   const s = readState(dir);
   const missing = ['rule', 'decision', 'choice', 'rationale', 'by'].filter((k) => typeof d[k] !== 'string' || !d[k].trim());
   if (missing.length) throw new RunError(`decision fields missing: ${missing.join(', ')}`);
-  if (!/^R([1-9]|1[0-8])$/.test(d.rule)) throw new RunError(`rule must be R1–R18 (policy.md): ${d.rule}`);
+  if (!/^R([1-9]|1[0-9])$/.test(d.rule)) throw new RunError(`rule must be R1–R19 (policy.md): ${d.rule}`);
   if (!BY.test(d.by)) throw new RunError(`by: tool | orchestrator | human:<name> — ${d.by}`);
   if (d.evidence !== undefined && !(Array.isArray(d.evidence) && d.evidence.every((x) => typeof x === 'string'))) throw new RunError('evidence must be a list of strings');
   const line = { time: now(), run: s.run, state: s.state, ...d };

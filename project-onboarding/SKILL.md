@@ -15,6 +15,7 @@ easy RAG retrieval, easy MCP consumption.
 ```
 /project-onboarding                 # onboard the current directory (cwd)
 /project-onboarding <path>          # onboard a specific local repo path
+/project-onboarding <path> --refresh  # knowledge/ exists: refresh only what kb-drift reports as stale (5.6)
 ```
 
 Path verilmezse mevcut çalışma dizinini kullan — kullanıcıya path sorma. `/graphify`'ın kendisiyle
@@ -375,10 +376,28 @@ blok `AGENTS.md`'ye yazılır; yeni bir `CLAUDE.md` açılmaz. İkisi de bağım
 
 ### 5.5 Güncellik kaydı
 
-`knowledge/.meta.json` yazılır (yoksa oluşturulur, varsa güncellenir): bilgi tabanının üretildiği commit, dal, tarih,
-kapsam ve domain id kuralı. Biçim ve test skill'lerinin bunu nasıl kullandığı: `../_shared/kb-freshness.md`.
-Kısmi bir yenilemede yalnızca yenilenen domain'lerin commit'i güncellenir. `index.md` başlığındaki commit notu bu
-dosyayla aynı olur.
+`knowledge/.meta.json` yazılır (yoksa oluşturulur, varsa güncellenir): `sourceCommit`, `sourceBranch`, `generated`,
+`scope`, `domainIdRule` ve `domains` (domain başına commit). Biçim ve kullananlar: `../_shared/kb-freshness.md`.
+Kısmi bir yenilemede `domains` içinde yalnızca yenilenen domain'lerin commit'i güncellenir; `sourceCommit` HEAD olur.
+Dosya eski anahtarlarla (`kaynakCommit`, `domainler` …) yazılmışsa yeni anahtarlara çevrilerek yazılır. `index.md`
+başlığındaki commit notu bu dosyayla aynı olur.
+
+### 5.6 Yenileme (`knowledge/` zaten var)
+
+Yenileme tüm repoyu yeniden analiz etmez; neyin bayatladığını ölçerek başlar:
+
+1. `node <skills>/_shared/tools/kb-drift.mjs <repo> [--hub <hub> --project <ad>] --json <scratch>/kb-drift.json`
+   (`../_shared/kb-freshness.md` → "Ölçüm aracı").
+2. Kapsam: `stale` kapsamlar + `unmapped` dosyalar (yeni modül → yeni domain ya da mevcut domain'e ek). `check`
+   kapsamların yalnızca `shared` dosyalarındaki değişiklik okunur; kapsamı etkilemiyorsa dokunulmaz.
+3. Değişikliğin kendisi `git diff <domain commit'i>..HEAD -- <dosyalar>` ile okunur. `hints` varsa (birleşmiş koşular)
+   her koşunun son planındaki "Stale referanslar" bölümü ve `kb-stale` geri bildirimleri okunur: bunlar dal
+   birleşince bilgi tabanında neyin değişeceğini zaten listeler. İpucu doğrulanmadan yazılmaz; kaynak her zaman koddur.
+4. Hub'daki kırmızılar bir çelişkiyi canlıda gösteriyorsa ("Kesinlik" kural 4) çelişkinin altına "canlıda doğrulandı
+   (<hub> <senaryo>, <tarih>)" eklenir.
+5. Adım 4'ün kuralları aynen geçerlidir: madde başlıkları yeniden adlandırılmaz, anlamı değişen madde için yeni başlık
+   açılır, kapanan çelişki silinmez, "kapandı (<commit>)" diye işaretlenir (index'teki numaralar hub yorumlarında atıftır).
+6. Sonda `kb-drift.mjs` yeniden çalıştırılır: yenilenen kapsamlar `current` olmalıdır.
 
 ### 6. Yazmadan önce onay
 
@@ -391,6 +410,13 @@ ve özetler koşu klasöründe `kb-plan-v<N>.md`'ye yazılır, sonuç `awaiting-
 `node <skills>/_shared/tools/run-state.mjs check-approval <koşu dizini> --subject <approved_plan> --stage kb-refresh` geçmelidir
 (geçmezse `failed`); sonra yalnızca listedeki dosyalar yazılır. Sonuç `done`, `summary`'de yeni `sourceCommit` ve
 yenilenen domain'ler. Git işlemi yapılmaz kuralı aynen geçerlidir.
+
+**Başsız yenileme** (yalnızca CI birleşme işi çağırır: `--headless --refresh --drift <kb-drift.json> --summary <dosya>`;
+`../_shared/kb-freshness.md` → "Birleşmede yenileme"): 5.6 uygulanır, Adım 6'daki soru sorulmaz ve dosyalar yazılır,
+çünkü onay, işin hedef repoda açtığı yenileme MR'ının birleştirilmesidir. Kapsam `kb-drift.json`'daki `stale`
+kapsamlar ve `unmapped` dosyalarla sınırlıdır; dışına çıkılmaz. `--summary` dosyasına (hedef reponun dışında) MR
+açıklaması yazılır: yenilenen kapsamlar, eklenen / değişen madde başlıkları, yeni ve kapanan çelişkiler, okunan
+ipuçları, doğrulanamayan noktalar. Güvenlik içeriği kuralı (Adım 3) aynen geçerlidir. Git işlemini iş yapar, skill yapmaz.
 
 ## Final goal
 
