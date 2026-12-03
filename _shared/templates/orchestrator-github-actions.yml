@@ -70,8 +70,10 @@ jobs:
       - name: Orchestrator
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          INCLUDE_TICKETS: ${{ env.RUN }}   # ticket filter for test runs (playwright.config grep)
+          ONLY_TICKETS: ${{ env.RUN }}
         run: |
-          claude -p "/nobetci:orchestrator --event $EVENT --headless $RUN branch: $BRANCH (project: $PROJECT). Write replies, plans and reports in Turkish; code, Gherkin and file names in English." \
+          claude -p "/nobetci:orchestrator --event $EVENT --headless $RUN branch: $BRANCH (project: $PROJECT). Write replies, plans and reports in Turkish; code, Gherkin and file names in English. The job environment already sets INCLUDE_TICKETS and ONLY_TICKETS to the ticket: run tests as 'npm --prefix <test_dir> test', never with an env or VAR= prefix." \
             --permission-mode acceptEdits --add-dir "$TARGET_DIR" \
             --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Skill" "Agent" \
               "Bash(node *)" "Bash(npm *)" "Bash(npx *)" "Bash(python *)" "Bash(python3 *)" \

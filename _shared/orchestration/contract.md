@@ -147,5 +147,7 @@ Bir skill'e görev dosyası verildiyse skill **işçi modundadır**:
 7. **Başsız modda komut biçimi** (görevde `input.headless: true` ya da orkestratör istemi öyle diyorsa): CI izin
    listesi her komutu ayrı denetler. Her komut tek başına: `;` / `&&` / `|` zinciri, `$(…)`, değişken ataması, `cd`
    yok. Hedef repoda git `git -C <local_path> …`; dosya okumak ve listelemek için `Read` / `Glob` / `Grep` (kabukta
-   `cat`, `ls`, `find` değil); eklenti dosyalarını okumak için de `Read`. Reddedilen komutu başka biçimde zorlamaz,
+   `cat`, `ls`, `find` değil); eklenti dosyalarını okumak için de `Read`. Testler `npm --prefix <test_dir> test` ile,
+   öneksiz koşulur: ticket filtresi (`INCLUDE_TICKETS`, `ONLY_TICKETS`) ve ortam değişkenleri CI işinin ortamında hazırdır
+   (`env …` ya da `VAR=…` öneki izin listesinde yoktur). Reddedilen komutu başka biçimde zorlamaz,
    `feedback`'e (`missing-precondition`) yazar.
