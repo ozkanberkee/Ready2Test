@@ -44,6 +44,7 @@ alindi → hazirlik → plan → onay-bekliyor → uygulama → triyaj → rapor
          bekliyor                                ↓          ├→ plan (test-heal onarım planı · yeniden plan)
                                            insan-karari ←───┘
 Her durumdan → durduruldu → hazirlik | kapandi
+kapandi → hazirlik   (yeniden açılış: dal, koşunun son dal_commit'inden ilerledi)
 ```
 
 Geçiş tablosu `kosu-durumu.mjs` → `GECISLER`. Araç geçersiz geçişi reddeder.
@@ -128,6 +129,9 @@ sona yürür. Şablonlar: `../templates/orkestrator-gitlab-ci.yml`, `../template
 `plan_olayi` = `projects.yaml` → `orkestrasyon.plan_olayi`; yoksa `gorev_kaynagi: jira` ise `jira`, değilse `mr`.
 Jira modunda plan, geliştirici "bitti" dedikten sonra bir kez yapılır; ara push'lar insanı onaya çağırmaz.
 Koşu `bekliyor` durumundaysa (K3: dal/MR henüz yok, ya da ortam hazır değil) her olay koşuyu hazırlıktan sürdürür.
+Koşu `kapandi` iken `commit` / `deploy` olayı gelirse: dal ucu koşunun son `dal_commit`'iyle aynıysa kayıt yok, çıkış.
+Farklıysa (ör. bug düzeltmesi push edildi) koşu `hazirlik`'e yeniden açılır (`--neden "yeniden açılış: <eski>→<yeni>"`)
+ve K18 ile sürer; geçmiş, kararlar ve bilinen hatalar korunur. Varsayılan dala birleşmiş dal için koşu açılmaz.
 
 **Koşu anahtarı ticket'tır.** Olay ticket anahtarıyla gelir (`NOBETCI_TICKET`); MR/deploy olaylarında anahtar dal
 adından çıkarılır (`[A-Z][A-Z0-9]+-[0-9]+`). Aynı ticket için aynı anda tek koşu çalışır (`resource_group`).

@@ -45,7 +45,7 @@ export const GECISLER = {
   rapor: ['yayin-onayi', 'kapandi'],
   'yayin-onayi': ['kapandi'],
   durduruldu: ['hazirlik', 'kapandi'],
-  kapandi: [],
+  kapandi: ['hazirlik'], // yeniden açılış: kapalı koşuya dal ilerledikten sonra olay geldi (politika → Tetikleyiciler)
 };
 export const VARSAYILAN_BUTCE = { sure_dk: 60, token: 300000, isci_cagrisi: 10 };
 export const VARSAYILAN_LIMITLER = { yeniden_plan: 2, ortam_kontrol: 4, on_kontrol_tekrar: 1, duzeltme_turu: 3 };
@@ -103,9 +103,11 @@ export function kosuAc(hub, kosu, { proje, girdi = {}, butce = {} } = {}) {
 
 export function gecis(dir, yeni, { neden } = {}) {
   const d = durumOku(dir);
-  const izinli = d.durum === 'kapandi' ? [] : [...GECISLER[d.durum], ...(d.durum !== 'durduruldu' ? ['durduruldu'] : [])];
+  // Kapalı koşu yalnızca yeniden açılır (kapandi → hazirlik, gerekçeyle); durdurulamaz.
+  const izinli = d.durum === 'kapandi' ? GECISLER.kapandi : [...GECISLER[d.durum], ...(d.durum !== 'durduruldu' ? ['durduruldu'] : [])];
   if (!(yeni in GECISLER)) throw new KosuHatasi(`bilinmeyen durum: ${yeni} (${Object.keys(GECISLER).join(', ')})`);
-  if (!izinli.includes(yeni)) throw new KosuHatasi(`geçersiz geçiş: ${d.durum} → ${yeni} (izinli: ${izinli.join(', ') || 'yok, koşu kapandı'})`);
+  if (!izinli.includes(yeni)) throw new KosuHatasi(`geçersiz geçiş: ${d.durum} → ${yeni} (izinli: ${izinli.join(', ')}${d.durum === 'kapandi' ? '; koşu kapandı, yalnızca yeniden açılır' : ''})`);
+  if (d.durum === 'kapandi' && !neden) throw new KosuHatasi('kapalı koşu yeniden açılırken --neden gerekli (ör. "yeniden açılış: 57ca3bf→a1b2c3d")');
   d.gecmis.push({ zaman: simdi(), onceki: d.durum, yeni, ...(neden ? { neden } : {}) });
   d.durum = yeni;
   durumYaz(dir, d);

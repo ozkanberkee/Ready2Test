@@ -188,6 +188,12 @@ Oturumda insan yoktur. politika.md → "Tetikleyiciler ve başsız çalışma" b
   - Sonraki olay: <ör. onaydan sonra deploy olayı uygula görevini başlatır>
   ```
   Bekleme kararını kaydet ve çık. Koşu durumu (`onay-bekliyor`, `insan-karari`, `bekliyor`) olduğu gibi kalır.
+- Kapalı koşuya `commit` / `deploy` gelirse politika.md → "Tetikleyiciler"deki yeniden açılış kuralı uygulanır.
+- **Komut biçimi (izin listesi):** CI işi yalnızca listelenmiş komut öneklerine izin verir ve zincirin her parçası ayrı
+  denetlenir. Bu yüzden başsız modda her komut tek başına çalıştırılır: `;` / `&&` / `|` zinciri, değişken ataması
+  (`KD=…`), `$(…)`, `cd` kullanılmaz. Kayıt aracı tam yoluyla çağrılır (`node <skills>/_shared/tools/kosu-durumu.mjs …`);
+  hedef repoda git `git -C <local_path> <fetch|diff|log|show|rev-parse|branch|merge-base|rev-list|ls-remote|remote> …`
+  biçimindedir. Bir komut reddedilirse aynı işi başka biçimde zorlamazsın: `bekleyen.md`'ye reddedilen komutu yaz ve çık.
 - Commit ve push CI işinin işidir (şablonlar); orkestratör git'e dokunmaz.
 
 ## Notlar

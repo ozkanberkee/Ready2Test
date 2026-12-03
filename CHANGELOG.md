@@ -13,6 +13,20 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
 
+## 0.25.0 — 2026-12-03
+
+Başsız mod ilk kez gerçekten çalıştırıldı (yerel `claude -p`, Claude Code 2.1.334).
+
+- Doğrulandı: `/nobetci:orkestrator` `claude -p` içinde açılır; olaysız `durum` 3 turda, ticket'ı olmayan `plan`
+  olayı (`bekleyen.md` yazıp çıkış) 21 turda ve ~0,6 $ ile tamamlandı.
+- Bulgu: skill'ler hem install.sh ile hem eklenti olarak aynı klasörden kuruluysa eklenti adı görünmez (model
+  `orkestrator`'e düşer). CI'da install.sh yoktur; yerel denemede eklentiyi ayrı bir kopyadan kur.
+- İzin listesi: ilk denemede 7 komut reddedildi (zincir, `KD=…` ataması, `cd`, `git -C`). orkestrator → "Başsız
+  çalışma": komutlar tek tek, araç tam yoluyla, hedef repo git'i `git -C <dizin>` ile; reddedilen komut zorlanmaz,
+  `bekleyen.md`'ye yazılır. Şablonlara `Bash(git -C *)`, `Bash(git remote *)`. İkinci denemede ret yok.
+- Kapalı koşuya `commit` / `deploy` gelirse: dal ucu son `dal_commit`'ten ilerlediyse koşu `hazirlik`'e yeniden açılır
+  (ör. bug düzeltmesi push edildi), aynıysa çıkış. `kosu-durumu.mjs`: `kapandi → hazirlik` yalnızca `--neden` ile.
+
 ## 0.24.0 — 2026-12-03
 
 Ticket bazlı koşu filtresi ve dal koşusu değişkenleri (QA-101 koşusundan).

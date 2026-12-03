@@ -50,6 +50,10 @@ test('durum makinesi geçersiz geçişi reddeder; her durumdan durdurulabilir; k
   gecis(dir, 'kapandi');
   hataKodu(() => gecis(dir, 'durduruldu'), 1, /kapandı/);
   assert.equal(durumOku(dir).gecmis.length, 3);
+  // Yeniden açılış: yalnızca hazırlığa ve gerekçeyle.
+  hataKodu(() => gecis(dir, 'hazirlik'), 1, /--neden/);
+  gecis(dir, 'hazirlik', { neden: 'yeniden açılış: 57ca3bf→a1b2c3d' });
+  assert.equal(durumOku(dir).durum, 'hazirlik');
 });
 
 test('karar kural kimliği, gerekçe ve veren ister', () => {

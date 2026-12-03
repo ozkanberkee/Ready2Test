@@ -34,8 +34,10 @@
 #
 # projects.yaml: CI'da local_path hub'a göre göreli olmalıdır (ör. ../<hedef-repo>); iş hedef repoyu oraya klonlar.
 #
-# Doğrulanacak: plugin skill'inin `claude -p` içinde `/nobetci:orkestrator` olarak açıldığı ilk koşuda kontrol edilir
-# (belgelerde yazılı değil). Açılmazsa prompt'u "orkestrator skill'ini çalıştır: …" biçimine çevir.
+# Doğrulandı (0.25.0, Claude Code 2.1.334): `/nobetci:orkestrator` `claude -p` içinde açılır. Aynı makinede skill'ler
+# install.sh ile de kuruluysa ve aynı klasörü gösteriyorsa eklenti adı (`nobetci:`) görünmez; CI'da bu durum yoktur.
+# `Bash(git -C *)` geniş bir izindir: hedef repo salt okunur token'la klonlandığı ve hub'a push yalnızca after_script'te
+# NOBETCI_PUSH_TOKEN ile yapıldığı için orkestratörün push denemesi kimlik bilgisi bulamaz.
 
 variables:
   NOBETCI_OLAY: ""
@@ -82,7 +84,8 @@ nobetci:
         --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Skill" "Agent" \
           "Bash(node *)" "Bash(npm *)" "Bash(npx *)" "Bash(python *)" \
           "Bash(git fetch *)" "Bash(git diff *)" "Bash(git log *)" "Bash(git show *)" "Bash(git rev-parse *)" \
-          "Bash(git branch *)" "Bash(git merge-base *)" "Bash(git rev-list *)" "Bash(git worktree *)" "Bash(git ls-remote *)" \
+          "Bash(git branch *)" "Bash(git merge-base *)" "Bash(git rev-list *)" "Bash(git worktree *)" \
+          "Bash(git -C *)" "Bash(git remote *)" "Bash(git ls-remote *)" \
           "Bash(curl *)" "Bash(ls *)" "Bash(cat *)" "Bash(mkdir *)" \
         --max-turns 400 --output-format json > nobetci-cikti.json
   after_script:

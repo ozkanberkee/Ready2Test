@@ -75,6 +75,7 @@ jobs:
               "Bash(node *)" "Bash(npm *)" "Bash(npx *)" "Bash(python *)" \
               "Bash(git fetch *)" "Bash(git diff *)" "Bash(git log *)" "Bash(git show *)" "Bash(git rev-parse *)" \
               "Bash(git branch *)" "Bash(git merge-base *)" "Bash(git rev-list *)" "Bash(git worktree *)" \
+          "Bash(git -C *)" "Bash(git remote *)" \
               "Bash(curl *)" "Bash(ls *)" "Bash(cat *)" "Bash(mkdir *)" \
             --max-turns 400 --output-format json > nobetci-cikti.json
       - name: Koşuyu kaydet
