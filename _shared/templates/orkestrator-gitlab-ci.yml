@@ -22,6 +22,11 @@
 #                                (`claude setup-token`, abonelikle; ikisi birden tanımlıysa API anahtarı kullanılır).
 #   NOBETCI_PUSH_TOKEN           Hub'a yazan project access token (write_repository). Yalnızca bu hub.
 #   HEDEF_REPO_TOKEN             Hedef repoyu OKUYAN token (read_repository). Yazma yetkisi verilmez.
+#                                GitLab.com ücretsiz planında project access token yoktur: hedef repo hub'ın CI iş
+#                                token'ıyla klonlanır — HEDEF_REPO_KULLANICI: gitlab-ci-token, HEDEF_REPO_TOKEN:
+#                                $CI_JOB_TOKEN; hedef proje → Settings → CI/CD → Job token permissions → hub eklenir.
+#                                İş token'ı yalnızca okur. NOBETCI_PUSH_TOKEN için ücretsiz planda kişisel token
+#                                (yalnızca write_repository, kısa süreli) kullanılır.
 #   tests/.env.example'daki değişkenler (test kullanıcıları, DB adresi) — mevcut hub CI'ıyla aynı.
 #
 # Runner: varsayılan kurulum iç ağdır — iş, test ortamına ve GitLab'a erişen self-hosted runner'da koşar (`tags`).
@@ -46,6 +51,7 @@ variables:
   NOBETCI_PROJE: ""
   HEDEF_REPO: "<grup>/<hedef-repo>"            # gitlab.<şirket>/<grup>/<hedef-repo>
   HEDEF_DIZIN: "../<hedef-repo>"               # projects.yaml → local_path ile aynı
+  HEDEF_REPO_KULLANICI: "oauth2"               # CI iş token'ıyla: gitlab-ci-token
 
 nobetci:
   stage: nobetci
@@ -71,7 +77,7 @@ nobetci:
         fi
         git switch -q -c "nobetci/$KOSU"
       fi
-    - git clone --quiet "https://oauth2:${HEDEF_REPO_TOKEN}@${CI_SERVER_HOST}/${HEDEF_REPO}.git" "$HEDEF_DIZIN"
+    - git clone --quiet "https://${HEDEF_REPO_KULLANICI}:${HEDEF_REPO_TOKEN}@${CI_SERVER_HOST}/${HEDEF_REPO}.git" "$HEDEF_DIZIN"
     - npm install -g @anthropic-ai/claude-code@<CLAUDE_CODE_VERSION>
     - claude plugin marketplace add "ozkanberkee/nobetci#v<NOBETCI_VERSION>"
     - claude plugin install nobetci@nobetci -y

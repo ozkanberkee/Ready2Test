@@ -13,6 +13,12 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/surum.test.mjs` denetler).
 
+## 0.25.1 — 2026-12-03
+
+- `orkestrator-gitlab-ci.yml`: GitLab.com ücretsiz planında project access token olmadığı için hedef repo hub'ın CI
+  iş token'ıyla salt okunur klonlanabilir (`HEDEF_REPO_KULLANICI: gitlab-ci-token`, `HEDEF_REPO_TOKEN: $CI_JOB_TOKEN`,
+  hedef projede job token izin listesine hub eklenir).
+
 ## 0.25.0 — 2026-12-03
 
 Başsız mod ilk kez gerçekten çalıştırıldı (yerel `claude -p`, Claude Code 2.1.334).
