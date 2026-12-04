@@ -10,7 +10,7 @@ import { selectorClass, locatorProfile } from '../locator-profile.mjs';
 
 const TOOL = join(dirname(fileURLToPath(import.meta.url)), '..', 'hub-check.mjs');
 
-function buildHub(feature, step, cfg = '', knownBugs = null, language = 'en') {
+function buildHub(feature, step, cfg = '', knownBugs = null, language = 'en', files = {}) {
   const hub = mkdtempSync(join(tmpdir(), 'hub-'));
   const td = join(hub, 'tests', 'x');
   mkdirSync(join(td, 'features'), { recursive: true });
@@ -24,6 +24,7 @@ function buildHub(feature, step, cfg = '', knownBugs = null, language = 'en') {
   writeFileSync(join(td, 'steps', 'a.steps.ts'), step);
   writeFileSync(join(td, 'playwright.config.ts'), cfg);
   if (knownBugs) writeFileSync(join(td, 'known-bugs.json'), JSON.stringify(knownBugs));
+  for (const [rel, text] of Object.entries(files)) { mkdirSync(dirname(join(hub, rel)), { recursive: true }); writeFileSync(join(hub, rel), text); }
   const out = join(hub, 'report.json');
   try { execFileSync(process.execPath, [TOOL, hub, '--json', out], { stdio: 'pipe' }); } catch { /* error finding → exit 1 */ }
   return JSON.parse(readFileSync(out, 'utf8')).findings.map((f) => JSON.stringify(f)).join('\n');
@@ -47,6 +48,20 @@ test('Scenario Outline + Examples: a step coming from the table counts as used',
   );
   assert.doesNotMatch(report, /Step not used/);
   assert.doesNotMatch(report, /Required tag missing/);
+});
+
+test('CI: doctor and sweep are found in a file the .gitlab-ci.yml includes (orchestrator job)', () => {
+  const F = 'Feature: F\n\n  @domain:x @layer:api @risk:low\n  Scenario: S\n    Given a product exists\n    Then the product is visible\n';
+  const root = 'stages: [nobetci]\ninclude:\n  - local: .gitlab/nobetci.yml\n';
+  const bare = buildHub(F, STEP, '', null, 'en', { '.gitlab-ci.yml': root, '.gitlab/nobetci.yml': 'nobetci:\n  script: [claude -p x]\n' });
+  assert.match(bare, /does not run the preflight \(doctor\)/);
+  assert.match(bare, /does not run the sweep/);
+  const full = buildHub(F, STEP, '', null, 'en', {
+    '.gitlab-ci.yml': root,
+    '.gitlab/nobetci.yml': 'nobetci:\n  script:\n    - (cd "$TEST_DIR" && npm run -s doctor)\n  after_script:\n    - (cd "$TEST_DIR" && npm run -s sweep) || true\n',
+  });
+  assert.doesNotMatch(full, /does not run the preflight/);
+  assert.doesNotMatch(full, /does not run the sweep/);
 });
 
 test('the reason for workers: 1 may be a comment at the start of the project block', () => {

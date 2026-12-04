@@ -392,16 +392,22 @@ for (const p of projects) {
 // ---------- CI definition (hub level) ----------
 {
   const wfRoot = join(hub, '.github', 'workflows');
+  // GitLab: .gitlab-ci.yml and the files it includes with `local:` (the orchestrator job lives in .gitlab/nobetci.yml).
+  const gitlabRoot = existsSync(join(hub, '.gitlab-ci.yml')) ? ['.gitlab-ci.yml'] : [];
+  const gitlabIncludes = gitlabRoot.length
+    ? [...read(join(hub, '.gitlab-ci.yml')).matchAll(/local:\s*['"]?\/?([^'"\s},\]]+)/g)].map((m) => m[1]).filter((f) => existsSync(join(hub, f)))
+    : [];
   const ciFiles = [
-    ...(existsSync(join(hub, '.gitlab-ci.yml')) ? ['.gitlab-ci.yml'] : []),
+    ...gitlabRoot,
+    ...gitlabIncludes,
     ...(existsSync(wfRoot) ? readdirSync(wfRoot).filter((d) => /\.ya?ml$/.test(d)).map((d) => `.github/workflows/${d}`) : []),
   ];
   if (!ciFiles.length) {
     finding('info', 'scaffold-bootstrap: CI/CD', 'No CI definition (runs locally only)', '.', 'templates/gitlab-ci.yml or templates/github-actions.yml');
   } else {
     const ci = ciFiles.map((d) => read(join(hub, d))).join('\n');
-    if (!/npm run doctor/.test(ci)) finding('warning', 'test-standards §7.2', 'CI does not run the preflight (doctor) before the tests', ciFiles.join(', '), 'Add the doctor job from the template');
-    if (!/npm run sweep/.test(ci)) finding('warning', 'test-standards §7 rule 9', 'CI does not run the sweep (dry) after the tests', ciFiles.join(', '), 'Add the sweep job from the template');
+    if (!/npm run (-s )?doctor\b/.test(ci)) finding('warning', 'test-standards §7.2', 'CI does not run the preflight (doctor) before the tests', ciFiles.join(', '), 'Add the doctor job from the template');
+    if (!/npm run (-s )?sweep\b/.test(ci)) finding('warning', 'test-standards §7 rule 9', 'CI does not run the sweep (dry) after the tests', ciFiles.join(', '), 'Add the sweep job from the template');
   }
 }
 

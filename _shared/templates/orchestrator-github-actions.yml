@@ -37,6 +37,7 @@ env:
   PROJECT: ${{ github.event.client_payload.project || inputs.project }}
   TARGET_REPO: "<org>/<target-repo>"
   TARGET_DIR: "../<target-repo>"
+  TEST_DIR: "tests/<project>"   # projects.yaml → test_dir (doctor and sweep run here)
   # <ENV_MAP> — the same mapping as in qa-hub.yml
 
 concurrency:
@@ -69,6 +70,14 @@ jobs:
           claude plugin marketplace add "ozkanberkee/nobetci#v<NOBETCI_VERSION>"
           claude plugin install nobetci@nobetci -y
           for d in tests/*/; do [ -f "$d/package.json" ] && (cd "$d" && npm ci --no-audit --no-fund); done
+      # Deploy runs tests: check the environment first (test-standards §7.2). Not ready → the job ends before Claude
+      # starts; reports/preflight.json says what is missing (names only).
+      - name: Environment pre-check (doctor)
+        id: doctor
+        if: ${{ env.EVENT == 'deploy' }}
+        working-directory: ${{ env.TEST_DIR }}
+        run: |
+          npm run -s doctor || { echo "Environment not ready: the orchestrator did not start."; exit 1; }
       - name: Orchestrator
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -84,6 +93,11 @@ jobs:
               "Bash(git -C *)" "Bash(git remote *)" \
               "Bash(curl *)" "Bash(ls *)" "Bash(cat *)" "Bash(mkdir *)" \
             --max-turns 400 --output-format json > nobetci-output.json
+      # Leftover data after a test run: list only (test-standards §7 rule 9) → reports/sweep.json.
+      - name: Leftover data (sweep, dry)
+        if: ${{ always() && steps.doctor.outcome == 'success' }}   # deploy only, and only if the environment was ready
+        working-directory: ${{ env.TEST_DIR }}
+        run: npm run -s sweep || true
       - name: Save the run
         if: always()
         run: |

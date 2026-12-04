@@ -44,7 +44,7 @@ Aracın kontrolleri (kural referanslarıyla birlikte raporlar; aynı bulguyu tek
 | Step'te URL, `page.goto`, servis örnekleme; `waitForTimeout`, `test.only`, XPath | §4.13, §5.2–5.4, §12 |
 | `@blocked` sebepsiz; `@quarantine` süresi (hub git deposuysa `git blame` ile) | test-board, §11 |
 | Preflight, sweep, ESLint step kuralları, `BRANCH_ONLY_TICKETS`, `workers: 1` gerekçesi, `.gitignore` | §7.2, §7 kural 9, §12, scaffold-bootstrap |
-| CI tanımı (GitLab / GitHub Actions) var mı; varsa doctor ve sweep adımları | §7.2, §7 kural 9, scaffold-bootstrap |
+| CI tanımı (GitLab / GitHub Actions) var mı; varsa doctor ve sweep adımları (`.gitlab-ci.yml`'in `include: local:` ile aldığı dosyalar, ör. orkestratör işi `.gitlab/nobetci.yml`, dahil) | §7.2, §7 kural 9, scaffold-bootstrap |
 
 ### 3. Yargı gerektiren kontroller (sen yaparsın)
 
