@@ -13,6 +13,17 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/version.test.mjs` denetler).
 
+## 0.29.1 — 2026-12-04
+
+- `test-standards.md` §7.2 kural 1 ve `scaffold-bootstrap.md`: `playwright.config.ts` (ve içe aktardığı modüller)
+  eksik değişkende hata fırlatmaz; `baseURL` değer yoksa `undefined` olur, eksikliği ön kontrol raporlar. qa-sandbox
+  CI doğrulamasında (0.29.0 doctor adımı, `TEST_ENV_BASE_URL` tanımsız) yapılandırma ön kontrolden önce çöktü: iş doğru
+  yerde durdu ama log'da "eksik değişkenler" raporu yerine yığın izi vardı ve `reports/preflight.json` yazılmadı.
+
+**Hub'a etkisi:** `playwright.config.ts` `baseURL`'i zorunlu-okuyucuyla (`required(...)`, hata fırlatan getter) alıyorsa
+hata fırlatmayan bir okuyucuya geçer (ör. `env.ts`'e `get BASE_URL_UNCHECKED() { return process.env.TEST_ENV_BASE_URL || undefined; }`).
+Kontrol: değişkeni kaldırıp `npm run doctor` → "Required variables: missing: …" görülmeli.
+
 ## 0.29.0 — 2026-12-04
 
 Orkestratör işi artık ortam hazır değilken Claude'u başlatmıyor ve testlerden geride kalan veriyi listeliyor. Önceden

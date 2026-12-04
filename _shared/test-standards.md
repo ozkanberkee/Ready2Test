@@ -931,6 +931,10 @@ Suite, elle hazırlık yapılmadan herhangi bir makinede ya da CI'da tek komutla
    (ör. sipariş verilebilir ürün: onaylı, aktif, yeterli stok). Biri başarısızsa **testler koşulmaz**; çıktı
    hangi kontrolün neden başarısız olduğunu ve nasıl düzeltileceğini söyler. Ortam sorunu asla onlarca kırmızı
    test olarak raporlanmaz. Tek başına çalıştırma: `npm run doctor`.
+   Ön kontrolden önce yüklenen dosyalar (`playwright.config.ts`, onun içe aktardığı modüller) eksik değişkende **hata
+   fırlatmaz**: yapılandırma, değer yoksa `undefined` dönen bir okuyucu kullanır (ör. `env.ts` → `BASE_URL_UNCHECKED`).
+   Aksi halde yapılandırma ön kontrolden önce çöker; çıktıda "eksik değişkenler: …" raporu yerine yığın izi görülür ve
+   `reports/preflight.json` yazılmaz. CI'da en sık kurulum hatası eksik değişken olduğu için bu kural zorunludur.
 2. **Elle girilen veri kimlikleri en aza indirilir.** `.env`'e yalnızca keşfedilemeyen kök veri yazılır
    (ör. tek bir tedarikçi ürün numarası). Ondan türetilebilenler (platformdaki iç kimlik, bağlı liste) ve sorguyla
    bulunabilenler (koşula uyan, senaryo sonunda geri yüklenen kayıtlar) ön kontrolde keşfedilip `process.env`'e
