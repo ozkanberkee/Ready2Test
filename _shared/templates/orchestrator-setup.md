@@ -4,7 +4,7 @@ Varsayılan kurulum: test ortamı, GitLab ve Jira müşterinin iç ağında; Nö
 olayla başlayan bir CI işi olarak çalışır. Ayrı ve sürekli açık bir Nöbetçi sunucusu yoktur.
 Şablonlar: `orchestrator-gitlab-ci.yml` (hub işi + hedef repo tetik blokları), `orchestrator-jira-automation.md`.
 
-Kurulumdan önce dört madde müşteriyle netleşir; herhangi biri "hayır" ise kurulum o madde çözülene kadar bekler.
+Kurulumdan önce beş madde müşteriyle netleşir; herhangi biri "hayır" ise kurulum o madde çözülene kadar bekler.
 
 ## 1. Claude'a çıkış izni
 
@@ -43,8 +43,32 @@ görüntüleri. Test verisi kişisel veri içermemelidir (test-standards §7: se
   `concurrent` buna göre.
 - Etiket (`tags`) şablondaki `<runner-tag>` ile aynı; runner yalnızca hub projesine atanır (protected).
 - Gizli değerler hub'ın CI/CD değişkenlerinde (Masked + Protected): `ANTHROPIC_API_KEY` (ya da bulut kimliği),
-  `NOBETCI_PUSH_TOKEN` (yalnızca hub'a yazma), `TARGET_REPO_TOKEN` (hedef repoyu yalnızca okuma), test kullanıcıları.
+  `NOBETCI_PUSH_TOKEN` (yalnızca hub'a yazma), `TARGET_REPO_TOKEN` (hedef repoyu yalnızca okuma),
+  `TARGET_KB_PUSH_TOKEN` (yalnızca `nobetci-kb` işi kullanılacaksa; 5. madde), test kullanıcıları.
   Hedef projede yalnızca `NOBETCI_TRIGGER_TOKEN`.
+
+## 5. Korumalı varsayılan dal ve proje token'ları
+
+Nöbetçi'nin token'ları kişiye değil projeye bağlı olmalı ve yazabildiği yer dal kuralıyla sınırlanmalı. İkisi birlikte
+"Nöbetçi `main`'e hiçbir zaman yazamaz" güvencesini verir; bu güvence şablondaki komutlara değil GitLab ayarına dayanır.
+
+- **Varsayılan dal korumalı:** hedef repoda ve hub'da `main` (Settings → Repository → Protected branches) "Allowed to
+  push: No one", "Allowed to merge: Developers + Maintainers" (ekibin kuralı). Nöbetçi'nin her yazısı bir daldır
+  (`nobetci/<TICKET>` hub'da, `nobetci/kb-refresh` hedefte); `main`'e yalnızca insanın birleştirdiği MR ile girer.
+- **Proje erişim token'ları** (Settings → Access tokens), kişisel token değil: sahibi ayrılınca ya da hesabı
+  kapanınca CI durmaz, yetki tek projeyle sınırlı kalır. Rol: Developer (korumalı dala yazamaz). Kapsamlar:
+
+  | Değişken | Proje | Kapsam | Ne yapar |
+  |---|---|---|---|
+  | `TARGET_REPO_TOKEN` | hedef | `read_repository` | Kodu ve dalları okur (`nobetci` işi) |
+  | `TARGET_KB_PUSH_TOKEN` | hedef | `write_repository` | Yalnızca `nobetci/kb-refresh` dalını yazar, MR açar (`nobetci-kb` işi; isteğe bağlı) |
+  | `NOBETCI_PUSH_TOKEN` | hub | `write_repository` | Koşu dallarını (`nobetci/<TICKET>`) yazar |
+
+- **Süre:** token'lara bitiş tarihi verilir (en fazla bir yıl) ve yenileme tarihi müşterinin takvimine yazılır;
+  süresi dolan token işi "authentication failed" ile kırmızı bitirir.
+- GitLab.com ücretsiz planda proje token'ı yoktur. Orada `TARGET_REPO_TOKEN` yerine hub'ın CI job token'ı kullanılır
+  (`orchestrator-gitlab-ci.yml` başındaki not); yazma gereken token'lar kısa süreli kişisel token olur. Bu yalnızca
+  deneme kurulumları içindir; müşteri kurulumunda proje token'ı şarttır.
 
 ## Kurulum sonrası ilk doğrulama
 
@@ -52,3 +76,7 @@ görüntüleri. Test verisi kişisel veri içermemelidir (test-standards §7: se
    (Onay 1). `/nobetci:orchestrator`'ün `claude -p` içinde açıldığı burada görülür.
 2. Jira'da aynı ticket'ı "Ready for QA"ya al → Automation audit log'u ve hub pipeline'ı.
 3. Taslak olmayan bir MR'a push → koşusu olmayan ticket için iş Claude'u başlatmadan biter.
+4. Test ortamı kapalıyken `NOBETCI_EVENT=deploy` → iş doctor adımında "Environment not ready" ile kırmızı biter,
+   Claude başlamaz; artifact'te `reports/preflight.json` eksik olanı (yalnızca adlar) gösterir.
+5. Hedef repoda `main`'e bir birleşme → `nobetci-kb` işi. Bilgi tabanı güncelse Claude başlamadan biter; bayatsa
+   hedef repoda `nobetci/kb-refresh` MR'ı açılır. `main`'e doğrudan push denemesi korumalı dal kuralıyla reddedilir.

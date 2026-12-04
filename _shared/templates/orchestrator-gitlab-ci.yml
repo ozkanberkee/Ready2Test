@@ -54,6 +54,7 @@ variables:
   NOBETCI_PROJECT: ""
   TARGET_REPO: "<group>/<target-repo>"         # gitlab.<company>/<group>/<target-repo>
   TARGET_DIR: "../<target-repo>"               # same as projects.yaml → local_path
+  TEST_DIR: "tests/<project>"                  # same as projects.yaml → test_dir (doctor and sweep run here)
   TARGET_REPO_USER: "oauth2"                   # with the CI job token: gitlab-ci-token
 
 nobetci:
@@ -91,6 +92,12 @@ nobetci:
     - for d in tests/*/; do [ -f "$d/package.json" ] && (cd "$d" && npm ci --no-audit --no-fund); done
   script:
     - source nobetci.env; [ "${SKIP:-}" = 1 ] && exit 0
+    # Deploy runs tests: check the environment first (test-standards §7.2). Not ready → the job ends here, before Claude
+    # starts, and costs nothing; reports/preflight.json says what is missing (names only, never values).
+    - |
+      if [ "$NOBETCI_EVENT" = deploy ] && ! (cd "$TEST_DIR" && npm run -s doctor); then
+        echo "Environment not ready: the orchestrator did not start. See $TEST_DIR/reports/preflight.json."; exit 1
+      fi
     - echo "STARTED=1" >> nobetci.env
     # Ticket filter for the test runs (playwright.config grep): the worker runs npm --prefix <test_dir> test as is.
     - export INCLUDE_TICKETS="$NOBETCI_TICKET" ONLY_TICKETS="$NOBETCI_TICKET"
@@ -107,6 +114,8 @@ nobetci:
   after_script:
     # Keep the run state even if the job ends red; if Claude never started there is no state to write.
     - source nobetci.env; [ "${SKIP:-}" = 1 ] && exit 0; [ "${STARTED:-}" = 1 ] || exit 0
+    # Leftover data after a test run: list only (test-standards §7 rule 9) → reports/sweep.json; deleting is a human decision.
+    - '[ "$NOBETCI_EVENT" != deploy ] || (cd "$TEST_DIR" && npm run -s sweep) || true'
     - git add runs/ tests/ ':!tests/*/reports' ':!tests/*/test-results' ':!tests/*/playwright-report'
     - 'git diff --cached --quiet || git commit -q -m "nobetci $RUN · $NOBETCI_EVENT · $CI_PIPELINE_ID"'
     - git push -q "https://oauth2:${NOBETCI_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "HEAD:refs/heads/nobetci/$RUN"

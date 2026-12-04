@@ -13,6 +13,30 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/version.test.mjs` denetler).
 
+## 0.29.0 — 2026-12-04
+
+Orkestratör işi artık ortam hazır değilken Claude'u başlatmıyor ve testlerden geride kalan veriyi listeliyor. Önceden
+hub-audit CI'da doctor ve sweep adımı istiyordu ama orkestratör şablonunun kendisinde ikisi de yoktu: ortam kapalıyken
+gelen her `deploy` olayı Claude'u başlatıp boşuna token harcıyordu.
+
+- **Doctor** (`orchestrator-gitlab-ci.yml`, `orchestrator-github-actions.yml`): `deploy` olayında Claude adımından önce
+  `npm run doctor` (test-standards §7.2). Ortam hazır değilse iş "Environment not ready" ile kırmızı biter, Claude
+  başlamaz, maliyet yoktur; `reports/preflight.json` artifact'tedir. `plan` ve `commit` olayları test koşmadığı için
+  doctor çalıştırmaz.
+- **Sweep (yalnızca listeleme):** `deploy` olayında Claude'dan sonra `npm run sweep` → `reports/sweep.json`
+  (test-standards §7 kural 9). İşin sonucunu etkilemez; silme insan kararıdır.
+- Şablonlarda yeni değişken `TEST_DIR` (= `projects.yaml` → `test_dir`): doctor ve sweep bu klasörde koşar.
+- `hub-check.mjs`: CI denetimi `.gitlab-ci.yml`'in `include: local:` ile aldığı dosyaları da okur (orkestratör işi
+  `.gitlab/nobetci.yml`'de olduğu için önceden doctor/sweep her zaman "yok" görünüyordu) ve `npm run -s doctor`
+  biçimini tanır.
+- `orchestrator-setup.md`: yeni 5. madde "Korumalı varsayılan dal ve proje token'ları" (hangi token hangi kapsamla,
+  neden kişisel değil proje token'ı, süre) ve doctor ile `nobetci-kb` için iki ilk doğrulama adımı.
+
+**Hub'a etkisi:** `.gitlab/nobetci.yml` (GitHub: `.github/workflows/nobetci.yml`) şablondaki üç değişikliği alır:
+`TEST_DIR` değişkeni, Claude adımından önceki doctor bloğu ve `after_script`'teki sweep satırı (GitHub: iki yeni adım).
+Hub'ın test klasöründe `doctor` ve `sweep` script'leri olmalı (`scaffold-bootstrap.md`; yoksa önce o maddeler).
+`marketplace add` satırı ve `nobetci-kb` işindeki sürüm `#v0.29.0` / `v0.29.0`.
+
 ## 0.28.0 — 2026-12-04
 
 Bilgi tabanının bayatlaması artık ölçülüyor ve kod birleşince yenileme MR'ı olarak geliyor. Önceden bayatlık yalnızca
