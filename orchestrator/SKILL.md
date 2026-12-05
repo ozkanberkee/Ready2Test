@@ -1,6 +1,6 @@
 ---
 name: orchestrator
-description: Decision-making agent that drives the other Nöbetçi skills end to end for one task. Given a Jira ticket, a branch / MR / PR, or a project with an optional domain scope, it decides whether the change needs tests and which flow applies, dispatches feature-test, project-test, test-heal, hub-audit or project-onboarding as worker subagents through a file contract (task.json → result.json), routes every red test as test error or product error using classify-failures and the routing policy, brings every human decision (plan approvals, assertion verdicts, bug records, quarantine, publishing) to the user with an evidence pack, and records each decision with its rule id and rationale in the hub's runs/<run>/ folder so a run can pause and resume. Never approves on the user's behalf, never writes to the target repo. Use when a user wants Nöbetçi to take a task from intake to report ("PROJ-123'ü baştan sona yürüt", "bu MR'ı test et ve sonucu getir"), or to resume or inspect a run ("resume PROJ-123", "devam PROJ-123", "PROJ-123 ne durumda").
+description: Decision-making agent that drives the other Nöbetçi skills end to end for one task. Given a Jira ticket, a branch / MR / PR, or a project with an optional domain scope, it decides whether the change needs tests and which flow applies, dispatches feature-test, project-test, test-heal, hub-audit, plan-auditor or project-onboarding as worker subagents through a file contract (task.json → result.json), routes every red test as test error or product error using classify-failures and the routing policy, brings every human decision (plan approvals, assertion verdicts, bug records, quarantine, publishing) to the user with an evidence pack, and records each decision with its rule id and rationale in the hub's runs/<run>/ folder so a run can pause and resume. Never approves on the user's behalf, never writes to the target repo. Use when a user wants Nöbetçi to take a task from intake to report ("PROJ-123'ü baştan sona yürüt", "bu MR'ı test et ve sonucu getir"), or to resume or inspect a run ("resume PROJ-123", "devam PROJ-123", "PROJ-123 ne durumda").
 ---
 
 # orchestrator
@@ -135,9 +135,21 @@ Sonucu `policy.md` → "Sonuç → sıradaki adım" tablosuna göre yönlendir.
 
 Bir plan `awaiting-approval` döndüğünde:
 
+0. **R20 plan denetimi** (insana göstermeden önce; durum `planning`'de kalır). Plan `input.change`,
+   `input.extra_scenarios` ya da `input.decisions` ile yazıldıysa bu adım atlanır.
+   1. `$RS count runs/<run> audit_round` (araç 3 ile çıkarsa tur sınırı doldu: plan "denetlenmedi: tur sınırı"
+      notuyla 2. maddeye gider).
+   2. `$RS task runs/<run> --worker plan-auditor --mode apply --input '{"target":"plan","plan":"<plan-vN.md mutlak yolu>","project":"<proje>","round":<n>[,"previous_audit":"<önceki rapor>"]}'`
+      ve 3. adımdaki istemle **yeni** bir alt ajan başlat. Planı yazan alt ajana devam ettirme: denetçi yazarın
+      bağlamını görmemelidir.
+   3. Sonuç `outputs.audit.critical` > 0 ve tur sınırı dolmadıysa: yazar işçiye yeni `plan` görevi
+      (`input.audit`: rapor yolu, önceki girdinin geri kalanı aynen). Dönen plan yeniden denetlenir (`previous_audit`).
+   4. Kritik yoksa ya da tur bittiyse kararı R20 olarak kaydet ve devam et.
 1. `$RS transition … awaiting-approval`.
 2. Plan dosyasını **tamamen** göster. Altına işçinin `feedback`'ini (bilgi tabanı uyarısı, `@blocked` senaryolar,
-   öneriler) ve görevin harcadığını ekle.
+   öneriler) ve görevin harcadığını ekle. Denetlendiyse **denetim özeti**: tur sayısı, kritik / önemli / küçük
+   sayıları, KB kapsamı (`kb_covered/kb_total`), açık kalan ve `itiraz` edilen bulgular (en üstte), rapor yolları ve
+   denetçi görevlerinin harcaması. Denetçi onay vermez; onay soruları aynen sorulur.
 3. **Onay 1:** "Planı onaylıyor musun, değişiklik mi istiyorsun, reddediyor musun?" Değişiklik → yeni `plan`
    görevi (`input.change`: kullanıcının sözleri aynen); bu tur `replan` sayılmaz. Ret → kaydet, `closed`.
 4. Onay 1 kaydı (`--stage approval1`). Sonra **B adımı:** "Eklemek istediğin kendi test case'in var mı?" Varsa → yeni
@@ -147,6 +159,11 @@ Bir plan `awaiting-approval` döndüğünde:
 6. **R18** (planın dal commit'i ile güncel `origin/<dal>`) ve **R5** (ortam bu commit'i çalıştırıyor mu) kontrol edilip
    kaydedilir. Plan eskidiyse yeni plan görevi; ortam hazır değilse `waiting`. İkisi de tamamsa
    `$RS transition … applying` ve `apply` görevi `--approved-plan plan-vN.md` ile.
+7. **R20 kod denetimi:** `apply` görevi `done` dönünce (ya da `red` / `needs-human` dönse bile kod yazıldıysa) bir kez
+   `plan-auditor` görevi `{"target":"code","plan":"<onaylı plan>","project":"<proje>","written_files":[…]}`
+   (`written_files`: sonucun `changed_files`'ı). Kritik bulgu varsa yazar işçiye aynı onaylı planla yeni `apply`
+   görevi (`input.code_audit`: rapor yolu); düzeltme senaryo metnini değiştirecekse `human-decision`. Kod denetimi
+   `audit_round` sayacını kullanmaz; koşu başına bir kez yapılır. Özeti `report.md`'ye girer.
 
 Onarım planı (`repair`), `kb-refresh`, `manual`, `bug`, `quarantine`, `publish` onayları aynı biçimde: içeriği tamamen
 göster, açık yanıt al, kaydet. Onay soruları birbirine bağlı değilse (ör. iki ayrı bug taslağı) tek mesajda

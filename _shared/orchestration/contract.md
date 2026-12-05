@@ -1,7 +1,7 @@
 # Ortak Prosedür: Orkestratör ↔ işçi sözleşmesi
 
 `orchestrator` skill'i ile işçi skill'ler (`project-onboarding`, `feature-test`, `project-test`, `test-heal`,
-`hub-audit`) arasındaki tek iletişim yolu bu dosyada tanımlanan iki dosyadır: **görev** (task) ve **sonuç** (result).
+`hub-audit`, `plan-auditor`) arasındaki tek iletişim yolu bu dosyada tanımlanan iki dosyadır: **görev** (task) ve **sonuç** (result).
 Bu dosya bir skill değildir. Kararların kuralları: `policy.md`. Kayıt aracı: `../tools/run-state.mjs`.
 
 Şemalar: `../schemas/task.schema.json`, `../schemas/result.schema.json`. `run-state.mjs` görev dosyasını kendisi
@@ -20,6 +20,7 @@ Her koşu hub'da kendi klasörünü alır (`<hub>` = hub kökü, `projects.yaml`
   tasks/NN-<worker>.json
   results/NN-<worker>.json
   plan-v1.md, plan-v2.md, repair-v1.md …   # işçilerin onaya sunduğu planlar
+  audit-v1.md, audit-code-v1.md …          # plan-auditor raporları (R20)
   pending.md        # koşu beklerken neyin beklendiği (CI log'unun sonunda da basılır)
   report.md         # kapanış raporu
 ```
@@ -49,7 +50,7 @@ Her koşu hub'da kendi klasörünü alır (`<hub>` = hub kökü, `projects.yaml`
 
 | Alan | Anlam |
 |---|---|
-| `mode` | `plan`: onay noktasına kadar git, planı dosyaya yaz, dur. `apply`: onaylı planla devam et. Onay noktası olmayan `hub-audit` yalnızca `apply` alır. `apply` görevi için gereken onay: feature-test ve project-test → `approval2`, test-heal → `repair`, project-onboarding → `kb-refresh`. |
+| `mode` | `plan`: onay noktasına kadar git, planı dosyaya yaz, dur. `apply`: onaylı planla devam et. Onay noktası olmayan `hub-audit` ve `plan-auditor` yalnızca `apply` alır. `apply` görevi için gereken onay: feature-test ve project-test → `approval2`, test-heal → `repair`, project-onboarding → `kb-refresh`. |
 | `input` | Skill'in sohbette alacağı girdinin aynısı: ticket / dal / MR, proje, kapsam açıklaması, kullanıcı eklentileri (`extra_scenarios`), insan kararları (`decisions`), değişiklik isteği (`change`), başsız mod (`headless: true`). |
 | `approved_plan` | Koşu klasörüne göre yol. `apply` modunda onay noktası olan işçiler için zorunludur. Araç, görevi yazmadan önce bu dosyanın son onayının geçerli olduğunu (özet eşleşiyor) doğrular. |
 | `limits` | `fix_rounds`: yeni yazılan kodun kendi kırığı (§10 A) için senaryo başına en çok tur. `minutes`: bu görevin süre tavanı. |
@@ -94,7 +95,8 @@ Her koşu hub'da kendi klasörünü alır (`<hub>` = hub kökü, `projects.yaml`
 dayandığı dal commit'i, tam hash; R18 bununla karşılaştırır), `results` (Playwright JSON), `failures`
 (`classify-failures.mjs --json` çıktısı), `written_scenarios` (bu görevde yazılan ya da değiştirilen senaryo
 kimlikleri; R12 bu listeyle "bu koşuda yazıldı" ile "önceden vardı"yı ayırır), `changed_files`, `report`
-(heal/denetim raporu), `board` (pano URL'si, yalnızca yayın onayından sonra).
+(heal/denetim raporu), `audit` (`plan-auditor`: `{critical, major, minor, kb_covered, kb_total}`; R20 bununla
+karar verir), `board` (pano URL'si, yalnızca yayın onayından sonra).
 
 `spent`: işçinin bildiği kadarıyla süre (dakika) ve token. Bilinmiyorsa alan yazılmaz; uydurulmaz. Alt ajan
 olarak çalışan işçi kendi token kullanımını genelde bilmez; o zaman orkestratör ölçülen kullanımı
@@ -103,6 +105,13 @@ dosyasından hesaplanan API liste fiyatı karşılığı; token/süre kaydı ola
 
 `input.approved_extra` (yalnızca `apply`): onayla birlikte kabul edilmiş küçük ek (policy.md → "Onay noktaları"). İşçi
 onu onaylı planın parçası gibi uygular; başka plan dışı değişiklik yapmaz.
+
+`input.audit` (`plan` görevi, feature-test / project-test): denetçi raporunun yolu (R20). İşçi planı düzeltir, yeni
+plan dosyasına yazar ve sonuna `## Denetim yanıtları` tablosunu ekler (test-plan-approval A.1). Kapsam dışına çıkmaz.
+
+`input.code_audit` (`apply` görevi): kod denetimi raporunun yolu. İşçi yalnızca kritik bulguları aynı onaylı planla düzeltir
+ve senaryoları yeniden koşar; senaryo metnini değiştirmez (gerekiyorsa `needs-human`). Koşu kodu yazıldıktan sonra
+yapıldığı için işçi modunda kod denetimi E'den sonra gelir; düzeltme koşusu bunu telafi eder.
 
 `input.refresh` / `input.drift` (`project-onboarding`): bilgi tabanı yenilemesi (onboarding 5.6). `drift`, koşu
 klasöründeki `kb-drift.mjs --json` çıktısının yoludur; kapsam onunla sınırlıdır (`stale` kapsamlar, `unmapped` dosyalar).

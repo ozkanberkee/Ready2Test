@@ -88,6 +88,37 @@ Belirlenen risk seviyesi senaryolara `@risk:` tag'i olarak yazılır ve bir sonu
 
 Kullanıcı bu aşamada AI'ın önerdiği senaryolarda değişiklik isteyebilir (ekle/çıkar/Given-When-Then düzenle) — güncellenmiş planı tekrar burada (A) göster, netleşene kadar döngü.
 
+### A.1 Plan denetimi (kullanıcıya göstermeden önce)
+
+Plan kullanıcıya gösterilmeden önce bağımsız bir denetçiden geçer (`<skills>/plan-auditor/SKILL.md`).
+
+1. **Plan dosyaya yazılır:** `<hub>/runs/<koşu>/plan-v<N>.md`.
+   - `<koşu>` = ticket kimliği ya da `<proje>-<kapsam>`, ör. `twenty-record-crud`.
+   - Orkestratörlü koşuda klasör zaten vardır.
+2. **Denetçi yeni bir alt ajan olarak başlatılır** (Agent aracı, genel amaçlı). Planı yazanın sohbetini görmez.
+   İstem:
+   > `plan-auditor` skill'ini yükle (yüklenemezse `<skills>/plan-auditor/SKILL.md`'yi oku) ve uygula.
+   > Girdi: `target: plan`, `plan: <plan dosyasının mutlak yolu>`, `project: <proje>`, `round: <1|2>`,
+   > [`previous_audit: <önceki rapor>`]. Hub: `<hub mutlak yolu>`. Hiçbir dosyayı değiştirme; yalnızca raporu yaz.
+   > Son mesajında rapor yolunu ve "kritik a · önemli b · küçük c" satırını ver.
+3. **Yazar her bulguya yanıt verir.**
+   - Planı düzeltir ve planın sonuna `## Denetim yanıtları` tablosunu ekler: `| # | Yanıt | Nerede / gerekçe |`.
+   - Yanıt değerleri: `düzeltildi`, `gerekçeyle bırakıldı`, `itiraz`.
+   - Kritik bulgu "bırakıldı" olamaz; yazar katılmıyorsa `itiraz` yazar ve kararı kullanıcı verir.
+4. **Kritik bulgu kaldıysa 2. tur** yapılır: düzeltilmiş plan `plan-v<N+1>.md` olarak yazılır, yeni bir denetçi
+   `previous_audit` ile başlatılır. **En fazla 2 tur.** Sonra hâlâ açık kritik bulgu (ya da `itiraz`) varsa plan, bunlar
+   en üstte işaretlenmiş olarak kullanıcıya gider.
+5. **Kullanıcıya gösterilenler:**
+   - Son plan.
+   - Denetim özeti: tur sayısı; kritik, önemli ve küçük bulgu sayısı; KB kapsamı; açık kalan ve itiraz edilen bulgular.
+   - Raporun yolu.
+   - Harcama (denetçi alt ajanının token ve süresi).
+
+   Onay 1 ve Onay 2 değişmez. **Denetçi onay vermez; onayın yerine geçmez.**
+6. Kullanıcı A'da ya da B'de planı değiştirirse yeni bir denetim turu **yapılmaz**. Değişiklik kullanıcının kendi
+   kararıdır. B'de eklenen `@kullanici-eklentisi` senaryoları denetlenmez.
+7. **İşçi modunda** bu adımı yazar yapmaz; orkestratör denetçiyi ayrı bir işçi olarak çağırır (`orchestration/policy.md` → R20).
+
 ## B. Kullanıcının kendi case'lerini ekleme fırsatı
 
 A onaylandıktan sonra sor: **"Eklemek istediğin kendi test case'in var mı?"**
@@ -121,6 +152,16 @@ Kod yazılırken `test-standards.md` §3 (Gherkin), §4 (API), §5 (UI), §6 (ev
 **İzlenebilirlik:** Bilgi tabanı maddesinden türetilen her senaryo `@kb:<kimlik>` etiketi alır (test-standards §9); C'de onaylanan "kapsanmadı + gerekçe" maddeleri `<test_dir>/kb-out-of-scope.json`'a eklenir (var olan gerekçeler silinmez).
 
 **Test panosu:** Yazma bittikten sonra senaryolar bir test panosu artifact'ına aktarılır: project-test için hub panosu, feature-test için ticket panosu. Pano zaten varsa aynı URL'de güncellenir. Ayrıntı için bkz. `test-board.md`. Artifact araçları yoksa pano adımı atlanır, sonuçlar terminalde özetlenir (`test-board.md` → "Pano oluşturulamıyorsa").
+
+### D.1 Kod denetimi (koşudan önce)
+
+Kod yazıldıktan sonra, E'den önce aynı denetçi kısa bir kod denetimi yapar (`plan-auditor` → "Kod denetimi").
+- Girdi: `target: code`, onaylı plan ve bu koşuda yazılan ya da değişen dosyaların listesi.
+- Rapor: `runs/<koşu>/audit-code-v<N>.md`.
+- **Kritik bulgu** (doğrulamasız Then, yalnızca durum koduna bakan Then, testi etkisizleştiren mock) üretilen kodun
+  hatasıdır ve E'den önce düzeltilir. Bunun için ayrıca onay alınmaz, çünkü senaryo metni değişmez.
+- Düzeltme senaryo metnini değiştirmeyi gerektiriyorsa kullanıcıya sorulur.
+- Tek tur yapılır; ikinci denetim yapılmaz. Rapor özeti E'deki koşu raporuna eklenir.
 
 ## E. Senaryoları hub'da çalıştır ve raporla
 

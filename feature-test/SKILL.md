@@ -234,7 +234,7 @@ ek bir şey gerekmez. Komut başka bir kopyayı çalıştırıyorsa kullanıcıd
 
 ### 8. Onay → kullanıcı case'i → son onay → yaz → çalıştır
 
-Bkz. `../_shared/test-plan-approval.md` (A→E adımları). Bağlam başlığı: `Diff Özeti — <TICKET_ID>`.
+Bkz. `../_shared/test-plan-approval.md` (A→E adımları). Bağlam başlığı: `Diff Özeti — <TICKET_ID>`. Plan kullanıcıya gösterilmeden önce bağımsız denetçiden geçer (A.1, `plan-auditor`); kod yazıldıktan sonra E'den önce kod denetimi yapılır (D.1).
 E adımında koşudan önce Adım 7.5'teki ortam kontrolü tekrarlanır. Ortam dalı çalıştırmıyorsa koşu yapılmaz.
 "İki kez koşu" tüm suite içindir (`INCLUDE_TICKETS` ile); ölçüt, kırmızı kümesinin iki koşuda aynı olması ve yeni
 kırmızıların her birinin §10'a göre sınıflandırılmasıdır. Koşu yalnızca ticket senaryolarıyla sınırlanacaksa

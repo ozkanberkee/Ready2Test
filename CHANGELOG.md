@@ -13,6 +13,36 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/version.test.mjs` denetler).
 
+## 0.31.0 — 2026-12-05
+
+Plan denetçisi. Test planı kullanıcıya gösterilmeden önce, planı yazanın bağlamını görmeyen bir alt ajan tarafından
+denetlenir; yazılan kod da koşudan önce bir kez denetlenir. Denetçi onay vermez, planı değiştirmez; bulgular yazarın
+girdisidir ve yanıtları kullanıcıya gösterilir.
+
+- **`plan-auditor/`** (yeni skill).
+  - Plan kontrolleri P1–P16: KB kapsamı, negatif ve sınır değer senaryoları, Then gücü (değişen durum yeniden
+    okunur), reddin kendi işaretiyle doğrulanması, beklenen değerin KB dayanağı, açık çelişkiler, mock ya da yanlış
+    katman yüzünden kırılamayan senaryo, katman seçimi, veri izolasyonu, `@manual` kararı, tekrar, Gherkin dili,
+    etiketler, risk sırası, mobil kuralları, kararsızlık riski.
+  - Kod kontrolleri C1–C7: doğrulamasız ya da yalnızca durum koduna bakan Then, step metniyle gövde uyuşmazlığı,
+    anlık okuma ve sabit bekleme, page object içinde doğrulama, temizlik ve `test-` öneki, davranışı etkisizleştiren
+    mock, locator kuralları.
+  - Önem: kritik / önemli / küçük. Rapor `runs/<koşu>/audit-vN.md` ve `audit-code-vN.md`.
+- **`_shared/test-plan-approval.md`**: A.1 (plan denetimi; en çok 2 tur; yazar `## Denetim yanıtları` tablosuyla
+  `düzeltildi` / `gerekçeyle bırakıldı` / `itiraz` yanıtı verir; kritik bulgu bırakılamaz) ve D.1 (kod denetimi, tek
+  tur; kritik bulgu E'den önce düzeltilir). Plan artık `runs/<koşu>/plan-vN.md` olarak dosyaya yazılır.
+- **Orkestratör**: R20 kuralı; `plan-auditor` işçisi (yalnızca `apply`); `audit_round` sınırı (2 / koşu);
+  `input.audit`, `input.code_audit`, `outputs.audit`. Kullanıcının istediği değişiklikle yazılan planlar yeniden
+  denetlenmez. Bir koşuda denetim 1–3 işçi görevi ekler; `worker_calls` bütçesi buna göre ayarlanmalıdır.
+- **`traceability.mjs --plan <plan.md> [--scope a,b]`**: henüz `.feature` olarak yazılmamış bir planın ```gherkin
+  bloklarından KB kapsamını ölçer (denetçinin P1 kontrolü).
+
+### Hub'a etkisi
+
+- Hub'da değişiklik gerekmez. Planlar artık `runs/<koşu>/` altına yazılır; hub `.gitignore`'unda `runs/` yoksa
+  plan ve denetim raporları commit'e açıktır (orkestratör kayıtları zaten burada).
+- Orkestratör bütçesinde `worker_calls` tanımlıysa denetim görevleri için 3 görev pay bırakın.
+
 ## 0.30.0 — 2026-12-05
 
 Mobil uygulama desteği (Android). Rocket.Chat Android 4.79 ile yapılan denemede 5 senaryo 10 koşuda 50/50 yeşil kaldı:
