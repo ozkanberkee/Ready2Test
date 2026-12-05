@@ -125,7 +125,8 @@ git worktree remove <geçici klasör>
 
 ### 5. Test scaffold durumunu kontrol et — greenfield ise hub içinde bootstrap et
 
-Bkz. `../_shared/scaffold-bootstrap.md`.
+Bkz. `../_shared/scaffold-bootstrap.md`. Mobil projede (`type: mobile`) ortam kontrolü ve kurulumu bu adımdadır;
+kurallar project-test Adım 3'tekiyle aynıdır (`../_shared/mobile.md` §4, kurulum yalnızca açık onayla).
 
 ### 6. Diff'i knowledge base ile ilişkilendir
 
@@ -181,6 +182,14 @@ edilmiş" notu olarak ekle — amaç, hub'da zaten kapsanmış bir davranışı 
 Hiç test dizini bulunamazsa bu adımı atla, plana not düşme.
 
 ### 7.5 Test ortamı dalın kodunu çalıştırıyor mu?
+
+**Mobil projede** "ortam" iki parçadır:
+- **Uygulama ikilisi:** dalın kodundan derlenmiş APK ya da `.app`.
+- **Backend:** `test_env_url`.
+
+İkili, hedef reponun bir kopyasında dalın commit'inden derlenir ya da kullanıcıdan istenir. İkilinin hangi commit'ten
+geldiği plana yazılır. Default branch'in ikilisiyle koşulan yeni davranış senaryoları bug sayılmaz; koşu ortam
+hazır olana kadar bekletilir. Backend için aşağıdaki yöntemler aynen geçerlidir.
 
 Testler `test_env_url`'deki ortama karşı koşar. Ortamda dal yerine default branch (ya da başka bir dal) çalışıyorsa
 yeni davranışa ait her senaryo "özellik yok" diye kırılır ve bu kırmızılar bug sanılır. Bu yüzden plan sunulmadan önce

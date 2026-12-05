@@ -43,6 +43,7 @@ Aracın kontrolleri (kural referanslarıyla birlikte raporlar; aynı bulguyu tek
 | Ortamın tamamını sıfırlayan komut; seed eden `globalSetup` (çağrılmayan dosyadaki ölü kod ayrı) | §7 kural 8 |
 | Step'te URL, `page.goto`, servis örnekleme; `waitForTimeout`, `test.only`, XPath | §4.13, §5.2–5.4, §12 |
 | `@blocked` sebepsiz; `@quarantine` süresi (hub git deposuysa `git blame` ile) | test-board, §11 |
+| Mobil hub (`type: mobile` ya da `webdriverio`): `@platform` etiketi; `pause` beklemesi; indeks / sınıf adı locator'ı; metin locator'ı oranı (bütçe %25); doğrulanmamış iOS kimliği sayısı (`// ios: unverified`) | mobile.md §7–§9 |
 | Preflight, sweep, ESLint step kuralları, `BRANCH_ONLY_TICKETS`, `workers: 1` gerekçesi, `.gitignore` | §7.2, §7 kural 9, §12, scaffold-bootstrap |
 | CI tanımı (GitLab / GitHub Actions) var mı; varsa doctor ve sweep adımları (`.gitlab-ci.yml`'in `include: local:` ile aldığı dosyalar, ör. orkestratör işi `.gitlab/nobetci.yml`, dahil) | §7.2, §7 kural 9, scaffold-bootstrap |
 

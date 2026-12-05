@@ -56,6 +56,11 @@ kalan her ekran → `locator-missing`.
 yoksa kodu tarayarak (manifest dosyaları, şablon/komponent klasörleri) profili geçici olarak çıkar ve plana
 "test-profile.md yok — onboarding refresh önerilir" notu düş.
 
+**Mobil proje** (`type: mobile`) için `../_shared/mobile.md` de okunur ve plan buna göre kurulur:
+- Planın başında hangi platformların koşacağı yazılır: bu makinede Android; iOS yalnızca macOS'ta.
+- Her UI senaryosu `@platform` etiketiyle gelir.
+- iOS senaryoları yazılır ve "koşulmadı: macOS gerekli" diye ayrı sayılır.
+
 ### 1.6 Bilgi tabanının güncelliğini kontrol et
 
 `../_shared/kb-freshness.md` → "Kontrol". Sonuç planın başına yazılır (güncel / N commit geride /
@@ -72,6 +77,18 @@ kapsamı etkileyen değişiklikler). Kapsam henüz belirlenmediyse kontrol Adım
 ### 3. Test scaffold durumunu kontrol et — greenfield ise hub içinde bootstrap et
 
 Bkz. `../_shared/scaffold-bootstrap.md`.
+
+**Mobil projede ortam kurulumu bu adımın parçasıdır** (`scaffold-bootstrap.md` → "Mobil iskelet",
+`../_shared/mobile.md` §4):
+1. Hub zaten kuruluysa bile her çalıştırmada `node ../_shared/tools/mobile-env.mjs --avd <mobile.android.avd>` koşulur.
+2. Eksik kurulum (SDK, sistem imajı, AVD, Appium, sürücü) kullanıcıya komutları, tahmini disk ve süresiyle gösterilir.
+3. Kurulum yalnızca açık onayla yapılır. Kullanıcının kendi AVD'lerine dokunulmaz.
+4. Emülatör ve Appium kapalıysa README'deki komutlarla başlatılması önerilir. Başlatmak da onayla yapılır.
+5. Uygulama ikilisi (APK / `.app`) yoksa kullanıcıdan istenir.
+
+Android hazır değilse plan yine yazılır ve onaya sunulur. E adımı ortam hazır olunca koşar; plan bunu açıkça söyler.
+
+**İşçi modunda** kurulum yapılmaz. Eksikler `missing-precondition` ile, `mobile-env.mjs` çıktısıyla birlikte döner.
 
 ### 4. Kapsamdaki her domain için coverage analizi
 
@@ -90,6 +107,10 @@ Her kapsamdaki domain için:
    (§16, eşik yalnızca `projects.yaml`'dan) adaydır.
    Mevcut hub senaryolarından "liste görünür" tipinde olup aynı ekranın aksiyonlarını kapsamayanları
    **GÜNCELLE/YENİ** olarak işaretle — ekran yalnızca liste kontrolüyle "kapsandı" sayılmaz.
+   Mobil uygulamada `ui/<uygulama>/` ekranları aynı şekilde aday olur.
+   - Locator'ı `none stable` olan ekran `@blocked:locator` olur.
+   - Ekran nesnesine yazılacak kimlikler plana konur: Android ve iOS ayrıysa ikisi de; iOS'unki `// ios: unverified`.
+   - Push, biyometri ve kamera `@manual` olur (`mobile.md` §11).
 4. Hub'daki mevcut `.feature` dosyalarını tara (`ls <hub>/<test_dir>/features/`) — bu domain'e ait hangi senaryoların zaten yazılı olduğunu belirle.
    - İzlenebilirlik matrisini çıkar (`npx bddgen` sonrası katalog + `node ../_shared/tools/traceability.mjs --kb <local_path>/knowledge --catalog <katalog> --out-of-scope <test_dir>/kb-out-of-scope.json`). **Açık** maddeler doğrudan YENİ adaylarıdır; sahipsiz `@kb` etiketleri (KB'de artık olmayan madde) GÜNCELLE adayıdır. Hub'da hiç `@kb` etiketi yoksa (eski hub) mevcut senaryoları maddelere eşleyip etiket eklemek tek bir GÜNCELLE maddesi olarak önerilir.
    - Hub'daki `@domain:` etiketleri knowledge base'teki domain id'leriyle birebir eşleşmiyorsa (ör. KB yeniden üretilip id

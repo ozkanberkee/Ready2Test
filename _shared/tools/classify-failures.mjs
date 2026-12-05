@@ -6,7 +6,8 @@
  *
  * Input: Playwright JSON reporter output (reports/results.json in the hub).
  * For every red test: the failed step (Given/When/Then; "And" takes the previous keyword), class, the locator in
- * the message, the error-context.md path (the page's aria snapshot) and whether it may be healed.
+ * the message, the error-context.md path (the page's aria snapshot; on mobile also pageSource, the UI tree XML) and
+ * whether it may be healed.
  *
  * Classes and eligibility:
  *   code               compile/runtime error, missing module, undefined function     → candidate
@@ -25,6 +26,8 @@
  * `scope: "suite"` record in known-bugs.json, explains a failure, the failure gets `knownBug`. The summary line
  * counts "unmatched" reds; no unmatched red in two consecutive runs meets the definition of done (§7 rule 6).
  * Gherkin keywords are recognised in English and Turkish (gherkin-keys.mjs).
+ * Mobile hubs (_shared/mobile.md): "Mobile action failed" → locator-missing, "Mobile expectation failed: element not
+ * shown" → locator-suspect, other "Mobile expectation failed" → assertion; an Appium session that cannot start → environment.
  */
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { stepKeyword } from './gherkin-keys.mjs';
@@ -43,7 +46,9 @@ export const ELIGIBILITY = {
 /** Extracts the locator expression from an error message. */
 export function findLocator(message) {
   const m = clean(message);
-  const line = m.match(/^Locator:\s+(.+)$/m) ?? m.match(/waiting for (.+)$/m) ?? m.match(/strict mode violation: (.+?) resolved to/);
+  const line = m.match(/^Locator:\s+(.+)$/m) ?? m.match(/waiting for (.+)$/m) ?? m.match(/strict mode violation: (.+?) resolved to/)
+    // WebdriverIO / Appium (mobile hubs, _shared/mobile.md §8)
+    ?? m.match(/element \("(.+?)"\) still not displayed/) ?? m.match(/with selector "(.+?)" because element wasn't found/);
   return line ? line[1].trim() : null;
 }
 
@@ -52,6 +57,12 @@ export function classify(message, keyword) {
   const m = clean(message);
   // "ön kontrol" matches the preflight message of hubs scaffolded before 0.27.0.
   if (/ECONNREFUSED|ECONNRESET|ENOTFOUND|EAI_AGAIN|net::ERR_|getaddrinfo|socket hang up|preflight|ön kontrol/i.test(m)) return 'environment';
+  // Appium could not open a session (no device, no driver, app not installable): the environment, not the test.
+  if (/Environment not ready|Could not start a new session|session not created|Could not find a connected Android device|No device connected/i.test(m)) return 'environment';
+  // Mobile hubs (templates/mobile): action helpers and waiting assertions name their failure; raw WebdriverIO too.
+  if (/Mobile action failed: element not shown/.test(m) || /still not displayed after \d+ms|because element wasn't found/.test(m)) return 'locator-missing';
+  if (/Mobile expectation failed: element not shown/.test(m)) return 'locator-suspect';
+  if (/Mobile expectation failed:/.test(m)) return keyword === 'Given' ? 'setup' : 'assertion';
   if (/strict mode violation/.test(m)) return 'locator-ambiguous';
   if (/SyntaxError|ReferenceError|is not a function|is not defined|Cannot find module|Cannot read propert|is not a constructor/.test(m)) return 'code';
   const notFound = /element\(s\) not found|<element\(s\) not found>/.test(m);
@@ -128,6 +139,8 @@ export function failures(results, known = null) {
         const keyword = failed?.keyword ?? null;
         const cls = last.status === 'timedOut' && !message ? 'unknown' : classify(message, keyword);
         const context = (last.attachments ?? []).find((a) => a.name === 'error-context')?.path ?? null;
+        // Mobile hubs attach the UI tree as a file (templates/mobile/fixtures.mobile.ts); test-heal reads it.
+        const pageSource = (last.attachments ?? []).find((a) => a.name === 'page-source')?.path ?? null;
         const entry = {
           ...base,
           class: cls,
@@ -138,6 +151,7 @@ export function failures(results, known = null) {
           locator: findLocator(message),
           code: last.error?.location ? `${last.error.location.file}:${last.error.location.line}` : null,
           errorContext: context,
+          ...(pageSource ? { pageSource } : {}),
           message: message.split('\n').slice(0, 6).join('\n'),
         };
         entry.knownBug = matchKnownBug({ message }, spec.tags, known);

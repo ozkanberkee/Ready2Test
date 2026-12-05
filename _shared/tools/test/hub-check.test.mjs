@@ -132,3 +132,30 @@ test('locator profile: styling class, structural selector and its justification 
   assert.deepEqual(p.unjustifiedStructural, ['a.ts:3']);
   assert.deepEqual(p.style, ['a.ts:4']);
 });
+
+test('mobile hub: @platform is required; pause, index and class-name locators are errors; text locators are budgeted', () => {
+  const report = buildHub(
+    'Feature: Login\n\n  @domain:auth @layer:ui @risk:high\n  Scenario: S1\n    Given a product exists\n    Then the product is visible\n',
+    STEP, '', null, 'en', {
+      'tests/x/package.json': '{ "devDependencies": { "webdriverio": "^9.0.0" } }',
+      'tests/x/lib/screens/login.screen.ts': [
+        "export class LoginScreen extends BaseScreen {",
+        "  a() { return this.byText('Welcome'); }",
+        "  b() { return this.byText('Oops'); }",
+        "  c() { return this.byTestId('login-submit'); } // ios: unverified",
+        "  d() { return this.d.$('android=new UiSelector().className(\"x\").instance(2)'); }",
+        "  async e() { await this.d.pause(2000); }",
+        "}",
+      ].join('\n'),
+    });
+  assert.match(report, /Required tag missing: @platform:android/);
+  assert.match(report, /Fixed wait \(pause\)/);
+  assert.match(report, /Index or class-name locator/);
+  assert.match(report, /"warning".*Mobile locator profile: test id 1, accessibility label 0, text 2/);
+  assert.match(report, /iOS locators not yet run on a device: 1/);
+});
+
+test('web hub: no @platform requirement', () => {
+  const report = buildHub('Feature: P\n\n  @domain:x @layer:api @risk:low\n  Scenario: S1\n    Given a product exists\n    Then the product is visible\n', STEP);
+  assert.doesNotMatch(report, /@platform/);
+});
