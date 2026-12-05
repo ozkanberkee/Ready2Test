@@ -9,7 +9,7 @@
   "properties": {
     "run": { "type": "string" },
     "task": { "type": "integer", "minimum": 1 },
-    "worker": { "enum": ["project-onboarding", "feature-test", "project-test", "test-heal", "hub-audit"] },
+    "worker": { "enum": ["project-onboarding", "feature-test", "project-test", "test-heal", "hub-audit", "plan-auditor"] },
     "status": { "enum": ["done", "awaiting-approval", "needs-human", "waiting", "failed"] },
     "summary": { "type": "string", "minLength": 1 },
     "outputs": {

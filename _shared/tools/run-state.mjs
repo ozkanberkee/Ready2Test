@@ -22,7 +22,7 @@ import { createHash } from 'node:crypto';
 import { join, resolve, normalize, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const WORKERS = ['project-onboarding', 'feature-test', 'project-test', 'test-heal', 'hub-audit'];
+export const WORKERS = ['project-onboarding', 'feature-test', 'project-test', 'test-heal', 'hub-audit', 'plan-auditor'];
 export const MODES = ['plan', 'apply'];
 export const RESULT_STATES = ['done', 'awaiting-approval', 'needs-human', 'waiting', 'failed'];
 /** Feedback type → required fields. */
@@ -49,7 +49,7 @@ export const TRANSITIONS = {
   closed: ['preparing'], // reopen: an event arrived for a closed run after its branch moved (policy → Triggers)
 };
 export const DEFAULT_BUDGET = { minutes: 60, tokens: 300000, worker_calls: 10 };
-export const DEFAULT_LIMITS = { replan: 2, env_check: 4, precheck_retry: 1, fix_rounds: 3 };
+export const DEFAULT_LIMITS = { replan: 2, env_check: 4, precheck_retry: 1, fix_rounds: 3, audit_round: 2 };
 /** Approval that must be valid before an `apply` task (worker → stage). */
 const REQUIRED_APPROVAL = { 'feature-test': 'approval2', 'project-test': 'approval2', 'test-heal': 'repair', 'project-onboarding': 'kb-refresh' };
 
@@ -175,7 +175,7 @@ export function createTask(dir, { worker, mode, input = {}, approvedPlan, limits
   if (['closed', 'stopped'].includes(s.state)) throw new RunError(`run is ${s.state}; no new task`);
   if (!WORKERS.includes(worker)) throw new RunError(`worker: ${WORKERS.join(' | ')} — ${worker}`);
   if (!MODES.includes(mode)) throw new RunError(`mode: plan | apply — ${mode}`);
-  if (mode === 'plan' && worker === 'hub-audit') throw new RunError('hub-audit runs in apply mode only');
+  if (mode === 'plan' && ['hub-audit', 'plan-auditor'].includes(worker)) throw new RunError(`${worker} runs in apply mode only`);
   const open = s.tasks.find((t) => t.result === null);
   if (open) throw new RunError(`a task is open: ${open.file} — record its result first`);
   checkBudget(s);

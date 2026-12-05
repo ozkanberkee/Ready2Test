@@ -37,6 +37,8 @@ biçimi: `contract.md`. Kayıt: `../tools/run-state.mjs`. Durum, aşama ve alan 
 
 | R19 | Varsayılan dala birleşen kod bilgi tabanını bayatlattı mı? | `merge` olayı: `kb-drift.mjs --hub . --project <ad>`. Yalnızca `current` / `check` → çıkış. `stale` ya da `unmapped` → `project-onboarding` başsız yenileme. Oturumda (`kb <proje>`) aynı ölçüm, yenileme önerisi insana. | tool ölçer; onay = yenileme MR'ının birleştirilmesi (CI) ya da `kb-refresh` (oturum) | CI: hedef repoda `nobetci/kb-refresh` MR'ı. Oturum: R4'teki plan → `kb-refresh` onayı → apply. |
 
+| R20 | Plan insana gitmeden denetlendi mi? | Her `plan` görevi `awaiting-approval` döndüğünde, insana sunmadan önce `plan-auditor` görevi açılır (`input`: `target: plan`, `plan`, `project`, `round`, 2. turda `previous_audit`). Sonucun `outputs.audit.critical` > 0 ise ve `audit_round` sayacı dolmadıysa: sayaç artırılır, yazar işçiye yeni `plan` görevi (`input.audit`: rapor yolu) verilir, sonra yeniden denetim. Sayaç doluysa (2 tur) ya da kritik yoksa plan, rapor ve yanıt tablosuyla insana sunulur. İnsanın isteğiyle yazılan planlar (`input.change`, `input.extra_scenarios`, `input.decisions`) denetlenmez; R18'in yeniden planı sayaç izin verirse denetlenir. `apply` görevinden sonra bir kez `target: code` denetimi: kritik bulgu → yazar işçiye `apply` görevi (`input.code_audit`), aynı onaylı planla; senaryo metni değişecekse `human-decision`. | tool + işçi; insan görür | Denetçi onay vermez; R20 sonucu onay kaydı yazmaz. |
+
 0.27.0 öncesi kayıtlardaki `K1`–`K18` kimlikleri aynı kuralları gösterir (`migrate-hub.mjs` bunları `R` olarak yazar).
 
 ## Koşu durumları
@@ -58,8 +60,8 @@ Geçiş tablosu `run-state.mjs` → `TRANSITIONS`. Araç geçersiz geçişi redd
 
 | İşçi sonucu | Orkestratör |
 |---|---|
-| `awaiting-approval` | `awaiting-approval`'a geç; planı insana sun (Onay noktaları). |
-| `done` (plan dışı) | `applying` görevinden geldiyse: `outputs.results` varsa `triage`, yoksa `reporting`. `project-onboarding` → `preparing` (planı yeniden iste). `hub-audit` → `reporting`. |
+| `awaiting-approval` | Plan bu turda denetlenmediyse önce R20 (durum `planning`'de kalır). Denetlendiyse `awaiting-approval`'a geç; planı ve denetim özetini insana sun (Onay noktaları). |
+| `done` (plan dışı) | `applying` görevinden geldiyse: önce R20 kod denetimi; sonra `outputs.results` varsa `triage`, yoksa `reporting`. `plan-auditor` → R20. `project-onboarding` → `preparing` (planı yeniden iste). `hub-audit` → `reporting`. |
 | `needs-human` | `human-decision`; `feedback` ve `questions`'ı insana sun. `assertion` varsa kanıt paketi (R13). |
 | `waiting` | `waiting`; neyin beklendiğini kararla kaydet. |
 | `failed` | `missing-precondition` → insana neyin eksik olduğunu söyle. `budget` → R17. Diğer → `human-decision`. |
@@ -166,6 +168,7 @@ Tetiklenmeyenler:
 | `fix_rounds` | 3 / senaryo | görevin `limits`'i; işçi uygular | İnsana "üretilen kod düzelmiyor" |
 | test-heal denemesi | 1 / grup | test-heal 6 | Geri al, insana |
 | `replan` | 2 / koşu | `count` | R17 |
+| `audit_round` | 2 / koşu | `count`; denetçi görevinden önce artırılır | R17 çağrılmaz. Plan açık kritik bulgularla insana sunulur; sonraki planlar "denetlenmedi: tur sınırı" notuyla sunulur |
 | `env_check` | 4 / koşu | `count` | İnsana |
 | `precheck_retry` | 1 / koşu | `count` | `waiting`, ortam sahibine bildirim |
 | `budget.minutes` · `tokens` · `worker_calls` · `usd` | 60 · 300000 · 10 · — | `projects.yaml` → `orchestration.budget` | R17 |

@@ -230,3 +230,14 @@ test('the approval digest ignores line endings (a CRLF checkout keeps the approv
   writeFileSync(join(dir, 'plan-v2.md'), crlf.replace(/\r\n/g, '\n'));
   assert.equal(checkApproval(dir, 'plan-v2.md', 'approval2').valid, true);
 });
+
+test('plan-auditor: apply only, needs no approval (it reviews the plan before approval 1); audit_round defaults to 2', () => {
+  const dir = openRun(hub(), 'K');
+  throwsCode(() => createTask(dir, { worker: 'plan-auditor', mode: 'plan' }), 1, /plan-auditor runs in apply mode only/);
+  const { task } = createTask(dir, { worker: 'plan-auditor', mode: 'apply', input: { target: 'plan', plan: 'plan-v1.md', project: 'x', round: 1 } });
+  assert.equal(task.worker, 'plan-auditor');
+  assert.equal(task.approved_plan, undefined);
+  assert.equal(count(dir, 'audit_round').value, 1);
+  assert.equal(count(dir, 'audit_round').value, 2);
+  throwsCode(() => count(dir, 'audit_round'), 3, /2\/2/);
+});

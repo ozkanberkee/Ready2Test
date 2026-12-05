@@ -4,6 +4,9 @@
  *
  *   node traceability.mjs --kb <target>/knowledge --catalog catalog.json [--out-of-scope <hub>/<test_dir>/kb-out-of-scope.json]
  *        [--out coverage.json]
+ *   node traceability.mjs --kb <target>/knowledge --plan runs/<run>/plan-vN.md [--scope <domain>[,<domain>]] …
+ *        A plan not yet written as .feature files (plan-auditor): its ```gherkin blocks are the catalog.
+ *        --scope limits the inventory to the plan's domains (otherwise every KB item counts).
  *
  * Item inventory (see test-standards §9 `@kb:` and project-onboarding "Precision"):
  *  - domains/<d>/{rules,endpoints,validation,events,workflows,permissions}.md  → every `## heading` is an item
@@ -138,22 +141,53 @@ export function matrix(items, catalog, outOfScope = {}) {
   };
 }
 
+/**
+ * A plan file (markdown with ```gherkin blocks, test-plan-approval A) → catalog. Feature-line tags apply to every
+ * scenario of the block; tag lines directly above a Scenario belong to it. Ids: `plan:<n> <title>`.
+ */
+export function planCatalog(text) {
+  const scenarios = [];
+  const blocks = text.replace(/\r\n/g, '\n').match(/```gherkin\n[\s\S]*?```/g) ?? [];
+  for (const block of blocks) {
+    let featureTags = [];
+    let pending = [];
+    for (const raw of block.split('\n').slice(1, -1)) {
+      const t = raw.trim();
+      if (t.startsWith('@')) { pending.push(...t.split(/\s+/).filter((x) => x.startsWith('@'))); continue; }
+      if (/^(Feature|Özellik|İşlev):/i.test(t)) { featureTags = pending; pending = []; continue; }
+      const m = t.match(/^(Scenario Outline|Scenario Template|Scenario|Example|Senaryo Taslağı|Senaryo):\s*(.*)$/i);
+      if (m) {
+        scenarios.push({ id: `plan:${scenarios.length + 1} ${m[2]}`, title: m[2], tags: [...featureTags, ...pending] });
+        pending = [];
+      } else if (t && !t.startsWith('#')) {
+        pending = [];
+      }
+    }
+  }
+  return { scenarios };
+}
+
 function main() {
   const args = process.argv.slice(2);
   const opt = (n) => (args.indexOf(n) >= 0 ? args[args.indexOf(n) + 1] : undefined);
   const kb = opt('--kb');
   const catalogPath = opt('--catalog');
-  if (!kb || !catalogPath || !existsSync(kb) || !existsSync(catalogPath)) {
-    console.error('Usage: node traceability.mjs --kb <knowledge> --catalog catalog.json [--out-of-scope file.json] [--out coverage.json]');
+  const planPath = opt('--plan');
+  const source = catalogPath ?? planPath;
+  if (!kb || !source || !existsSync(kb) || !existsSync(source)) {
+    console.error('Usage: node traceability.mjs --kb <knowledge> (--catalog catalog.json | --plan plan.md [--scope a,b]) [--out-of-scope file.json] [--out coverage.json]');
     process.exit(2);
   }
+  const catalog = catalogPath ? JSON.parse(read(catalogPath)) : planCatalog(read(planPath));
+  const scope = (opt('--scope') ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  const items = inventory(kb).filter((m) => !scope.length || scope.includes(m.scope));
   const oosPath = opt('--out-of-scope') ?? opt('--kapsam-disi');
   const outOfScope = oosPath && existsSync(oosPath) ? JSON.parse(read(oosPath)) : {};
   const meta = existsSync(join(kb, '.meta.json')) ? JSON.parse(read(join(kb, '.meta.json'))) : {};
   const result = {
     generated: new Date().toISOString(),
     kbCommit: meta.sourceCommit ?? meta.kaynakCommit ?? null,
-    ...matrix(inventory(kb), JSON.parse(read(catalogPath)), outOfScope),
+    ...matrix(items, catalog, outOfScope),
   };
   const out = opt('--out') ?? 'coverage.json';
   writeFileSync(out, JSON.stringify(result));

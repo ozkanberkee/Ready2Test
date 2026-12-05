@@ -148,7 +148,7 @@ dayanan maddeler (yan etkiler, eşzamanlı istek, mail/log altyapısı) yine hub
 
 ### 6. Onay → kullanıcı case'i → son onay → yaz → çalıştır
 
-Bkz. `../_shared/test-plan-approval.md` (A→E adımları). Bağlam başlığı: `Kapsam — <proje> / <domain(ler) ya da "Tüm Proje">`.
+Bkz. `../_shared/test-plan-approval.md` (A→E adımları). Bağlam başlığı: `Kapsam — <proje> / <domain(ler) ya da "Tüm Proje">`. Plan kullanıcıya gösterilmeden önce bağımsız denetçiden geçer (A.1, `plan-auditor`); kod yazıldıktan sonra E'den önce kod denetimi yapılır (D.1).
 
 E adımında kırmızılar `node <skills>/_shared/tools/classify-failures.mjs reports/results.json [--known <test_dir>/known-bugs.json]`
 ile sınıflanır: `setup` kırıkları "beklenti tutmadı" kırmızılarından ayrı raporlanır. Kullanıcı bir bulguyu bug olarak

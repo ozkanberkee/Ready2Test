@@ -54,8 +54,8 @@ if { [ -e "$SKILLS_DIR/orkestrator" ] || [ -L "$SKILLS_DIR/orkestrator" ]; } && 
   echo "Removed the old link: $SKILLS_DIR/orkestrator"
 fi
 
-for skill in project-onboarding feature-test project-test hub-audit test-heal orchestrator _shared; do
+for skill in project-onboarding feature-test project-test hub-audit test-heal orchestrator plan-auditor _shared; do
   link_skill "$DIR/$skill" "$SKILLS_DIR/$skill"
 done
-echo "Installed: project-onboarding, feature-test, project-test, hub-audit, test-heal, orchestrator, _shared → $SKILLS_DIR"
+echo "Installed: project-onboarding, feature-test, project-test, hub-audit, test-heal, orchestrator, plan-auditor, _shared → $SKILLS_DIR"
 echo "Note: project-onboarding uses the Graphify skill when present; it is a separate open source project, installed separately."
