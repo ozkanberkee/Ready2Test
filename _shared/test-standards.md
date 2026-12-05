@@ -71,6 +71,20 @@ DOM'da hangi attribute'lar var (L) bakılır. Sonuç test-profile.md'ye "davran�
 3. Profil ve seçilen yaklaşım plan taslağının (A adımı) başında tek satırla yazılır, ör.:
    `Profil: R=sunucu V=sayfa K=DB klon L=legacy (Symfony/Twig) → UI birincil, legacy locator, DB seed, job tetikleme`.
 
+### 0.4 Mobil uygulamalar (`type: mobile`)
+
+Proje bir Android ya da iOS uygulamasıysa `mobile.md` bu dosyanın mobil ekidir.
+- **Yığın:** Appium + WebdriverIO + playwright-bdd.
+- **Ortam kurulumu:** emülatör, SDK ve Appium.
+- **Platform durumu:** Android koşulur. iOS senaryoları yazılır ama yalnızca macOS'ta koşulur.
+- **Ek kurallar:** locator, bekleme, `@platform` etiketi ve ön kontrol `mobile.md`'dedir.
+
+Dört soru mobilde de sorulur:
+- **V** uygulamanın konuştuğu API'yi gösterir. İş kuralları oradan test edilir.
+- **L** `testID` / `accessibilityIdentifier` yoğunluğudur.
+- Profil satırına platform eklenir, ör.:
+  `Profil: mobil (react-native; android, ios) V=API K=API L=test-id → API birincil, mobil UI kritik akışlar, iOS koşulmaz (macOS yok)`.
+
 ---
 
 ## 1. Knowledge base → senaryo türetme haritası
@@ -753,6 +767,9 @@ locator'lara oranı %25'i geçerse uyarı verir: bu, ekranın test edilebilirlik
 
 **Stabil locator bulunamadığında:** senaryo kırılgan bir seçici ile yazılmaz. Plan taslağında `@blocked` tag'i ve şu not ile sunulur: *"Bu senaryo için stabil locator yok — dev ekibinden `data-testid` eklenmesi gerekiyor."*
 
+**Mobil uygulamalar:** locator sırası ve yasakları `mobile.md` §7'dedir. Sıra: test kimliği → erişilebilirlik etiketi →
+metin. XPath, indeks ve sınıf adı yasaktır. Bekleme ve doğrulama kuralları `mobile.md` §8'dedir.
+
 ### 5.3 Bekleme ve assertion
 
 ```ts
@@ -1005,6 +1022,7 @@ Her senaryo aşağıdaki tag'leri taşır. Tag'ler hem test seçimi hem izlenebi
 | `@visual` / `@performance` | `projects.yaml` → `visual` / `performance` tanımlıysa | §15 / §16 — varsayılan koşuya girmez |
 | `@bug:<KEY>` | Senaryo açık bir bug kaydı yüzünden kırmızıysa (ör. `@bug:PROJ-123`) | Koşulur ve kırmızı kalır; panoda kayda link olarak görünür. Bug kapanınca kaldırılır. Dış izleyici yoksa anahtar yerel kayıttandır (§10.1) |
 | `@seri` | Senaryo global bir ayarı ya da paylaşılan tekil kaynağı değiştiriyorsa (yönetim ayarı, kanal yapılandırması) | Ayrı, `workers: 1`'li `seri` projesinde koşar (gerekçe config'te yorumla); `@async` ile aynı kurulum kuralı (§6.1) |
+| `@platform:android` / `@platform:ios` | Mobil hub'da evet (en az biri) | Senaryonun geçerli olduğu platformlar; Playwright projesi bu etiketle seçer. iOS yalnızca macOS'ta koşar (`mobile.md` §1, §9) |
 
 ```gherkin
 @domain:payment @layer:api @risk:high @ticket:PROJ-123 @smoke

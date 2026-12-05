@@ -110,3 +110,34 @@ test('known bug: the @bug tag first, otherwise the symptom of a suite-scoped rec
   assert.equal(matchKnownBug({ message: 'Error: creating the order: {"error":"500"}' }, ['domain:a'], known), 'X-2');
   assert.equal(matchKnownBug({ message: 'Error: other' }, [], known), null);
 });
+
+// Mobile hubs (templates/mobile, WebdriverIO + Appium). Messages from the template helpers and raw WebdriverIO.
+const MOBILE = {
+  actionMissing: 'Error: Mobile action failed: element not shown within 30000ms\nLocator: android=new UiSelector().resourceIdMatches("(.*:id/)?login-view-submit")',
+  notShown: 'Error: Mobile expectation failed: element not shown within 30000ms\nLocator: ~rooms-list-view',
+  stillShown: 'Error: Mobile expectation failed: element still shown after 2000ms\nLocator: ~message-composer-input',
+  textDiffers: 'Error: Mobile expectation failed: text was "Saved", expected "Sent"\nLocator: ~status',
+  rawWdio: 'Error: element ("~workspace-view-login") still not displayed after 30000ms',
+  rawClick: 'Error: Can\'t call click on element with selector "~login-view-submit" because element wasn\'t found',
+  noSession: 'WebDriverError: Could not start a new session. Response code 500. Message: Could not find a connected Android device in 20000ms',
+};
+
+test('mobile: a missing element in an action is locator-missing; the selector is extracted', () => {
+  assert.equal(classify(MOBILE.actionMissing, 'When'), 'locator-missing');
+  assert.equal(findLocator(MOBILE.actionMissing), 'android=new UiSelector().resourceIdMatches("(.*:id/)?login-view-submit")');
+  assert.equal(classify(MOBILE.rawWdio, 'When'), 'locator-missing');
+  assert.equal(findLocator(MOBILE.rawWdio), '~workspace-view-login');
+  assert.equal(classify(MOBILE.rawClick, 'When'), 'locator-missing');
+  assert.equal(findLocator(MOBILE.rawClick), '~login-view-submit');
+});
+
+test('mobile: an element that never shows in a Then is suspect; still shown or wrong text is an assertion', () => {
+  assert.equal(classify(MOBILE.notShown, 'Then'), 'locator-suspect');
+  assert.equal(classify(MOBILE.stillShown, 'Then'), 'assertion');
+  assert.equal(classify(MOBILE.textDiffers, 'Then'), 'assertion');
+  assert.equal(classify(MOBILE.textDiffers, 'Given'), 'setup');
+});
+
+test('mobile: an Appium session that cannot start is environment', () => {
+  assert.equal(classify(MOBILE.noSession, 'Given'), 'environment');
+});

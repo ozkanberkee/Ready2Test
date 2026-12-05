@@ -6,7 +6,7 @@
 
 ## `projects.yaml` şeması
 
-Zorunlu: `name`, `type` (`web`/`api`), `local_path`, `test_runner`, `test_dir`, `default_branch`, `test_env_url`, `scenario_language`.
+Zorunlu: `name`, `type` (`web`/`api`/`mobile`; `mobile` ise `mobile` alanı da zorunludur), `local_path`, `test_runner`, `test_dir`, `default_branch`, `test_env_url`, `scenario_language`.
 
 Resmi tanım: `schemas/projects.schema.json`. Skill `projects.yaml` oluştururken ilk satıra
 `# yaml-language-server: $schema=<nobetci yolu>/_shared/schemas/projects.schema.json` yazar (VS Code / IntelliJ
@@ -21,6 +21,7 @@ Opsiyonel (UI-ağırlıklı projeler için, bkz. `test-standards.md`):
 |---|---|---|
 | `ui_primary: true` | İş mantığı ayrı API yerine panel controller'larında; UI birincil test katmanı | §2.1 |
 | `ui_panel: <ad>` | Projenin `knowledge/ui/<ad>/` klasörü (ör. `admin`) — bir repo birden çok panel barındırıyorsa | §1 UI, §5.1 |
+| `mobile` | `type: mobile` projelerde zorunludur. Alanlar: `platforms: [android, ios]`, `framework`, `android: { package, avd: nobetci-<proje> }`, `ios: { bundle_id, simulator }`, `server_versions` (uygulamanın kabul ettiği sunucu sürümleri, regex). Makineye özgü değerler (APK yolu, cihaz) `.env`'de durur. `test_env_url` uygulamanın backend'idir, hub'ın gördüğü adresle yazılır | `mobile.md` |
 | `async_trigger` | Job/consumer tetikleme komut şablonu, örn. `docker compose exec app {command}` ya da `kubectl exec -n <ns> deploy/<app> -- {command}`; `{command}` projenin iş/kuyruk komutudur (ör. Laravel `php artisan queue:work --once`, Symfony `php bin/console messenger:consume <kuyruk> --limit=1`, Rails `bin/rails solid_queue:start`, Celery `celery -A <app> call <task>`, Node `npm run job -- <ad>`). Değer yerine env var adı da olabilir | §6.1 |
 | `build_probe` | Test ortamının çalıştırdığı commit'i veren uç, ör. `{ path: /version, field: commit }` — feature-test ortamın dalı çalıştırdığını bununla doğrular | feature-test Adım 7.5 |
 | `openapi` | Hedef repodaki OpenAPI 3.x spesifikasyonunun `local_path`'e göre yolu (ör. `docs/openapi.yaml`); yanıt şemaları buradan üretilir. Spesifikasyon yalnızca uygulamadan servis ediliyorsa hub'daki kopyanın yolu (`hub:` önekiyle, ör. `hub:tests/x/lib/schemas/openapi.kaynak.json`) | §4.8 |
@@ -108,6 +109,48 @@ Test senaryoları **Gherkin (Given/When/Then)** olarak yazılır ve `playwright-
      - `lib/data/seed.ts` — `test_db_env`'deki bağlantıyla kayıt ekleme/klon/geri alma helper'ı (yalnızca kendi kaydına dokunur; hedefin toplu reset/seed komutunu çağırmaz — `test-standards.md` §7 kural 8) (projenin DB sürücüsü — `pg`, `mysql2`, `mongodb`, `mssql` vb. — dev dependency olarak eklenir). Bağlantı adı/host'u `prod` içeriyorsa çalışmayı reddeder.
      - `lib/data/db-okuma.ts` — `test_db_exec_env` tanımlıysa: env'deki komutla tek bir `SELECT` çalıştırır, sonucu satırlara ayırır; `SELECT` dışı ifadeyi ve birden çok ifadeyi reddeder. Komut ve çıktıdaki kimlik bilgisi rapora yazılmaz.
      - `related_projects` için her panel ayrı bir setup projesi + ayrı `.auth/<panel>.json` storageState. Aynı repoda iki panel varsa (ör. admin + vitrin) tek bir `projects.yaml` kaydı yeterlidir; paneller `ui_panel` yerine `knowledge/ui/<panel>/` klasörlerinden okunur ve her panel kendi setup projesini ve storageState'ini alır.
+   - **Mobil iskelet** (`type: mobile`; kurallar `mobile.md`). Web iskeletinin yerine geçer: tarayıcı, `baseURL`,
+     `storageState` ve `page` fixture'ı yoktur. Sırayla:
+     1. **Ortam kontrolü ve kurulumu** (`mobile.md` §4).
+        - `node <skills>/_shared/tools/mobile-env.mjs --avd nobetci-<proje>` çalıştırılır.
+        - Eksik varsa liste, komutlar, tahmini disk ve süre kullanıcıya gösterilir. Kurulum yalnızca açık onayla yapılır.
+        - Kullanıcının kendi AVD'lerine dokunulmaz.
+        - Kurulum bitince araç yeniden koşar. Android "ready" olmadan senaryo yazımına geçilir ama koşturulmaz; plan bunu söyler.
+        - iOS: macOS dışında kurulum yapılmaz. Araç `skipped` der; iOS senaryoları yine yazılır.
+     2. **Uygulama ikilisi ve sunucu** (`mobile.md` §5).
+        - APK ve `.app` kullanıcıdan alınır.
+        - Hash, sürüm ve paket kimliği README'ye yazılır.
+        - Cihaz tarafı sunucu adresi `.env`'e girer (`APP_SERVER_URL`).
+        - Sunucunun uygulamayla uyumlu sürümde olduğu doğrulanır.
+     3. **Dosyalar** `templates/mobile/`'dan:
+        - `playwright.config.mobile.ts` → `playwright.config.ts`
+        - `fixtures.mobile.ts` → `lib/fixtures.ts`
+        - `base.screen.ts` → `lib/screens/base.screen.ts`
+        - `mobile-expect.ts` → `lib/support/mobile-expect.ts`
+        - `env.mobile.ts` → `lib/support/env.ts`
+        - `preflight.mobile.ts` → `lib/support/preflight.ts` (yalnızca `HUB` bloğu doldurulur)
+     4. **`package.json`.**
+        - `"type": "module"` yazılmaz; hub CommonJS'tir. ESM yazılırsa şablondaki `__dirname` çalışmaz.
+        - Dev dependency'ler: `@playwright/test`, `playwright-bdd`, `webdriverio`, `dotenv`, `nanoid@3`, `tsx`, `typescript`, `@types/node`.
+        - Script'ler: `test` (`bddgen && playwright test`), `doctor`, `typecheck`, `lint`, `sweep`.
+        - Appium sunucusu ve sürücüleri hub'a değil makineye kurulur.
+     5. **`.env.example`:**
+        - `API_BASE_URL`
+        - `APP_SERVER_URL` (Android emülatörü `http://10.0.2.2:<port>`, iOS simülatörü `http://localhost:<port>`)
+        - `APPIUM_URL`
+        - `ANDROID_DEVICE`
+        - `APK_PATH`
+        - `IOS_APP_PATH`, `IOS_DEVICE_NAME`, `IOS_PLATFORM_VERSION` (macOS)
+        - `MOBILE_PLATFORMS` (boş: macOS'ta `android,ios`, başka yerde `android`)
+        - Rol başına giriş değişkenlerinin adları
+     6. **README "Ortam" bölümü:**
+        - AVD adı.
+        - Emülatör ve Appium başlatma komutları.
+        - Uygulama ikilisinin kaynağı ve hash'i.
+        - Sunucu sürümü ve neden o sürüm.
+        - "iOS: yazıldı, koşulmadı (macOS gerekli)" notu.
+     7. Ekran nesneleri `lib/screens/<ekran>.screen.ts`, `BaseScreen`'den türer (`mobile.md` §7). Uygulamanın konuştuğu
+        API için aşağıdaki API iskeleti aynen kurulur; test verisi ve sunucu tarafı doğrulama oradan yapılır.
    - **API iskeleti** — kapsamda API senaryosu varsa (`test-standards.md` §4.4–§4.14), ilk API senaryosuyla birlikte:
      - Dev dependency: `zod`, `@faker-js/faker`, `nanoid` (proje başka bir şema doğrulayıcı kullanıyorsa onun yerine o).
      - `lib/clients/base.client.ts` (`BaseClient`), `lib/services/`, `lib/models/`, `lib/schemas/`, `lib/builders/`, `lib/flows/`.

@@ -72,6 +72,15 @@ Dosya yazmadan önce tüm repoyu analiz et:
    sınıflandır ve "davranıştan çıkarıldı" diye not et. Ayrıca auth tipi, asenkron altyapı (kuyruk/cron/websocket),
    veritabanları ve mevcut test framework'lerini de not et. Proje karmaysa (eski panel + yeni SPA modülü gibi)
    her modülü ayrı sınıflandır.
+   **Mobil uygulama** sinyalleri: `react-native` / `expo`, `pubspec.yaml`, `com.android.application`, `*.xcodeproj`.
+   Bu sinyallerden biri varsa `_shared/mobile.md` §3'e göre şunlar çıkarılır:
+   - platformlar ve uygulama çatısı;
+   - locator kancası ve yoğunluğu (`testID`, `resource-id`, `accessibilityIdentifier`, Flutter `Semantics`);
+   - uygulamanın konuştuğu backend ve giriş kanalı (REST / websocket);
+   - uygulamanın kabul ettiği sunucu sürümleri;
+   - düz HTTP izni.
+
+   Bunlar test-profile.md'nin `## Mobil` bölümüne yazılır. iOS kaynağı Windows'ta da okunur; iOS profili yazılır.
 1. Analyze the whole repository.
 2. Detect all business domains.
    - **Domain id'leri kararlıdır.** Test hub'ları senaryoları `@domain:<id>` etiketiyle bu id'lere bağlar; id değişirse
@@ -235,7 +244,8 @@ Test üreten skill'ler (`project-test`, `feature-test`) senaryo üretmeden önce
 - <ör. test-id yok → dev'den eklenmesi önerilir; test ortamında cron kapalı; …>
 ```
 Her madde kodda gördüğün kanıta dayanır; tahmin yazma, emin değilsen "doğrulanmadı" yaz. Yukarıdaki bölümler sabittir
-(adları ve sırası); projeye özgü ek bölümler (ör. `## Seed verisi`) en sona eklenebilir.
+(adları ve sırası); projeye özgü ek bölümler (ör. `## Seed verisi`) en sona eklenebilir. Mobil projede `## Riskler / notlar`'dan
+önce `## Mobil` bölümü gelir (biçimi `_shared/mobile.md` §3).
 
 **glossary.md** — sadece iş terminolojisi (ör. Merchant, Contract, Campaign) — kod/syntax değil.
 
@@ -247,6 +257,11 @@ Her madde kodda gördüğün kanıta dayanır; tahmin yazma, emin değilsen "do�
 sunuyorsa (sunucu-render şablonlar: Twig, Blade, Razor, JSP, ERB; jQuery/DataTables tabanlı admin panelleri;
 birden fazla panel/portal). Bu projelerde `endpoints.md` tek başına UI testi için yetersiz kalır — test üreten
 skill'ler ekran, aksiyon ve locator bilgisini buradan okur. Saf API projesinde `ui/` üretilmez.
+**Mobil uygulamada** da üretilir: her uygulama bir "panel" olarak `ui/<uygulama>/` altına yazılır. Ekran bloğunda:
+- Route → navigasyondaki ekran adı (ör. React Navigation `RoomView`), Controller → ekran bileşeni, Template → dosyası.
+- `locator:` → `testID` / `resource-id` / `accessibilityIdentifier` değeri. Kimlik veriden türüyorsa kalıbı yazılır
+  (ör. `rooms-list-view-item-${name}`). İki platformda farklıysa ikisi de yazılır.
+- Feedback metinleri uygulamanın çeviri dosyasından birebir alınır (ör. `app/i18n/locales/en.json` anahtarı ve metni).
 
 **Yapı:** her panel/portal için `ui/<panel>/index.md` (ekran tablosu: ad | URL | dosya | domain + "Cross-panel
 handoffs" bölümü) ve fonksiyonel alan başına `ui/<panel>/<area>.md`. Paneller arası akışlar

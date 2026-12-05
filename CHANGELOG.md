@@ -13,6 +13,61 @@ Sürümleme: davranışı ya da hub'dan beklenenleri değiştiren her değişikl
 yalnızca düzeltme ve belge değişikliği yamayı artırır (0.x.y → 0.x.y+1). Sürüm `VERSION` ve
 `.claude-plugin/plugin.json` → `version` alanında birlikte değişir (`_shared/tools/test/version.test.mjs` denetler).
 
+## 0.30.0 — 2026-12-05
+
+Mobil uygulama desteği (Android). Rocket.Chat Android 4.79 ile yapılan denemede 5 senaryo 10 koşuda 50/50 yeşil kaldı:
+flaky %0, kararlı locator %90, oturum medyan 6.8 sn. Bu sürümdeki kurallar bu denemeden çıktı.
+
+- **`_shared/mobile.md`** (yeni): `type: mobile` projelerin ortak prosedürü.
+  - Yığın: Appium 2 (UiAutomator2 / XCUITest) + WebdriverIO + playwright-bdd.
+  - Platform durumu: Android koşulur. iOS senaryoları ve locator'ları yazılır, koşu yalnızca macOS'ta.
+    macOS dışında `ios` projesi tanımlanmaz; iOS senaryoları "koşulmadı" sayılır, yeşil ya da kırmızı değil.
+  - Ortam kurulumu: JDK, SDK command-line tools, sistem imajı, hub'a ait AVD (`nobetci-<proje>`), Appium ve sürücü.
+    Yalnızca kullanıcının açık onayıyla yapılır; kullanıcının kendi AVD'lerine dokunulmaz.
+  - Uygulama ikilisi ve cihaz tarafı sunucu adresi (`10.0.2.2`).
+  - Sunucu sürüm uyumu: mobil uygulamalar desteklemedikleri sunucuyu reddeder.
+  - Locator sırası: test kimliği → erişilebilirlik etiketi → metin. XPath, indeks, koordinat ve sınıf adı yasak.
+  - Bekleyen doğrulamalar ve `@platform` etiketi.
+  - Kapsam dışı konular (`@manual`) ve test-heal kanıtı (ekran ağacı XML'i).
+- **`_shared/tools/mobile-env.mjs`** (yeni): makinenin mobil test ortamını kontrol eder; hiçbir şey kurmaz.
+  - Kontrol edilenler: JDK, SDK, sdkmanager, adb, emülatör, sistem imajı, AVD, çalışan cihaz, Appium 2, sürücüler; macOS'ta Xcode ve simülatör.
+  - Her eksik için komut verir. Çıkış kodu 0 = Android hazır.
+- **`_shared/templates/mobile/`** (yeni):
+  - `playwright.config.mobile.ts`: platform başına proje, `MOBILE_PLATFORMS`, `workers: 1`, `retries: 0`.
+  - `fixtures.mobile.ts`: senaryo başına Appium oturumu; hata anında ekran görüntüsü ve `page-source.xml`.
+  - `base.screen.ts`: `byTestId` / `byA11yLabel` / `byText`, iki platformda.
+  - `mobile-expect.ts`: `expectShown` / `expectHidden` / `expectText`.
+  - `env.mobile.ts`.
+  - `preflight.mobile.ts`: Appium, cihaz, ikili, backend, sunucu sürümü; iOS macOS dışında `skipped`.
+- `projects.schema.json`: `type: mobile` ve `mobile` alanı (`platforms`, `framework`, `android.package`,
+  `android.avd` (`nobetci-` önekli), `ios.bundle_id`, `ios.simulator`, `server_versions`). `type: mobile` ise
+  `mobile` zorunlu.
+- `classify-failures.mjs`:
+  - `Mobile action failed` → `locator-missing`.
+  - `Mobile expectation failed: element not shown` → `locator-suspect`.
+  - Diğer `Mobile expectation failed` → `assertion` (Given'da `setup`).
+  - Appium oturumu açılamazsa → `environment`.
+  - WebdriverIO'nun kendi mesajlarından seçici çıkarılır.
+  - Mobil kırıkta `pageSource` yolu rapora eklenir.
+- `hub-check.mjs`:
+  - Mobil hub'da `@platform` etiketi zorunlu.
+  - `driver/browser.pause(` sabit bekleme hatası (her hub'da).
+  - `$('//…')` XPath olarak yakalanır.
+  - Mobilde indeks / sınıf adı locator'ı hata.
+  - Metin locator'ı oranı %25 bütçeyle denetlenir.
+  - `// ios: unverified` sayılır.
+- Skill'ler:
+  - **project-onboarding:** mobil sinyaller, test-profile `## Mobil` bölümü, mobil uygulama için `ui/<uygulama>/`.
+  - **project-test:** Adım 3'te mobil ortam kontrolü ve onaylı kurulum. Plan, platform durumunu ve iOS'un koşulmayacağını söyler.
+  - **feature-test:** ikilinin dalın commit'inden gelmesi.
+  - **test-heal:** `page-source.xml` kanıtı.
+  - **hub-audit:** mobil kontroller tablosu.
+  - **test-standards:** §0.4, §5.2 notu, §9 `@platform` satırı.
+
+**Hub'a etkisi:** Web ve API hub'larında değişiklik gerekmez. Tek istisna: kodda `page.pause(` / `browser.pause(`
+kaldıysa hub-check artık hata verir; silinir. Mobil hub ilk kez bu sürümle kurulur (`scaffold-bootstrap.md` →
+"Mobil iskelet").
+
 ## 0.29.1 — 2026-12-04
 
 - `test-standards.md` §7.2 kural 1 ve `scaffold-bootstrap.md`: `playwright.config.ts` (ve içe aktardığı modüller)

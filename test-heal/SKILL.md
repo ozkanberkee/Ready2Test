@@ -60,6 +60,16 @@ Bir locator grubunun onarılabilmesi için **ikisi birden** gerekir:
    - Gerekirse salt okunur canlı bakış: hub'ın oturum dosyasıyla (storageState) sayfayı aç, aday öğeleri listele
      (`page.getByRole(...).count()`, `locator.evaluateAll(...)` ile `id`/`data-testid`/`name`). Bu betikte yalnızca
      sayfa açılır ve okunur: tıklama, form gönderme, veri değiştiren istek yok.
+   - **Mobil hub** (`../_shared/mobile.md` §12):
+     - Kanıt, kırılma anında yazılan ekran ağacıdır. Yolu `classify-failures.mjs` çıktısındaki `pageSource`
+       (`test-results/<test>/page-source.xml`) alanındadır.
+     - Aranan kimlik `resource-id` / `name` / `content-desc` / `label` özniteliklerinde aranır. Aynı anlamdaki öğenin
+       yeni kimliği oradan okunur.
+     - Hedef repoda `git log -S '<eski testID>'` ile değişikliğin commit'i bulunur.
+     - Onarım yalnızca ekran nesnesindeki kimliktir.
+     - Canlı bakış, hub'ın kendi test kullanıcısıyla açılan bir Appium oturumunda yalnızca `getPageSource` ile yapılır;
+       veri değiştiren dokunuş yok.
+     - Android ağacıyla iOS locator'ı (`// ios: unverified`) onarılmaz: iOS kimliği koddan güncellenir, not kalır.
 2. **Değişiklik uygulamada yapılmış.** Hedef repoda eski kanca hangi commit'te kalktı:
    ```bash
    git -C <target> fetch --quiet origin

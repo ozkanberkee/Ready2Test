@@ -115,6 +115,8 @@ for (const p of projects) {
   // Is a code file imported by another file (outside comments) or named in a package.json script?
   const codeTexts = code.map((c) => [c, read(c)]);
   const pkg = existsSync(join(td, 'package.json')) ? read(join(td, 'package.json')) : '';
+  // Mobile hub (_shared/mobile.md): type mobile in projects.yaml, or an Appium client in package.json.
+  const mobile = p.type === 'mobile' || /"webdriverio"/.test(pkg);
   const isUsed = (c) => {
     const name = c.split(/[\\/]/).pop().replace(/\.[cm]?[tj]s$/, '');
     const re = new RegExp(`['"\`][^'"\`]*[\\\\/]${name}(\\.[cm]?[tj]s)?['"\`]`);
@@ -159,6 +161,9 @@ for (const p of projects) {
           if (!tags.some((x) => x.startsWith(required))) {
             finding('error', 'test-standards §9', `Required tag missing: ${required}…`, place, "Add it to the scenario's tag line");
           }
+        }
+        if (mobile && !tags.some((x) => /^@platform:(android|ios)$/.test(x))) {
+          finding('error', 'mobile.md §9', 'Required tag missing: @platform:android / @platform:ios', place, 'Add the platforms the scenario is valid on (usually on the Feature line)');
         }
         const dom = tags.find((x) => x.startsWith('@domain:'));
         if (dom && kbDomains && !kbDomains.has(dom.slice(8))) {
@@ -269,6 +274,23 @@ for (const p of projects) {
     }
   }
 
+  // --- mobile locator profile (mobile.md §7): text locators budgeted like structural ones; unverified iOS ids counted
+  if (mobile) {
+    const screens = codeTexts.filter(([c]) => /[\\/]lib[\\/]screens[\\/]/.test(c) && !/base\.screen\.ts$/.test(c));
+    const count = (re) => screens.reduce((n, [, t]) => n + (t.match(re) ?? []).length, 0);
+    const byId = count(/\bbyTestId\(/g);
+    const byLabel = count(/\bbyA11yLabel\(/g);
+    const byText = count(/\bbyText\(/g);
+    const total = byId + byLabel + byText;
+    if (total) {
+      const share = Math.round((byText / total) * 100);
+      finding(share > STRUCTURAL_BUDGET ? 'warning' : 'info', 'mobile.md §7', `Mobile locator profile: test id ${byId}, accessibility label ${byLabel}, text ${byText} (text ${share}%, budget ${STRUCTURAL_BUDGET}%)`, p.test_dir,
+        share > STRUCTURAL_BUDGET ? 'Ask the developers for testIDs on these elements' : undefined);
+    }
+    const unverified = count(/\/\/\s*ios:\s*unverified/g);
+    if (unverified) finding('info', 'mobile.md §1', `iOS locators not yet run on a device: ${unverified}`, p.test_dir, 'Verify them on the first macOS run and remove the notes');
+  }
+
   // --- step definitions: duplicates and unused
   const definitions = [];
   for (const s of steps) {
@@ -315,7 +337,11 @@ for (const p of projects) {
     };
     search(/waitForTimeout\(|setTimeout\(\s*r\s*,/, 'error', 'test-standards §5.3 / §4.13', 'Fixed wait', 'Use expect(locator) or expect.poll');
     search(/\btest\.only\(|\.only\(/, 'error', 'test-standards §12', 'test.only committed', 'Remove it');
-    search(/xpath=|\/\/\*\[|locator\(\s*['"]\/\//, 'error', 'test-standards §5.2', 'XPath locator', 'Role/label/test-id or a stable CSS selector');
+    search(/xpath=|\/\/\*\[|locator\(\s*['"]\/\/|\$\$?\(\s*['"`]\(?\/\//, 'error', 'test-standards §5.2 / mobile.md §7', 'XPath locator', 'Role/label/test-id or a stable CSS selector; on mobile byTestId / byA11yLabel');
+    search(/\b(driver|browser|app|this\.d)\.pause\(/, 'error', 'mobile.md §8', 'Fixed wait (pause)', 'Use the waiting helpers (expectShown / expectHidden) or expect.poll');
+    if (mobile) {
+      search(/\.(instance|index)\(\d+\)|['"`](android\.widget\.|XCUIElementType)\w+['"`]/, 'error', 'mobile.md §7', 'Index or class-name locator', 'Use byTestId / byA11yLabel; ask the developers for a testID otherwise');
+    }
     if (!/sweep\.ts$/.test(c)) { // the sweeper only deletes its own prefixed records; that is not a reset
       const used = /playwright\.config/.test(c) || isUsed(c);
       search(/npm run seed|db:seed|migrate:fresh|doctrine:fixtures:load|FLUSHALL|TRUNCATE\s+TABLE/i,

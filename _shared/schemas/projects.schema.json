@@ -32,13 +32,15 @@
         "name", "type", "local_path", "test_runner", "test_dir",
         "default_branch", "test_env_url", "scenario_language"
       ],
+      "if": { "properties": { "type": { "const": "mobile" } }, "required": ["type"] },
+      "then": { "required": ["mobile"] },
       "properties": {
         "name": {
           "description": "Project name given to the skills.",
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9._-]*$"
         },
-        "type": { "enum": ["web", "api"] },
+        "type": { "description": "web: browser UI (+ API); api: API only; mobile: Android/iOS app (+ its API), _shared/mobile.md", "enum": ["web", "api", "mobile"] },
         "local_path": {
           "description": "Local repo of the target project (read only).",
           "type": "string",
@@ -59,6 +61,39 @@
 
         "ui_primary": { "description": "test-standards §2.1", "type": "boolean" },
         "ui_panel": { "description": "knowledge/ui/<name>/ folder", "type": "string" },
+        "mobile": {
+          "description": "Mobile app settings (_shared/mobile.md). Required when type is mobile. Machine-specific values (app build path, device) live in .env, not here.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["platforms"],
+          "properties": {
+            "platforms": {
+              "description": "Platforms the scenarios are written for. iOS runs only on macOS (mobile.md §1).",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "enum": ["android", "ios"] }
+            },
+            "framework": { "enum": ["react-native", "expo", "flutter", "native-android", "native-ios", "other"] },
+            "android": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "package": { "description": "Android application id", "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$" },
+                "avd": { "description": "The hub's own AVD; never one of the user's (mobile.md §4)", "type": "string", "pattern": "^nobetci-" }
+              }
+            },
+            "ios": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "bundle_id": { "type": "string", "minLength": 1 },
+                "simulator": { "description": "Simulator device name, e.g. iPhone 15", "type": "string", "minLength": 1 }
+              }
+            },
+            "server_versions": { "description": "Regex of the server versions the app accepts; the pre-check compares it (mobile.md §5)", "type": "string", "minLength": 1 }
+          }
+        },
         "async_trigger": {
           "description": "Job/consumer trigger command (test-standards §6.1). Can be overridden for a run with ASYNC_TRIGGER.",
           "type": "string",
